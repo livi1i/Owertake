@@ -11,7 +11,7 @@ import { api } from "../server/api.mjs";
 import { database } from "./local-db.mjs";
 const os5 = process.env.OVERTAKE_OS5_PREVIEW === "1" || process.argv.includes('--os5');
 const prices = os5 ? pricebook().flatMap(group=>group.offers).map(({amount,...item})=>({...item,minor:Math.round(amount*100)})) : undefined;
-const db = database(os5?".local/overtake-os5-preview.sqlite":".local/overtake.sqlite",{os5});
+const db = database(os5?".local/overtake-os5-preview.sqlite":".local/overtake.sqlite",{os5,previewContent:true});
 const port = Number(process.env.OVERTAKE_PREVIEW_PORT || 5178);
 const origin = "http://127.0.0.1:" + port;
 const server = await createServer({

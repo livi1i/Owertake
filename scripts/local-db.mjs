@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, mkdirSync } from "node:fs";
-export function database(path = ":memory:", {os5=false} = {}) {
+export function database(path = ":memory:", {os5=false,previewContent=false} = {}) {
   if (path !== ":memory:") mkdirSync(".local", { recursive: true });
   const sqlite = new DatabaseSync(path);
   sqlite.exec("PRAGMA foreign_keys=ON");
@@ -14,6 +14,11 @@ export function database(path = ":memory:", {os5=false} = {}) {
       ),
     );
   if (os5) sqlite.exec('BEGIN IMMEDIATE;\n'+readFileSync(new URL('../drizzle/0001_os5.sql',import.meta.url),'utf8')+'\nCOMMIT;');
+  if (previewContent) {
+    const projects=JSON.parse(readFileSync(new URL('../content/approved-portfolio.json',import.meta.url),'utf8'));
+    // Only initialise a missing local public-content record. Preserve deliberate edits, including an empty portfolio.
+    sqlite.prepare('INSERT OR IGNORE INTO content(id,data) VALUES (?,?)').run('public',JSON.stringify({projects,prices:{},contacts:{}}));
+  }
   return {
     sqlite,
     async batch(commands) {
