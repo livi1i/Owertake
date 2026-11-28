@@ -6,6 +6,8 @@ import { LazyMotion, MotionConfig, m, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   CircleAlert,
+  Eye,
+  EyeOff,
   Plus,
   Minus,
   Menu,
@@ -497,8 +499,10 @@ function Auth({ onSuccess }: { onSuccess: () => void }) {
     [error, setError] = useState(""),
     [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false),
+    [passwordVisible, setPasswordVisible] = useState(false),
     [info, setInfo] = useState("");
   const errorId = useId();
+  const passwordId = useId();
   const errorProps = (name: string) => ({
     "aria-invalid": fieldErrors[name] ? true : undefined,
     "aria-describedby": fieldErrors[name] ? `${errorId}-${name}` : undefined,
@@ -516,6 +520,7 @@ function Auth({ onSuccess }: { onSuccess: () => void }) {
           className={tab === "login" ? "active" : ""}
           onClick={() => {
             setTab("login");
+            setPasswordVisible(false);
             setError("");
             setFieldErrors({});
           }}
@@ -526,6 +531,7 @@ function Auth({ onSuccess }: { onSuccess: () => void }) {
           className={tab === "register" ? "active" : ""}
           onClick={() => {
             setTab("register");
+            setPasswordVisible(false);
             setError("");
             setFieldErrors({});
           }}
@@ -578,6 +584,7 @@ function Auth({ onSuccess }: { onSuccess: () => void }) {
                 "Аккаунт создан. Теперь войдите с вашей почтой и паролем.",
               );
               setTab("login");
+              setPasswordVisible(false);
             } else {
               await api("login", f);
               onSuccess();
@@ -603,18 +610,30 @@ function Auth({ onSuccess }: { onSuccess: () => void }) {
           {feedback("email")}
         </div>
         <div>
-          <label>
-            Пароль
+          <label htmlFor={passwordId}>Пароль</label>
+          <div className="auth-password">
             <input
+              id={passwordId}
               name="password"
-              type="password"
+              type={passwordVisible ? "text" : "password"}
+              spellCheck={false}
+              autoCapitalize="none"
               autoComplete={tab === "login" ? "current-password" : "new-password"}
               required
               minLength={tab === "register" ? 10 : 1}
               maxLength={128}
               {...errorProps("password")}
             />
-          </label>
+            <button
+              className="auth-password-toggle"
+              type="button"
+              aria-label={passwordVisible ? "Скрыть пароль" : "Показать пароль"}
+              aria-controls={passwordId}
+              onClick={() => setPasswordVisible((visible) => !visible)}
+            >
+              {passwordVisible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+            </button>
+          </div>
           {feedback("password")}
         </div>
         {tab === "register" && (

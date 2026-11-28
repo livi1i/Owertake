@@ -264,6 +264,16 @@ tr:hover td,.theme-dark tr:hover td {background:var(--surface2)}
 .account-row .account-identity {min-width:0;overflow-wrap:anywhere}
 .account-identity small {display:block;color:var(--sub)}
 .account-row.account-current:hover {background:transparent}
+.workspace-password {position:relative}
+.workspace-password .input {padding-inline-end:48px}
+.workspace-password input::-ms-reveal {display:none}
+.workspace-password-toggle {
+  position:absolute;inset-inline-end:1px;top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:0;border-radius:10px;background:transparent;color:var(--sub);cursor:pointer;
+}
+.workspace-password-toggle:hover {color:var(--ink);background:var(--surface2)}
+.workspace-password-toggle:focus-visible {outline-offset:-3px}
 .modal .field a {color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 :is(.input,.textarea)::placeholder {color:var(--soft)}
 .modal-cover {background:#021b3ebd;padding:clamp(12px,3vw,32px);overscroll-behavior:contain}

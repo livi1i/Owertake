@@ -167,6 +167,16 @@ html[data-theme=dark] .auth-form {
 .auth-feedback svg {flex:none;margin-top:1px}
 .auth-field-feedback {margin:6px 0 0}
 .auth-server-feedback {margin:12px 0}
+html[data-theme] .modal .auth-password {position:relative;margin-top:8px}
+html[data-theme] .modal .auth-password input {margin-top:0;padding-inline-end:52px}
+.auth-password input::-ms-reveal {display:none}
+.auth-password-toggle {
+  position:absolute;inset-inline-end:3px;top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;
+}
+.auth-password-toggle:hover {background:color-mix(in srgb,currentColor 8%,transparent);color:var(--ink)}
+.auth-password-toggle:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
 html[data-theme] .modal .auth-form input[aria-invalid=true] {border-color:var(--auth-warning-line)}
 html[data-theme] .product-dialog {
   border-radius:clamp(20px,3vw,34px);border-color:var(--line);overscroll-behavior:contain;

@@ -150,10 +150,18 @@ const form=(type,title,fields,{key='',desc='',label='Сохранить'}={})=>{
   openModal(title,desc,body,'wide');
 };
 
+function passwordField(create=false) {
+  return `<div class="field"><label for="f-password">Пароль</label>
+    <div class="workspace-password">
+      <input class="input" id="f-password" name="password" type="password" required spellcheck="false" autocapitalize="none"
+        ${create?'minlength="10" maxlength="128" autocomplete="new-password"':'autocomplete="current-password"'}>
+      <button type="button" class="workspace-password-toggle" data-action="togglePassword" aria-label="Показать пароль" aria-controls="f-password">${icon('eye')}</button>
+    </div></div>`;
+}
 function accountForm(create, email='', created=false) {
   const fields=(create?field('Имя','name','','text','required maxlength="80" autocomplete="name"'):'')+
     field('Электронная почта','email',email,'email','required maxlength="200" autocomplete="username"')+
-    field('Пароль','password','','password',create?'required minlength="10" maxlength="128" autocomplete="new-password"':'required autocomplete="current-password"')+
+    passwordField(create)+
     (create?check('Согласен с <a href="/personal-data-consent" target="_blank" rel="noopener">обработкой персональных данных</a> и <a href="/privacy" target="_blank" rel="noopener">политикой конфиденциальности</a>','consent'):'');
   form(create?'accountCreate':'accountSwitch',create?'Добавить аккаунт':'Сменить аккаунт',fields,{
     label:create?'Создать аккаунт':'Войти',
@@ -328,6 +336,14 @@ function edit(type,key) {
 
 async function onAction(el) {
   const [verb,type,key,sub]=el.dataset.action.split(':');
+  if (verb==='togglePassword') {
+    const input=el.parentElement.querySelector('input');
+    const visible=input.type==='password';
+    input.type=visible?'text':'password';
+    el.setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль');
+    el.innerHTML=icon(visible?'eyeOff':'eye');
+    return;
+  }
   if (verb==='go') return view.navigate(type||el.dataset.value);
   if (verb==='tab') { ui.tab=type||el.dataset.value; return view.render(); }
   if (verb==='settings') {
@@ -702,7 +718,7 @@ async function start() {
         <h1 id="workspace-login-title">Вход в кабинет</h1>
         <form data-form="login"><div class="form-grid">
           ${field('Электронная почта','email','','email','required autocomplete="username" spellcheck="false"')}
-          ${field('Пароль','password','','password','required autocomplete="current-password"')}
+          ${passwordField()}
         </div><div class="form-actions"><button class="btn primary" type="submit">Войти</button></div></form>
         <div class="workspace-login-links"><a href="/">На сайт OVERTAKE</a><a href="/account">Создать аккаунт</a></div>
       </section></div>
