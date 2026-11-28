@@ -2,6 +2,7 @@ import {createTemplates} from './templates.js';
 import {S,ui,clientPages,defaultAppearance,applyData,pageData,os,request,get,id,minor,rubles,leadStages} from './model.js';
 import {playEntrance,refreshBrand,toggleMotion} from './brand.js';
 import {mayAssignLead,pipelineView} from './pipeline.js';
+import {documentWorkspace} from './document-flow.js';
 
 const managerPages=['overview','requests','deals','projects','client-service','service-requests','support','infrastructure','settings'];
 const owner=()=>S.user?.role==='admin';
@@ -13,7 +14,7 @@ const supported=action=>{
   if (verb==='go') return allowedPages().includes(type);
   if (verb==='stageEditor') return owner()&&type==='deals';
   if (verb==='archive') return owner()&&['clients','deals'].includes(type);
-  if (verb==='add') return type==='support'||(owner()&&['request','client','deal','partner','brief','task','infra','doc','payment','mail','membership'].includes(type));
+  if (verb==='add') return type==='support'||(owner()&&!(type==='doc'&&S.docflowAvailable)&&['request','client','deal','partner','brief','task','infra','doc','payment','mail','membership'].includes(type));
   if (verb==='edit') return owner()&&['task','request','deal','client','brief','infra','mail','user'].includes(type);
   if (verb==='taskDone') return owner();
   return !['purge','sessionRevoke','security'].includes(verb);
@@ -137,7 +138,7 @@ function clientService() {
       '</td><td>'+esc(row.until)+'</td></tr>'))+'</section></div>';
 }
 const view=createTemplates({S,ui,refresh,notify,showError,allowedPages,staffNav,accountRows,overview,analyticsSection,
-  onlyClientProjects,supported,refreshBrand,playEntrance,pipeline:type=>pipelineView(view,type),clientService});
+  onlyClientProjects,supported,refreshBrand,playEntrance,pipeline:type=>pipelineView(view,type),clientService,docsPanel:()=>flow.register()});
 const {esc,btn,field,selection,textarea,wrapper,openModal,tag,table,icon,money}=view;
 const opts=(rows,label='title')=>[['','— Выберите —'],...rows.map(row=>[row.id,row[label]])];
 const briefOpts=()=>opts(S.briefs.filter(row=>row.approved).map(row=>({...row,label:(get('deals',row.dealId)?.title||row.dealId)+' · '+row.template})),'label');
@@ -194,14 +195,15 @@ async function detail(type,key) {
   if (type==='deal') {
     const deal=get('deals',key);
     if (!deal) return;
-    const doc=S.docs.find(row=>row.dealId===key&&!row.revoked);
+    const doc=S.docs.find(row=>row.dealId===key&&!row.revoked&&!row.documentFlowId);
     const briefs=S.briefs.filter(row=>row.dealId===key);
     const quote=S.quotes.find(row=>row.dealId===key);
-    const body=display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Исходная заявка',deal.requestId],['Смета',quote?money(quote.total):'Не рассчитана'],['Счёт-договор',doc?.number],['Проект',deal.projectId]])+
+    const body=display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Исходная заявка',deal.requestId],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[]),['Проект',deal.projectId]])+
       (deal.stage!=='won'?wrapper('stageMove',selection('Этап сделки','stage',S.dealStages.filter(row=>row.id!=='won').map(row=>[row.id,row.label]),deal.stage),key):'')+
       (briefs.length?'<div class="card">'+table(['Бриф','Статус'],briefs.map(row=>'<tr><td>'+btn(row.template,'detail:brief:'+row.id,'sm')+'</td><td>'+tag(row.status)+'</td></tr>'))+'</div>':'')+
       actions(owner()?btn('Бриф','newBrief:'+key,'soft'):'',owner()?btn('Смета','newQuote:'+key,'soft'):'',
-        deal.stage!=='won'&&(owner()||deal.ownerId===S.user.id)?btn('Сменить ответственного','assign:'+key,'soft'):'',doc?btn('Счёт-договор','detail:doc:'+doc.id,'soft'):'',
+        deal.stage!=='won'&&(owner()||deal.ownerId===S.user.id)?btn('Сменить ответственного','assign:'+key,'soft'):'',doc?btn('Ранее оформленный документ','detail:doc:'+doc.id,'soft'):'',
+        flow.action('deal',key),
         owner()?btn('Передать в проекты','convert:'+key,'primary'):'',btn('В архив','archive:deals:'+key,'danger'));
     return opened('Сделка',deal.title,body);
   }
@@ -213,7 +215,7 @@ async function detail(type,key) {
       actions(owner()||get('deals',row.dealId)?btn(row.dealId?'Открыть сделку':'В сделку','requestToDeal:'+key,'primary'):'',
         row.dealId?'':btn('Перенести','chooseStage:requests:'+key,'soft'),
         mayAssignLead(row)?btn(row.ownerId?'Сменить ответственного':'Назначить ответственного','assignLead:'+key,'soft'):'',
-        btn('Изменить','edit:request:'+key,'soft')));
+        btn('Изменить','edit:request:'+key,'soft'),flow.action('lead',key)));
   }
   if (type==='client') {
     const row=get('clients',key);
@@ -241,19 +243,19 @@ async function detail(type,key) {
         download('signatures/'+id(signature.id)+'/pdf','Скачать')+(signature.reviewed_at?'':btn('Проверить','reviewSignature:'+id(signature.id),'soft sm'))+'</div>').join('')+'</div>':'')+
       actions(invoice.revoked_at?'':invoice.issued_at?download('invoices/'+key+'/pdf','Скачать счёт-договор')+btn('Загрузить подписанный PDF','signed:'+key,'soft')+
         btn('Добавить поступление','add:payment:'+key,'soft'):btn('Выпустить PDF','issue:'+key,'primary'),invoice.revoked_at?'':btn('Отозвать','revoke:'+key,'danger'));
-    return opened('Счёт-договор',invoice.number,body);
+    return opened('Ранее оформленный счёт-договор',invoice.number,body);
   }
   if (type==='payment') {
     const row=get('payments',key);
     return opened('Оплата',key,display([['Счёт',row.number],['Сумма',money(row.amount)],['Запись банка',row.reference],['Выписка',row.proof],['Состояние',row.verified?'Сверено':'Ожидает сверки']])+
-      actions(row.verified?'':btn('Подтвердить сверку','verifyPay:'+key,'primary')));
+      actions(row.verified?'':btn('Подтвердить сверку','verifyPay:'+key,'primary'),row.verified?flow.action('payment',key):''));
   }
   if (type==='project') {
     const {project,milestones,documents,infrastructure}=await os('projects/'+key);
     const body=display([['Проект',project.title],['Заказчик',project.client_name]])+'<div class="card"><h3 class="card-title">Ход проекта</h3>'+
       milestones.map(row=>'<div class="list-item"><div><b>'+esc(row.title)+'</b><small>'+(row.approved_at?'Согласован':row.ready_at?'На согласовании':'Впереди')+'</small></div>'+
         (!row.ready_at&&owner()?btn('На согласование','readyMilestone:'+key+':'+Number(row.position),'soft sm'):'')+'</div>').join('')+'</div>'+
-      actions(...documents.map(row=>download('invoices/'+id(row.id)+'/pdf',row.number)),owner()?btn('Доступ к проекту','add:membership:'+key,'soft'):'',btn('Новое обращение','add:support:'+key,'soft'));
+      actions(...documents.map(row=>download('invoices/'+id(row.id)+'/pdf',row.number)),flow.action('project',key),owner()?btn('Доступ к проекту','add:membership:'+key,'soft'):'',btn('Новое обращение','add:support:'+key,'soft'));
     return opened('Проект',key,body);
   }
   if (type==='support') {
@@ -263,7 +265,8 @@ async function detail(type,key) {
     return opened(row.title,'Обращение',display([['Сообщение',row.body],['Тип',row.type]])+
       '<div class="card">'+messages.map(message=>'<div class="list-item"><div><b>'+esc(message.author)+'</b><small>'+esc(message.body)+'</small></div></div>').join('')+'</div>'+
       wrapper('reply',textarea('Ответ','body'),key)+
-      (ui.clientPortal?'':actions(btn(row.status==='Закрыто'?'Открыть снова':'Завершить обращение','resolveSupport:'+key,'soft'))));
+      actions(flow.action('request',key),!ui.clientPortal&&S.docflowAvailable?btn('Классифицировать','flowClassify:'+key,'soft'):'',
+        ui.clientPortal?'':btn(row.status==='Закрыто'?'Открыть снова':'Завершить обращение','resolveSupport:'+key,'soft')));
   }
   if (type==='mail') {
     const row=get('mail',key);
@@ -317,6 +320,7 @@ const pdfData=file=>new Promise((resolve,reject)=>{
   reader.addEventListener('error',()=>reject(Error('Файл не удалось прочитать')),{once:true});
   reader.readAsDataURL(file);
 });
+const flow=documentWorkspace({S,ui,os,view,form,choice,check,download,pdfData,notify});
 
 function edit(type,key) {
   const fields={
@@ -336,6 +340,7 @@ function edit(type,key) {
 
 async function onAction(el) {
   const [verb,type,key,sub]=el.dataset.action.split(':');
+  if(verb.startsWith('flow')) return flow.dispatch(verb,type,key);
   if (verb==='togglePassword') {
     const input=el.parentElement.querySelector('input');
     const visible=input.type==='password';
@@ -502,7 +507,7 @@ async function maintenanceDetail(key) {
     '<div class="card"><h3 class="card-title">Журнал работ</h3>'+
     table(['Дата','Работа','Сотрудник','Время'],work.map(row=>'<tr><td>'+esc(row.worked_on)+'</td><td>'+esc(row.note)+
       '</td><td>'+esc(row.actor_name||'—')+'</td><td>'+duration(row.minutes)+'</td></tr>'))+'</div>'+
-    actions(plan.active?btn('Записать время','maintenanceWork:'+key,'primary'):'',
+    actions(flow.action('maintenance',key),plan.active?btn('Записать время','maintenanceWork:'+key,'primary'):'',
       owner()?btn(plan.active?'Приостановить':'Возобновить','maintenanceToggle:'+key,'soft'):''));
 }
 async function readNotifications(rows) {
@@ -516,6 +521,7 @@ function viewResult(result) {applyData({preferences:result});}
 async function submit(element) {
   const data=Object.fromEntries(new FormData(element));
   const type=element.dataset.form,key=element.dataset.id;
+  if(type.startsWith('flow')) return flow.submit(type,key,data);
   if (type==='login'||type==='accountSwitch') {
     await request('login','POST',{email:data.email,password:data.password});
     return type==='accountSwitch'?location.assign('/cabinet'):location.reload();
@@ -623,6 +629,7 @@ document.addEventListener('submit',event=>{
   if (form) {event.preventDefault();run(()=>submit(form),event.submitter);}
 });
 document.addEventListener('change',event=>{
+  flow.changed(event);
   if (event.target.name==='activeProject') {ui.activeProject=id(event.target.value);refresh().catch(showError);}
   if (event.target.name==='leadFilter') {
     ui.leadFilter=event.target.value;
@@ -631,6 +638,7 @@ document.addEventListener('change',event=>{
   }
 });
 document.addEventListener('input',event=>{
+  if(event.target.name==='flow-search')flow.changed(event);
   if (event.target.id!=='directory-search') return;
   const query=event.target.value.trim().toLowerCase().replaceAll('ё','е');
   for(const group of document.querySelectorAll('.directory-group')) {
@@ -727,7 +735,9 @@ async function start() {
     return;
   }
   S.user=user;
-  const [prefs,profile,alerts]=await Promise.all([os('preferences'),os('profile'),os('alert-settings')]);
+  const [prefs,profile,alerts,docflow]=await Promise.all([os('preferences'),os('profile'),os('alert-settings'),
+    os('document-flow/status').catch(error=>{if(error.status===404||error.status===403)return {};throw error;})]);
+  S.docflowAvailable=Boolean(docflow.enabled);
   S.profile={...S.profile,...profile.settings,name:user.name,email:user.email};
   S.notify=alerts.settings;
   ui.clientPortal=user.role==='client';

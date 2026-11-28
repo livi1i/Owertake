@@ -1,14 +1,16 @@
+import {documentFlow} from './document-flow.mjs';
 const os5Id = () => crypto.randomUUID();
 const os5Stamp = () => new Date().toISOString();
 export const os5Request = /^\/api\/os5(?:\/|$)/;
 
-export async function os5(request, path, user, body, db, prices, {fail,text,hex,json}) {
+export async function os5(request, path, user, body, db, prices, {fail,text,hex,json,documentRuntime}) {
   const os5NotFound = () => fail("Запись не найдена",404);
   if (!user) fail('Войдите в аккаунт',401);
   const owner = user.role === 'admin';
   const manager = user.role === 'manager';
   const method = request.method;
   const [, , , section, id, action, sub] = path.split('/');
+  if (section==='document-flow') return documentFlow({request,id,action,sub,user,body,runtime:documentRuntime,db,fail,json,hex});
   const one = (sql,...args) => db.prepare(sql).bind(...args).first();
   const all = async (sql,...args) => (await db.prepare(sql).bind(...args).all()).results;
   const command = (sql,...args) => db.prepare(sql).bind(...args);
@@ -157,7 +159,8 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       milestones:await all('SELECT position,title,ready_at,approved_at FROM os5_milestones WHERE project_id=? ORDER BY position',id),
       infrastructure:await all('SELECT id,kind,title,provider,renewed_until,payer FROM os5_infrastructure WHERE project_id=? ORDER BY renewed_until',id),
       support:await all('SELECT id,kind,subject,body,created,resolved_at FROM os5_support WHERE project_id=? ORDER BY created DESC',id),
-      documents:manager?[]:await all('SELECT i.id,i.number,i.issued_at FROM os5_invoices i JOIN os5_projects p ON p.invoice_id=i.id WHERE p.id=? AND i.revoked_at IS NULL',id),
+      documents:manager?[]:await all(`SELECT i.id,i.number,i.issued_at FROM os5_invoices i JOIN os5_projects p ON p.invoice_id=i.id
+        LEFT JOIN os5_document_finance f ON f.invoice_id=i.id WHERE p.id=? AND i.revoked_at IS NULL AND f.document_id IS NULL`,id),
     });
     if (method==='POST' && action==='support') {
       const key=os5Id(), kind=options(body.kind,['question','defect','change']);
@@ -320,9 +323,11 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       briefs:'SELECT b.*,d.title AS deal_title FROM os5_briefs b JOIN os5_deals d ON d.id=b.deal_id ORDER BY b.created DESC',
       quotes:'SELECT q.*,d.title AS deal_title FROM os5_quotes q JOIN os5_deals d ON d.id=q.deal_id ORDER BY q.created DESC',
       invoices:`SELECT i.id,i.deal_id,i.number,i.total,i.start_min,i.created,i.issued_at,i.pdf_hash,i.revoked_at,
-        d.title deal_title, (SELECT COUNT(*) FROM os5_signatures s WHERE s.invoice_id=i.id AND s.reviewed_at IS NOT NULL) reviewed,
+        d.title deal_title,f.document_id,
+        CASE WHEN f.document_id IS NULL THEN (SELECT COUNT(*) FROM os5_signatures s WHERE s.invoice_id=i.id AND s.reviewed_at IS NOT NULL)
+          ELSE (SELECT COUNT(*) FROM os5_document_signatures s WHERE s.document_id=f.document_id AND s.version=f.version) END AS reviewed,
         COALESCE((SELECT SUM(p.amount) FROM os5_payments p WHERE p.invoice_id=i.id AND p.verified_at IS NOT NULL),0) paid
-        FROM os5_invoices i JOIN os5_deals d ON d.id=i.deal_id ORDER BY i.created DESC`,
+        FROM os5_invoices i JOIN os5_deals d ON d.id=i.deal_id LEFT JOIN os5_document_finance f ON f.invoice_id=i.id ORDER BY i.created DESC`,
       partners:'SELECT p.*, (SELECT COUNT(*) FROM os5_referrals r WHERE r.partner_id=p.id) AS referrals FROM os5_partners p ORDER BY p.created DESC',
       mail:'SELECT * FROM os5_mail_drafts ORDER BY updated_at DESC',
       payments:'SELECT p.*,i.number FROM os5_payments p JOIN os5_invoices i ON i.id=p.invoice_id ORDER BY p.created DESC',
@@ -540,6 +545,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     return json({ok:true});
   }
   if (method==='POST' && section==='invoices' && !id) {
+    if(documentRuntime?.catalog)fail('Оформите полноценный договор из карточки сделки',409);
     const quote=await get('os5_quotes',required(body.quoteId,'Смета')),key=os5Id();
     const min=body.startMinor===undefined||body.startMinor===''?quote.total:amount(body.startMinor,quote.total);
     const terms=text(body.terms,2000);
@@ -577,12 +583,14 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
   }
   if (method==='POST' && section==='invoices' && id && action==='revoke') {
     await get('os5_invoices',id);
+    if(await one('SELECT 1 FROM os5_document_finance WHERE invoice_id=?',id))fail('Это расчёты по полноценному договору',409);
     const basis=required(body.basis,'Основание отзыва',1600);
     await mutate(command('UPDATE os5_invoices SET revoked_at=? WHERE id=? AND revoked_at IS NULL',os5Stamp(),id),commandAudit('invoice',id,'revoked',{basis}));
     return json({ok:true});
   }
   if (method==='POST' && section==='invoices' && id && action==='signed') {
     const invoice=await get('os5_invoices',id);
+    if(await one('SELECT 1 FROM os5_document_finance WHERE invoice_id=?',id))fail('Загрузите подпись в карточке полноценного договора',409);
     if (!invoice.issued_at || invoice.revoked_at) fail('Сначала выпустите счёт-договор',409);
     const pdf=await verifiedPdf(body.pdf), key=os5Id();
     if (pdf.digest===invoice.pdf_hash) fail('Загрузите отдельный подписанный экземпляр');
@@ -631,11 +639,16 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     const old=await one('SELECT id FROM os5_projects WHERE deal_id=?',id);
     if (old) return json({id:old.id,existing:true});
     const deal=await get('os5_deals',id);
-    const invoice=await one('SELECT id,pdf_hash,start_min FROM os5_invoices WHERE deal_id=? AND issued_at IS NOT NULL AND revoked_at IS NULL',id);
-    if (!invoice) fail('Выпустите действующий счёт-договор',409);
-    if (!await one('SELECT 1 FROM os5_signatures WHERE invoice_id=? AND source_hash=? AND reviewed_at IS NOT NULL',invoice.id,invoice.pdf_hash)) fail('Требуется проверка двусторонней подписи',409);
+    const invoice=await one(`SELECT i.id,i.pdf_hash,i.start_min,f.document_id,f.version,f.advance_minor FROM os5_invoices i
+      LEFT JOIN os5_document_finance f ON f.invoice_id=i.id WHERE i.deal_id=? AND i.issued_at IS NOT NULL AND i.revoked_at IS NULL`,id);
+    if (!invoice) fail('Выпустите действующий договор',409);
+    const signature=invoice.document_id
+      ?await one(`SELECT 1 FROM os5_document_signatures s JOIN os5_documents d ON d.id=s.document_id
+        WHERE s.document_id=? AND s.version=? AND d.published_version=s.version AND d.retired_at IS NULL`,invoice.document_id,invoice.version)
+      :await one('SELECT 1 FROM os5_signatures WHERE invoice_id=? AND source_hash=? AND reviewed_at IS NOT NULL',invoice.id,invoice.pdf_hash);
+    if (!signature) fail('Требуется проверка двусторонней подписи',409);
     const net=await one('SELECT COALESCE(SUM(amount),0) paid FROM os5_payments WHERE invoice_id=? AND verified_at IS NOT NULL',invoice.id);
-    if (net.paid<invoice.start_min) fail('Сумма подтверждённых поступлений пока недостаточна',409);
+    if (net.paid<(invoice.advance_minor??invoice.start_min)) fail('Сумма подтверждённых поступлений пока недостаточна',409);
     const key=os5Id();
     await mutate(command(`INSERT INTO os5_projects SELECT ?,d.id,d.client_id,?,d.owner_id,?,d.title,? FROM os5_deals d
       WHERE d.id=? AND NOT EXISTS(SELECT 1 FROM os5_projects WHERE deal_id=?)`,key,invoice.id,user.id,os5Stamp(),deal.id,deal.id));

@@ -70,7 +70,7 @@ export async function api(req, env) {
         .all()
     ).results;
   try {
-    const requestLimit = ((os5Request.test(path) && /\/(issue|signed)$/.test(path)) || /^\/api\/leads\/[\w-]+\/attachments$/.test(path)) && req.method === "POST" ? 710000 : 20000;
+    const requestLimit = ((os5Request.test(path) && /\/(issue|signed|render)$/.test(path)) || /^\/api\/leads\/[\w-]+\/attachments$/.test(path)) && req.method === "POST" ? 710000 : 20000;
     if (!["GET", "HEAD"].includes(req.method)) {
       if (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
         fail("Недопустимый источник запроса", 403);
@@ -110,7 +110,7 @@ export async function api(req, env) {
           ? Math.round(Number(configured)*100) : item.minor;
         return [item.code,{...item,minor}];
       }));
-      try {return await os5(req,path,user,body,db,prices,{fail,text,hex,json});}
+      try {return await os5(req,path,user,body,db,prices,{fail,text,hex,json,documentRuntime:env.OS5_DOCFLOW});}
       catch(error){ return os5Error(error,json); }
     }
     const requireUser = () => {

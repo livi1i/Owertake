@@ -13,11 +13,11 @@ const organization={name:'Test seller',taxId:'123456789012',registration:'123456
   correspondent:'12345678901234567890',tax:'Approved test status',templateApproval:'Test review'};
 const customer={kind:'person',name:'Test customer',email:'CLIENT@example.test',phone:'+7 (921) 123-45-67',address:'Test address'};
 
-async function fixture(t) {
+async function fixture(t, documentRuntime) {
   const db=database(':memory:',{os5:true});
   t.after(()=>db.sqlite.close());
   async function call(route,method='GET',body,cookie='') {
-    const res=await api(new Request('https://test.local/api/'+route,{method,headers:{cookie,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),{DB:db,OS5_PRICES:prices});
+    const res=await api(new Request('https://test.local/api/'+route,{method,headers:{cookie,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),{DB:db,OS5_PRICES:prices,OS5_DOCFLOW:documentRuntime});
     return {status:res.status,cookie:res.headers.get('set-cookie')?.split(';')[0],data:res.headers.get('content-type')?.includes('json')?await res.json():await res.text()};
   }
   async function account(email,role) {
@@ -32,10 +32,71 @@ async function fixture(t) {
   return {db,call,account};
 }
 
+test('full OS5 contracts own the immutable signed version and gate projects according to the payment plan',async t=>{
+  const templateHash='a'.repeat(64);
+  const fields=['contract_number','contract_date','customer_preamble','total_price','payment_terms','vat_terms'];
+  const catalog={
+    version:'test',
+    templates:{contract_b2c:{fields,sha256:templateHash,regime:'B2C',context:['deal'],repeat_rows:[]}},
+    descriptions:{},
+    schemes:Object.fromEntries([
+      ['prepay_100',[100]],['postpay_100',[100]],['split_50_50',[50,50]],['split_33_33_34',[33,33,34]],
+    ].map(([id,percentages])=>[id,{label:id,percentages,events:percentages.map((_,i)=>i===0&&id!=='postpay_100'?'до начала работ':'после приёмки')}]))
+  };
+  const validDocx=Buffer.from('504b030415000000','hex').toString('base64');
+  const runtime={catalog,pdfAvailable:true,render:async()=>({docx:validDocx,pdf:pdf('unsigned generated version')})};
+  const {account,db}=await fixture(t,runtime);
+  const {os}=await account('doc-owner@example.test','admin');
+  const clientAccount=await account('doc-client@example.test');
+  const unrelated=await account('doc-unrelated@example.test');
+  const client=(await os('clients','POST',{kind:'person',name:'QA client',email:'doc-client@example.test',address:'Test address'})).data.id;
+  assert.equal((await os('org','PUT',organization)).status,200);
+  assert.equal((await os('document-flow/templates/contract_b2c/approve','POST',{hash:templateHash,reviewed:true})).status,200);
+  for(const scheme of Object.keys(catalog.schemes)) {
+    const deal=(await os('deals','POST',{clientId:client,title:'QA '+scheme})).data.id;
+    const brief=(await os('briefs','POST',{dealId:deal,scope:'QA scope'})).data.id;
+    assert.equal((await os('briefs/'+brief+'/approve','POST',{basis:'Approved scope in fixture'})).status,200);
+    const quote=(await os('quotes','POST',{briefId:brief,lines:[{code:'P26-7',quantity:1}]})).data;
+    const input={contextType:'deal',contextId:deal,kind:'contract_b2c',purpose:'consumer',quoteId:quote.id};
+    assert.equal((await os('document-flow','POST',{...input,purpose:'business'})).status,400);
+    const docCreated=await os('document-flow','POST',input);
+    assert.equal(docCreated.status,201,JSON.stringify(docCreated.data));
+    const id=docCreated.data.id,path='document-flow/'+id;
+    assert.equal((await clientAccount.os(path)).status,404);
+    const rendered=await os(path+'/render','POST',{version:0,hash:templateHash,values:{customer_preamble:'QA customer & < >',vat_terms:organization.tax},
+      paymentScheme:scheme,paymentDays:5,intermediateStage:'Design'});
+    assert.equal(rendered.status,201,JSON.stringify(rendered.data));
+    const view=(await os(path)).data;
+    assert.equal(view.payment.lines.reduce((sum,line)=>sum+line.minor,0),quote.total);
+    assert.equal((await os(path+'/publish','POST',{reviewed:true,version:1})).status,200);
+    assert.equal((await os(path+'/render','POST',{version:1,hash:templateHash})).status,409);
+    assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
+    assert.equal((await os(path+'/signed','POST',{version:1,reviewed:true,basis:'Original reviewed',pdf:pdf('signed original')})).status,200);
+    assert.equal((await os(path+'/signed','POST',{version:1,reviewed:true,basis:'Replacement attempt',pdf:pdf('another signed file')})).status,409);
+    const finance=db.sqlite.prepare('SELECT invoice_id,advance_minor FROM os5_document_finance WHERE document_id=?').get(id);
+    if(scheme==='postpay_100')assert.equal(finance.advance_minor,0);
+    else {
+      assert.ok(finance.advance_minor>0);
+      assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
+      const payment=await os('payments','POST',{invoiceId:finance.invoice_id,amount:finance.advance_minor,reference:'bank-'+scheme,
+        proof:'Synthetic bank evidence',occurredOn:'2026-11-28'});
+      assert.equal(payment.status,201);
+      assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
+      assert.equal((await os('payments/'+payment.data.id+'/verify','POST',{basis:'Verified against bank fixture'})).status,200);
+    }
+    const project=await os('deals/'+deal+'/project','POST',{});
+    assert.equal(project.status,201,JSON.stringify(project.data));
+    assert.equal((await os('deals/'+deal+'/project','POST',{})).data.id,project.data.id);
+    assert.equal((await os('projects/'+project.data.id+'/memberships','POST',{userId:clientAccount.id,basis:'Account ownership checked in fixture'})).status,200);
+    assert.equal((await clientAccount.os(path+'/pdf/1')).status,200);
+    assert.equal((await unrelated.os(path+'/pdf/1')).status,404);
+  }
+});
+
 test('OS5 migration is additive, repeatable and preserves public content and original records',()=>{
   const db=database();
   db.sqlite.exec("INSERT INTO content VALUES ('public','{}'); INSERT INTO leads(id,name,contact,service,description,created) VALUES('legacy','Name','Contact','Site','Description','2026-11-25')");
-  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql']
+  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql']
     .map(name=>readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8')).join('\n');
   db.sqlite.exec(migration);
   db.sqlite.exec(migration);

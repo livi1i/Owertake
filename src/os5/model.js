@@ -17,7 +17,7 @@ export const S = {
   organization:{}, notify:{}, clients:[], requests:[], deals:[], dealStages:[], projects:[], staff:[],
   projectStages, briefs:[], quotes:[], docs:[], payments:[], partners:[], accounts:[],
   sessions:[], loginHistory:[], notifications:[], tasks:[], services:[], mail:[], support:[],
-  infrastructure:[], maintenance:[], archive:[], events:[], counts:{},
+  infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,flowDocuments:[],
 };
 export const ui = {page:'overview',tab:'',pop:'',modal:'',clientPortal:false,activeProject:'',leadFilter:'all'};
 export const clientPages=['client-portal','client-maintenance','client-requests','client-support','client-documents','client-infra','client-settings'];
@@ -74,6 +74,7 @@ export async function pageData(page) {
   const role=S.user.role;
   const collection=(role==='admin'?ownerCollection:role==='manager'?managerCollection:portalCollection)[page]||[];
   const results=Object.fromEntries(await Promise.all(collection.map(async key=>[key,await os(key)])));
+  if (S.docflowAvailable&&['documents','client-documents'].includes(page)) results.documentFlow=await os('document-flow');
   if (results.projects && (role==='client'||page==='projects')) {
     const listed=results.projects.projects;
     const selected=listed.find(row=>row.id===ui.activeProject)||listed[0];
@@ -97,6 +98,7 @@ function infraRow(row) {
 
 export function applyData(result) {
   const data=key=>result[key]?.items;
+  if(result.documentFlow) S.flowDocuments=result.documentFlow.items;
   if (result.preferences?.preferences) {
     const {density,...prefs}=result.preferences.preferences;
     S.appearance={...prefs,density:density==='compact'?'compact':'comfort'};
@@ -131,7 +133,7 @@ export function applyData(result) {
   }));
   if (data('invoices')) S.docs=data('invoices').map(row=>({
     id:id(row.id),number:row.number,dealId:id(row.deal_id),clientId:get('deals',row.deal_id)?.clientId,
-    kind:'new',amount:rubles(row.total),paid:rubles(row.paid),signedVerified:Number(row.reviewed)>0,
+    kind:'new',documentFlowId:id(row.document_id),amount:rubles(row.total),paid:rubles(row.paid),signedVerified:Number(row.reviewed)>0,
     status:row.revoked_at?'Отозван':row.issued_at?'Выставлен':'Черновик',
     issued:Boolean(row.issued_at),revoked:Boolean(row.revoked_at),date:iso(row.created),
   }));
