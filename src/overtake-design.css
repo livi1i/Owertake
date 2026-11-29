@@ -227,3 +227,24 @@ html[data-theme] .cabinet-entry-panel {min-height:clamp(320px,47vh,560px)}
   .archive-nav :where(a,button,summary),.archive-footer :where(a,button) {transition:none!important;transform:none!important}
 }
 .effects-paused :is(.archive-nav,.archive-footer) :where(a,button,summary) {transition:none!important;transform:none!important}
+html[data-theme] .header.archive-nav.interior-nav {
+  position:sticky;top:8px;left:auto;transform:none;margin-inline:auto;
+}
+html[data-theme] .header.archive-nav:is(.home-nav,.integrated-nav).nav-scrolled {position:fixed;top:8px}
+html[data-theme] .header.archive-nav.integrated-nav {z-index:90}
+html[data-theme] .header.archive-nav:is(.interior-nav,.nav-scrolled) {
+  z-index:90;padding-inline:clamp(10px,1.7vw,24px);
+  border-radius:clamp(19px,2.2vw,34px);
+  background:linear-gradient(108deg,#021b3ef2,#03476cf5 70%,#035775f2);
+  box-shadow:0 8px 26px #021b3e45,inset 0 0 0 1px #75eeed40;
+  backdrop-filter:blur(12px);
+}
+.integrated-nav + .interior-page {
+  --integrated-nav-space:calc(clamp(14px,2.1vw,38px) + clamp(58px,6.6vw,92px) + 10px);
+}
+.integrated-nav + .interior-page > :is(.interior-hero,.account-stage) {padding-top:var(--integrated-nav-space)}
+html[data-theme] .integrated-nav + .account-showcase > .account-stage {
+  background:linear-gradient(180deg,#021b3ef5 0,#03476ce8 calc(var(--integrated-nav-space) - 18px),
+    #03476c00 calc(var(--integrated-nav-space) + 23px));
+}
+html:has(.header.archive-nav) {scroll-padding-top:calc(clamp(58px,6.6vw,92px) + 17px)}

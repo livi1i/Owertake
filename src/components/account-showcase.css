@@ -1,0 +1,93 @@
+html[data-theme] .account-showcase {
+  --account-width:min(92%,1480px);
+  background:
+    linear-gradient(180deg,transparent 45%,#03476c40 70%,#03476c 100%),
+    radial-gradient(ellipse at 85% 12%,#bceafa70,transparent 46%),
+    #03476c url('../assets/home-backgrounds/regenerated/01-hero.png') center / cover no-repeat;
+}
+html[data-theme] .account-showcase .account-stage {
+  background:none;
+}
+.account-showcase .account-stage-grid {
+  width:var(--account-width);
+  grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);
+  grid-template-areas:"art form";
+  gap:clamp(10px,1.8vw,28px);
+  padding-block:clamp(17px,1.85vw,29px);
+}
+html[data-theme] .account-showcase .account-form-frame {
+  --inner-ink:#080e23;
+  --ink:#080e23;
+  --muted:#243b58;
+  color:#080e23;
+  border-color:#f1fcff;
+  background:linear-gradient(145deg,#f1fcffde,#e1f2ffeb 62%,#bceafacc);
+  box-shadow:0 18px 48px #123a661f,inset 0 1px 0 #fff;
+  padding:clamp(21px,2.65vw,42px);
+}
+.account-showcase .account-form-frame h1 {
+  max-width:none;font-size:clamp(28px,3.22vw,49px);font-weight:850;text-transform:uppercase;text-wrap:initial;
+}
+.account-showcase .account-form-frame > p {color:#243b58;max-width:43ch}
+html[data-theme] .account-showcase .auth-form {
+  --auth-warning-ink:#8b3548;
+  --auth-warning-line:#bd6375;
+  --auth-warning-wash:#fcebef;
+  color:#080e23;
+}
+.account-showcase .auth-form > div:not(.account-options,.account-quick) {margin-block:8px}
+html[data-theme] .account-showcase .auth-form label {color:#243b58}
+html[data-theme] .account-showcase .auth-form input:not([type="checkbox"]) {
+  min-height:46px;width:100%;color:#080e23;background:#f1fcff99;border:1px solid #8dbdd5;
+  border-radius:13px;
+}
+html[data-theme] .account-showcase .auth-form input:focus-visible {
+  outline:2px solid #087ab8;outline-offset:1px;
+}
+html[data-theme] .account-showcase .auth-form input[aria-invalid="true"] {border-color:var(--auth-warning-line)}
+.account-email-field {display:block;position:relative}
+.account-showcase[data-account-mode="login"] .account-field-label {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+.account-email-field > svg,.account-password-icon {position:absolute;left:14px;bottom:14px;pointer-events:none;color:#243b58}
+.account-showcase .auth-form :is([name="email"],[name="password"]) {padding-inline-start:41px}
+.account-options {display:flex;align-items:center;justify-content:space-between;gap:7px 14px;flex-wrap:wrap;margin:10px 0}
+html[data-theme] .account-showcase .auth-form .account-options label {display:flex;align-items:center;gap:7px;min-height:32px;margin:0}
+html[data-theme] .account-showcase .auth-form .account-options input[type="checkbox"] {
+  flex:none;width:17px;height:17px;min-height:0;margin:0;accent-color:#087565;
+}
+.account-options a,.account-mode-link button {font-size:.83rem;color:#064673;text-decoration:underline;text-underline-offset:3px}
+.account-mode-link {margin:10px 0 0;text-align:center;font-size:.85rem}
+.account-mode-link button {min-height:40px;background:none;border:0;padding:0;cursor:pointer;font-weight:700}
+.account-quick {display:grid;gap:5px;margin-top:11px;text-align:center;color:#243b58;font-size:.76rem}
+.account-quick > span {display:flex;align-items:center;gap:12px}
+.account-quick > span::before,.account-quick > span::after {content:"";height:1px;flex:1;background:#8dbdd5}
+.account-quick button {display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:14px;min-height:42px;border:1px solid #8dbdd5;border-radius:999px;background:#f1fcff6b;color:#395774;font:inherit}
+.account-workspace-art {grid-area:art;min-width:0}
+.account-workspace-art img {display:block;width:100%;height:auto;max-height:610px;object-fit:contain;pointer-events:none;animation:account-showcase-in .32s ease-out both}
+.account-showcase > .account-feature-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.35vw,22px);
+  width:var(--account-width);padding-block:clamp(12px,1.8vw,26px) clamp(28px,4vw,58px);
+}
+.interior-page.account-showcase > .account-feature-grid {margin-block:0}
+.account-feature-grid article {
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:center;gap:10px;
+  min-height:176px;padding:clamp(15px,1.8vw,26px);border:1px solid #75eeed65;border-radius:22px;
+  color:#f1fcff;background:linear-gradient(145deg,#032d44e8,#03476c9e);
+  box-shadow:0 12px 30px #021b3e42,inset 0 1px 0 #f1fcff20;
+}
+.account-showcase .account-feature-grid h2 {font-size:clamp(17px,1.56vw,24px)}
+.account-feature-grid p {font-size:.87rem;color:#ddf4ff;margin-bottom:12px}
+.account-feature-grid img {width:100%;height:auto;object-fit:contain;transition:transform .3s ease}
+.account-feature-grid article:is(:hover,:focus-within) img {transform:translateY(-4px)}
+.account-feature-grid .interior-primary {padding-inline:11px;gap:5px;min-height:44px}
+.account-showcase .account-feature-grid a:focus-visible {outline-color:#a6ffdf}
+@keyframes account-showcase-in {from {opacity:0;transform:translateX(9px)}to {opacity:1;transform:none}}
+@media(max-width:850px) {
+  .account-showcase .account-stage-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"form" "art"}
+  .account-workspace-art img {max-height:350px}
+  .account-showcase > .account-feature-grid {grid-template-columns:1fr}
+  .account-feature-grid img {max-height:140px}
+}
+@media(prefers-reduced-motion:reduce) {.account-feature-grid article:is(:hover,:focus-within) img {transform:none}}
+html.effects-paused .account-feature-grid article:is(:hover,:focus-within) img {transform:none}

@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type ChangeEvent,type FormEvent,type ReactNode} from 'react';
 import {CheckCircle2,ClipboardList,MessageSquare,Send,Phone} from 'lucide-react';
 import {api} from '../lib/app-shared';
 import {contactEmail,contactTelegram} from '../lib/contact-links';
@@ -17,6 +17,27 @@ function validContact(method:Method,value:string) {
   if (method === 'Почта') return !!contactEmail(value);
   if (method === 'Telegram') return !!contactTelegram(value.startsWith('t.me/') ? 'https://'+value : value);
   return /^(?:(?:https:\/\/)?(?:m\.)?vk\.com\/|@)?[a-z\d_.-]{2,80}\/?$/i.test(value);
+}
+
+function formatPhoneInput(event:ChangeEvent<HTMLInputElement>) {
+  const input=event.currentTarget;
+  const original=input.value;
+  let digits=original.replace(/\D/g,'');
+  let caretDigits=original.slice(0,input.selectionStart ?? original.length).replace(/\D/g,'').length;
+  if(digits.startsWith('9')&&!original.startsWith('+')) {digits='7'+digits;caretDigits++;}
+  if(!/^[78]/.test(digits)||(/^\+8/.test(original))) {
+    input.value=(original.startsWith('+')?'+':'')+digits.slice(0,15);
+    return;
+  }
+  const national=digits.slice(1,11);
+  input.value=(digits[0]==='8'?'8':'+7')+
+    (national?' ('+national.slice(0,3):'')+
+    (national.length>3?') '+national.slice(3,6):'')+
+    (national.length>6?'-'+national.slice(6,8):'')+
+    (national.length>8?'-'+national.slice(8,10):'');
+  const indexes=[...input.value.matchAll(/\d/g)];
+  const caret=caretDigits>0?(indexes[caretDigits-1]?.index ?? input.value.length-1)+1:0;
+  input.setSelectionRange(caret,caret);
 }
 
 export function LeadSection({contacts={},prefill,heading='Обсудим ваш проект',introExtra,id='request',layout='standard'}:{
@@ -110,6 +131,7 @@ export function LeadSection({contacts={},prefill,heading='Обсудим ваш 
         </div>
         <label>{method === 'Почта' ? 'Электронная почта' : method === 'Телефон' ? 'Номер телефона' : 'Логин или ссылка на профиль'}
           <input key={method} name="contact" required maxLength={160} type={method === 'Почта' ? 'email' : method === 'Телефон' ? 'tel' : 'text'}
+            onChange={layout==='compact'&&method==='Телефон'?formatPhoneInput:undefined}
             autoComplete={method === 'Почта' ? 'email' : method === 'Телефон' ? 'tel' : 'off'}
             placeholder={{Телефон:'+7 (___) ___-__-__',Почта:'name@example.ru',Telegram:'@имя',ВКонтакте:'vk.com/id'}[method]}/>
         </label>

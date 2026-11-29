@@ -3,6 +3,7 @@ import {motion,type Transition} from 'framer-motion';
 import {ArrowRight} from 'lucide-react';
 import {ArchiveClosingLines,ArchiveEstimator,ArchiveFilaments,ArchiveHeroOrbits,ArchiveIdeaObject,ArchiveProcess,ArchiveRibbons,useArchivePause} from './archive-home-details';
 import {ArchiveServiceVisual} from './archive-service-visual';
+import {PointerArtwork} from './pointer-artwork';
 import {projectSlug} from '../lib/portfolio';
 import {LeadSection,type LeadPrefill} from './lead-section';
 import {serviceCategoryUrl} from '../lib/services';
@@ -14,10 +15,10 @@ import botsArt from '../assets/redesign-bots.webp';
 import crmArt from '../assets/redesign-crm.webp';
 import aiArt from '../assets/redesign-ai.webp';
 import integrationsArt from '../assets/redesign-integrations.webp';
-import amoreternoArt from '../assets/redesign-work-amoreterno.webp';
-import holodilkaArt from '../assets/redesign-work-holodilka.webp';
-import wheelArt from '../assets/redesign-work-randweelore.webp';
-import xploreArt from '../assets/redesign-work-xplore.webp';
+import amoreternoArt from '../assets/portfolio-showcase/amoreterno.webp';
+import holodilkaArt from '../assets/portfolio-showcase/holodilka.webp';
+import wheelArt from '../assets/portfolio-showcase/wheel.webp';
+import xploreArt from '../assets/portfolio-showcase/xplore.webp';
 import './home-layout.css';
 
 const masters=import.meta.glob<string>('../assets/redesign-*-4k.webp',{eager:true,query:'?url',import:'default'});
@@ -30,10 +31,10 @@ const services=[
   {kind:'integrations',title:'Интеграции',href:'/services?product=integrations',art:integrationsArt},
 ] as const;
 const work=[
-  {slug:'amoreterno',src:amoreternoArt,width:1440,height:810,description:'Сайт студии свадебных приглашений',phone:false},
-  {slug:'holodilka',src:holodilkaArt,width:1440,height:810,description:'Каталог холодильного оборудования и комплектующих',phone:false},
-  {slug:'randweelore',src:wheelArt,width:535,height:501,description:'Мини-приложение для случайного выбора',phone:true},
-  {slug:'xplore',src:xploreArt,width:323,height:433,description:'Мини-приложение для развития навыков',phone:true},
+  {slug:'amoreterno',src:amoreternoArt,width:1100,height:560,description:'Сайт студии свадебных приглашений',phone:false},
+  {slug:'holodilka',src:holodilkaArt,width:1100,height:724,description:'Каталог холодильного оборудования и комплектующих',phone:false},
+  {slug:'randweelore',src:wheelArt,width:822,height:850,description:'Мини-приложение для случайного выбора',phone:true},
+  {slug:'xplore',src:xploreArt,width:1100,height:721,description:'Мини-приложение для развития навыков',phone:true},
 ];
 const ease:Transition['ease']=[.22,1,.36,1];
 
@@ -110,8 +111,9 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
             <h3>Создаём цифровые продукты под задачи бизнеса</h3>
             <p>OVERTAKE — цифровое агентство из Пскова. От точечной доработки до системы с несколькими интерфейсами и интеграциями.</p>
           </div>
-          <img className="archive-company-art" src={companyArt} srcSet={`${companyArt} 1280w, ${master('company',companyArt)} 3840w`}
-            sizes="(max-width:670px) 85vw, 45vw" width="1280" height="1120" loading="lazy" decoding="async" alt=""/>
+          <PointerArtwork className="archive-company-art" paused={reduce}>
+            <img src={companyArt} width="1280" height="1120" loading="lazy" decoding="async" alt="" draggable={false}/>
+          </PointerArtwork>
         </div>
         <ArchiveRibbons paused={reduce}/>
       </section>
@@ -154,14 +156,11 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
     <section className="archive-portfolio" id="work">
       <ArchiveFilaments variant="portfolio" paused={reduce}/>
       <div className="archive-container">
-        <div className="archive-section-heading"><h2>Портфолио</h2></div>
+        <div className="archive-section-heading"><h2>Портфолио</h2><a className="archive-action archive-blue" href="/portfolio">Все проекты</a></div>
         {projects.length>0 && <div className="archive-work-list">{projects.map(({slug,phone,src,width,height,title,description})=>
           <a className="archive-case" key={slug} data-phone={phone} data-project={slug} href={'/portfolio/'+slug}>
             <div className="archive-case-image">
-              {!phone && <img className="archive-case-stack" src={src} alt="" width={width} height={height} loading="lazy" decoding="async"/>}
-              <img src={src} srcSet={`${src} ${width}w, ${master('work-'+slug,src)} 3840w`}
-                sizes={phone?'(max-width:670px) 45vw, 21vw':'(max-width:670px) 94vw, 54vw'}
-                alt="" width={width} height={height} loading="lazy" decoding="async"/>
+              <img src={src} alt="" width={width} height={height} loading="lazy" decoding="async"/>
             </div>
             <div className="archive-case-copy"><h3>{title}</h3><p>{description}</p></div>
           </a>)}</div>}

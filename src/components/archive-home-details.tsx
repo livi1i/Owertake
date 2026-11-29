@@ -3,12 +3,13 @@ import {animate,motion,useInView,useMotionValue,useReducedMotion} from 'framer-m
 import {ClipboardCheck,Code2,MessageCircle,Rocket} from 'lucide-react';
 import ideaOriginal from '../assets/idea-original.png';
 import {ArchiveBackground} from './archive-background';
+import {PointerArtwork} from './pointer-artwork';
 
 export function ArchiveIdeaObject({paused}:{paused:boolean}) {
-  return <div className="archive-idea-object" aria-hidden="true">
+  return <PointerArtwork className="archive-idea-object" paused={paused}>
     <div className="archive-idea-reflection"><img src={ideaOriginal} width="1456" height="1080" alt="" loading="lazy"/></div>
     <img className="archive-idea-original" src={ideaOriginal} width="1456" height="1080" alt="" loading="lazy"/>
-  </div>;
+  </PointerArtwork>;
 }
 
 export function ArchiveFilaments({variant}:{variant:'hero'|'company'|'services'|'process'|'portfolio'|'idea'|'calculator';paused?:boolean}) {

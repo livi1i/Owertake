@@ -371,14 +371,15 @@ export async function api(req, env) {
       );
       if (!u || u.password !== p) fail("Неверная почта или пароль", 401);
       const token = crypto.randomUUID() + crypto.randomUUID();
+      const persistent = body.remember !== false;
       await run(
         "INSERT INTO sessions(token,user_id,expires) VALUES (?,?,?)",
         await hash(token),
         u.id,
-        Date.now() + 604800000,
+        Date.now() + (persistent ? 604800000 : 43200000),
       );
       return json({ ok: true }, 200, {
-        "Set-Cookie": `ot_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${url.protocol === "https:" ? "; Secure" : ""}`,
+        "Set-Cookie": `ot_session=${token}; HttpOnly; SameSite=Lax; Path=/${persistent ? "; Max-Age=604800" : ""}${url.protocol === "https:" ? "; Secure" : ""}`,
       });
     }
     if (path === "/api/logout" && req.method === "POST") {

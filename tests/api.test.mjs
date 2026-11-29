@@ -27,14 +27,16 @@ test("registration, sessions, isolated projects, messages and admin access", asy
     });
     assert.equal(r.status, 200);
   }
-  const login = async (email) => {
-    const r = await call("login", { email, password: "Secure-test-12345" });
+  const login = async (email, remember) => {
+    const r = await call("login", { email, password: "Secure-test-12345", remember });
     assert.equal(r.status, 200);
     assert.match(r.headers.get("set-cookie"), /HttpOnly/);
+    if (remember === false) assert.doesNotMatch(r.headers.get("set-cookie"), /Max-Age=/);
+    else assert.match(r.headers.get("set-cookie"), /Max-Age=604800/);
     return r.headers.get("set-cookie").split(";")[0];
   };
   const a = await login("one@example.test"),
-    b = await login("two@example.test");
+    b = await login("two@example.test", false);
   const r = await call(
     "leads",
     {

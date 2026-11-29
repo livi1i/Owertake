@@ -1,38 +1,43 @@
 import type {ReactNode} from 'react';
-import {ArrowUpRight,FolderKanban,LifeBuoy,LockKeyhole,MessageSquare} from 'lucide-react';
-import {Reveal} from './reveal';
-import workspaceArt from '../assets/interior-v2/account.webp';
+import {ArrowRight} from 'lucide-react';
+import {PointerArtwork} from './pointer-artwork';
+import loginArt from '../assets/account-showcase/login.webp';
+import registerArt from '../assets/account-showcase/register.webp';
+import galleryArt from '../assets/account-showcase/gallery.webp';
+import tasksArt from '../assets/account-showcase/tasks.webp';
+import chatArt from '../assets/account-showcase/chat.webp';
+import './account-showcase.css';
 
-const shortcuts=[
-  {title:'Последние кейсы',action:'Открыть портфолио',href:'/portfolio',Icon:FolderKanban},
-  {title:'Новый проект',action:'Оставить заявку',href:'/contacts#request',Icon:ArrowUpRight},
-  {title:'Помощь команды',action:'Связаться с нами',href:'/contacts',Icon:MessageSquare},
-];
+export function AccountEntry({children,register,cabinetEnabled}:{children:ReactNode;register:boolean;cabinetEnabled:boolean}) {
+  const cabinetLink=(view:string)=>cabinetEnabled?'/cabinet?view='+view:'/account';
+  const cards=[
+    register
+      ? {title:'Ваши проекты',description:'Следите за этапами работы над проектом.',action:'Открыть проекты',href:cabinetLink('projects'),art:galleryArt}
+      : {title:'Последние кейсы',description:'Посмотрите свежие проекты нашей команды.',action:'Открыть кейсы',href:'/portfolio',art:galleryArt},
+    register
+      ? {title:'Документы в одном месте',description:'Открывайте документы по вашим проектам в кабинете.',action:'Открыть документы',href:cabinetLink('documents'),art:tasksArt}
+      : {title:'Управление заявками',description:'Оставляйте заявки и следите за их статусом.',action:'Перейти к заявкам',href:cabinetLink('client-requests'),art:tasksArt},
+    {title:register?'Прямая связь с командой':'Команда и коммуникация',description:'Обсуждайте задачи и узнавайте о ходе работ.',action:'Открыть обращения',href:cabinetLink('support'),art:chatArt},
+  ];
 
-export function AccountEntry({children,register}:{children:ReactNode;register:boolean}) {
-  return <main id="main" className="interior-page account-interior">
+  return <main id="main" className="interior-page account-interior account-showcase" data-account-mode={register?'register':'login'}>
     <section className="account-stage" aria-labelledby="account-page-title">
       <div className="interior-wrap account-stage-grid">
         <section className="account-form-frame">
-          <p className="interior-kicker">Рабочее пространство</p>
-          <h1 id="account-page-title">{register?'Создайте аккаунт':'Войдите в свой кабинет'}</h1>
-          <p>Проекты, документы и переписка с командой OVERTAKE.</p>
+          <h1 id="account-page-title">{register?<>Создайте свой<br/>аккаунт</>:<>Войдите в свой<br/>кабинет</>}</h1>
+          <p>{register?'Получите доступ к проектам, заявкам и переписке с командой OVERTAKE.':'Доступ к вашим проектам, заявкам и общению с командой OVERTAKE.'}</p>
           {children}
-          <a className="account-help" href="/contacts"><LifeBuoy size={17} aria-hidden="true"/> Нужна помощь со входом?</a>
         </section>
-        <figure className="account-art">
-          <div className="account-art-light" aria-hidden="true"/>
-          <img src={workspaceArt} alt="" width={1536} height={1024} decoding="async" fetchPriority="high"/>
-          <figcaption><LockKeyhole size={17} aria-hidden="true"/> Рабочее пространство команды и клиента</figcaption>
-        </figure>
+        <PointerArtwork className="account-workspace-art">
+          <img key={String(register)} src={register?registerArt:loginArt} alt="" width={register?1536:1398} height={register?864:1081} decoding="async" fetchPriority="high" draggable={false}/>
+        </PointerArtwork>
       </div>
     </section>
-    <section className="interior-wrap account-shortcuts" aria-label="Быстрые ссылки">
-      {shortcuts.map(({title,action,href,Icon},index)=><Reveal key={href} delay={index*65}>
-        <a href={href}><span className="interior-icon"><Icon size={21} aria-hidden="true"/></span>
-          <span><strong>{title}</strong><small>{action}</small></span>
-          <ArrowUpRight size={19} aria-hidden="true"/></a>
-      </Reveal>)}
+    <section className="interior-wrap account-feature-grid" aria-label="Возможности кабинета">
+      {cards.map(({title,description,href,action,art})=><article key={title}>
+        <div><h2>{title}</h2><p>{description}</p><a className="interior-primary" href={href}>{action}<ArrowRight size={16} aria-hidden="true"/></a></div>
+        <img src={art} alt="" width={520} height={art===tasksArt?426:art===galleryArt?342:326} loading="lazy" decoding="async"/>
+      </article>)}
     </section>
   </main>;
 }

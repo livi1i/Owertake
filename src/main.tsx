@@ -35,6 +35,7 @@ import {
   LoaderCircle,
   Users,
   Mail,
+  Link2,
 } from "lucide-react";
 import "./style.css";
 import "./premium.css";
@@ -46,7 +47,6 @@ import { PriceMatch } from "./components/price-match";
 import { LEAD_HANDOFF_KEY, type LeadPrefill } from "./components/lead-section";
 import { CookiePreferences } from "./components/cookie-preferences";
 import { ThemePicker } from "./components/theme-picker";
-import { HelpMenu } from "./components/help-menu";
 import {contactTelegram} from "./lib/contact-links";
 import "./soft-digital.css";
 import "./studio.css";
@@ -78,6 +78,13 @@ function PublicBriefRedirect() {
 }
 function App() {
   const [effectsPaused, setEffectsPaused] = useState(false);
+  const [scrolled, setScrolled] = useState(window.scrollY>24);
+  useEffect(()=>{
+    const update=()=>setScrolled(window.scrollY>24);
+    update();
+    window.addEventListener("scroll",update,{passive:true});
+    return ()=>window.removeEventListener("scroll",update);
+  },[]);
   const [os5Enabled,setOs5Enabled]=useState<boolean|null>(null);
   const os5Route=/^\/cabinet(?:\/[a-z-]+)?$/.test(location.pathname);
   useEffect(()=>{api("os5/status").then(value=>setOs5Enabled(Boolean(value.enabled))).catch(()=>setOs5Enabled(false));},[]);
@@ -179,6 +186,9 @@ function App() {
   const dashboard = route.startsWith("#cabinet") || ["/account","/admin"].includes(location.pathname);
   const isHome = location.pathname === "/" && !dashboard;
   const isInterior = ["/about","/contacts","/account","/portfolio"].includes(location.pathname) || location.pathname.startsWith("/portfolio/");
+  const hasArchiveFooter = isHome || ["/portfolio","/about","/account","/contacts"].includes(location.pathname);
+  const integratedNav = ["/portfolio","/about","/contacts"].includes(location.pathname)
+    || (location.pathname === "/account" && authReady && !user);
   const knownRoute = os5Route || ["/","/about","/account","/admin","/contacts","/faq","/brief","/calculator","/services","/portfolio",...Object.keys(legalTitles)].includes(location.pathname) || /^\/(services|portfolio)\/[a-z0-9-]+$/.test(location.pathname);
   const legalPath = legalTitles[location.pathname] ? location.pathname : "";
   if(os5Route) {
@@ -196,13 +206,13 @@ function App() {
       <a className="skip" href="#main">
         Перейти к содержимому
       </a>
-      <header className={isHome ? "header archive-nav" : isInterior ? "header archive-nav interior-nav" : "header overtake-nav"}>
+      <header className={`header archive-nav ${isHome ? "home-nav" : integratedNav ? "integrated-nav" : "interior-nav"}${scrolled ? " nav-scrolled" : ""}`}>
         <a href="/#home" aria-label="OVERTAKE — главная">
           <Logo />
         </a>
         <nav className={menu ? "nav open" : "nav"} aria-label="Главное меню">
           <div className="product-nav">
-            <a href="/services" aria-current={catalogPath?"page":undefined}>{isHome||isInterior ? "Продукты" : "Продукты и решения"}</a>
+            <a href="/services" aria-current={catalogPath?"page":undefined}>Продукты</a>
             <details className="service-menu" ref={serviceMenu} onKeyDown={event => {
             if (event.key === "Escape" && event.currentTarget.open) {
               event.currentTarget.open = false;
@@ -233,19 +243,15 @@ function App() {
             <span>О компании</span>
           </a>
           <a className="nav-contacts" href="/contacts" aria-current={location.pathname==="/contacts"?"page":undefined}>
-            <span>Контакты</span>
+            <span>Связаться с нами</span>
           </a>
         </nav>
         <div className="header-actions">
           <ThemePicker />
-          {!isHome&&!isInterior && <HelpMenu contacts={content.contacts} onRequest={()=>order()} onOpen={()=>{
-            setMenu(false);
-            if (serviceMenu.current) serviceMenu.current.open=false;
-          }}/>}
           <button className="login-link" aria-label={user ? "Личный кабинет" : "Вход"} onClick={openLogin}>
             <UserRound size={16} aria-hidden="true"/><span className="login-label">{user ? "Кабинет" : "Вход"}</span>
           </button>
-          {(isHome||isInterior) && <a className="archive-header-contact" href="/contacts">Связаться с нами</a>}
+          <a className="archive-header-contact" href="/contacts">Связаться с нами</a>
           <button
             className="menu-toggle"
             aria-label={menu ? "Закрыть меню" : "Открыть меню"}
@@ -256,7 +262,7 @@ function App() {
           </button>
         </div>
       </header>
-      {!knownRoute ? <React.Suspense fallback={<main id="main" className="catalog-page">Страница не найдена</main>}><NotFound /></React.Suspense> : (location.pathname === "/admin" && user && user.role!=="admin") ? <main className="catalog-page" id="main"><h1>Доступ только для команды</h1><a className="catalog-home-link" href="/account">Открыть свой кабинет →</a></main> : (location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/")) ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>}><PortfolioPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/about" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main>}><AboutPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/contacts" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем контакты…</main>}><ContactsPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/faq" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем вопросы…</main>}><FaqPage /></React.Suspense> : location.pathname === "/brief" ? (!authReady ? <main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main> : user ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем бриф…</main>}><BriefWizard user={user} /></React.Suspense> : <PublicBriefRedirect/>) : location.pathname === "/calculator" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем параметры проекта…</main>}><ProjectCalculator prices={content.prices} contacts={content.contacts} /></React.Suspense> : catalogPath ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем продукты и решения…</main>}><ServiceCatalog path={location.pathname} order={order} prices={content.prices} contacts={content.contacts} /></React.Suspense> : legalPath ? <LegalPage path={legalPath} contacts={content.contacts} /> : location.pathname === "/account" && !user && authReady ? <AccountEntry register={accountMode==="register"}><Auth initialTab={registerFromCabinet?"register":"login"} onTabChange={setAccountMode} onSuccess={enterAccount}/></AccountEntry> : dashboard ? (!authReady ? <main id="main" className="cabinet-entry site-route-loading" role="status">Загружаем личный кабинет…</main> :
+      {!knownRoute ? <React.Suspense fallback={<main id="main" className="catalog-page">Страница не найдена</main>}><NotFound /></React.Suspense> : (location.pathname === "/admin" && user && user.role!=="admin") ? <main className="catalog-page" id="main"><h1>Доступ только для команды</h1><a className="catalog-home-link" href="/account">Открыть свой кабинет →</a></main> : (location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/")) ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>}><PortfolioPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/about" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main>}><AboutPage /></React.Suspense> : location.pathname === "/contacts" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем контакты…</main>}><ContactsPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/faq" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем вопросы…</main>}><FaqPage /></React.Suspense> : location.pathname === "/brief" ? (!authReady ? <main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main> : user ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем бриф…</main>}><BriefWizard user={user} /></React.Suspense> : <PublicBriefRedirect/>) : location.pathname === "/calculator" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем параметры проекта…</main>}><ProjectCalculator prices={content.prices} contacts={content.contacts} /></React.Suspense> : catalogPath ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем продукты и решения…</main>}><ServiceCatalog path={location.pathname} order={order} prices={content.prices} contacts={content.contacts} /></React.Suspense> : legalPath ? <LegalPage path={legalPath} contacts={content.contacts} /> : location.pathname === "/account" && !user && authReady ? <AccountEntry register={accountMode==="register"} cabinetEnabled={Boolean(os5Enabled)}><Auth initialTab={registerFromCabinet?"register":"login"} standalone onTabChange={(mode)=>{setAccountMode(mode);const url=new URL(location.href);if(mode==="register")url.searchParams.set("register","1");else url.searchParams.delete("register");history.replaceState(history.state,"",url);}} onSuccess={enterAccount}/></AccountEntry> : dashboard ? (!authReady ? <main id="main" className="cabinet-entry site-route-loading" role="status">Загружаем личный кабинет…</main> :
         <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем кабинет…</main>}><Dashboard
           user={user}
           content={content}
@@ -269,8 +275,8 @@ function App() {
       ) : (
         <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем главную…</main>}><HomePage content={content} openLogin={openLogin} effectsPaused={effectsPaused} prefill={homeLead} onRequest={order}/></React.Suspense>
       )}
-      <footer className={isHome ? "studio-footer overtake-footer archive-footer" : isInterior ? "studio-footer overtake-footer interior-footer" : "studio-footer overtake-footer"}>
-        {isHome && <ArchiveBackground variant="footer"/>}
+      <footer className={hasArchiveFooter ? "studio-footer overtake-footer archive-footer" : isInterior ? "studio-footer overtake-footer interior-footer" : "studio-footer overtake-footer"}>
+        {(isHome || isInterior) && <ArchiveBackground variant="footer"/>}
         <div className="studio-footer-main">
           <div className="footer-brand"><a href="/" aria-label="OVERTAKE — главная"><Logo/></a><p>Цифровое агентство</p></div>
           <nav aria-label="Агентство"><h2>Агентство</h2><a href="/services">Продукты и решения</a><a href="/portfolio">Портфолио</a><a href="/about">О компании</a></nav>
@@ -509,8 +515,8 @@ function Modal({
     </m.div></LazyMotion>
   );
 }
-function Auth({ onSuccess, initialTab = "login", onTabChange }: {
-  onSuccess: () => void | Promise<void>; initialTab?: "login" | "register"; onTabChange?: (mode: "login" | "register") => void;
+function Auth({ onSuccess, initialTab = "login", onTabChange, standalone=false }: {
+  onSuccess: () => void | Promise<void>; initialTab?: "login" | "register"; onTabChange?: (mode: "login" | "register") => void; standalone?:boolean;
 }) {
   const [tab, setTab] = useState(initialTab),
     [error, setError] = useState(""),
@@ -520,6 +526,13 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
     [info, setInfo] = useState("");
   const errorId = useId();
   const passwordId = useId();
+  function changeTab(mode:"login"|"register") {
+    setTab(mode);
+    onTabChange?.(mode);
+    setPasswordVisible(false);
+    setError("");
+    setFieldErrors({});
+  }
   const errorProps = (name: string) => ({
     "aria-invalid": fieldErrors[name] ? true : undefined,
     "aria-describedby": fieldErrors[name] ? `${errorId}-${name}` : undefined,
@@ -532,7 +545,7 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
   );
   return (
     <>
-      <div className="auth-tabs">
+      {!standalone&&<div className="auth-tabs">
         <button
           type="button"
           aria-pressed={tab === "login"}
@@ -561,7 +574,7 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
         >
           Создать аккаунт
         </button>
-      </div>
+      </div>}
       <form
         className="auth-form"
         noValidate
@@ -581,6 +594,7 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
             name: "Укажите ваше имя.",
             email: "Введите электронную почту.",
             password: "Введите пароль.",
+            confirmation: "Повторите пароль.",
             consent: "Подтвердите согласие на обработку данных.",
           };
           const errors: Record<string, string> = {};
@@ -593,6 +607,12 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
               : messages[name];
             firstInvalid ??= field;
           }
+          const confirmation=form.elements.namedItem("confirmation");
+          const password=form.elements.namedItem("password");
+          if(confirmation instanceof HTMLInputElement && password instanceof HTMLInputElement && confirmation.value && confirmation.value!==password.value) {
+            errors.confirmation="Пароли не совпадают.";
+            firstInvalid ??= confirmation;
+          }
           setFieldErrors(errors);
           if (firstInvalid) {
             firstInvalid.focus();
@@ -600,6 +620,7 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
           }
           setBusy(true);
           const f = Object.fromEntries(new FormData(form));
+          delete f.confirmation;
           try {
             if (tab === "register") {
               await api("register", { ...f, consent: !!f.consent, consentVersion: LEGAL_VERSION });
@@ -610,7 +631,7 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
               onTabChange?.("login");
               setPasswordVisible(false);
             } else {
-              await api("login", f);
+              await api("login", standalone ? {...f,remember:f.remember==="on"} : f);
               await onSuccess();
             }
           } catch (e) {
@@ -627,15 +648,17 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
           </div>
         )}
         <div>
-          <label>
-            Электронная почта
-            <input name="email" type="email" autoComplete="email" required spellCheck={false} {...errorProps("email")} />
+          <label className={standalone?"account-email-field":undefined}>
+            <span className={standalone?"account-field-label":undefined}>Электронная почта</span>
+            {standalone&&<Mail size={18} aria-hidden="true"/>}
+            <input name="email" type="email" autoComplete="email" placeholder={standalone?"Email":undefined} required spellCheck={false} {...errorProps("email")} />
           </label>
           {feedback("email")}
         </div>
         <div>
-          <label htmlFor={passwordId}>Пароль</label>
+          <label className={standalone?"account-field-label":undefined} htmlFor={passwordId}>Пароль</label>
           <div className="auth-password">
+            {standalone&&<LockKeyhole className="account-password-icon" size={18} aria-hidden="true"/>}
             <input
               id={passwordId}
               name="password"
@@ -646,6 +669,7 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
               required
               minLength={tab === "register" ? 10 : 1}
               maxLength={128}
+              placeholder={standalone?"Пароль":undefined}
               {...errorProps("password")}
             />
             <button
@@ -662,11 +686,18 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
         </div>
         {tab === "register" && (
           <>
+            {standalone&&<div><label>Повторите пароль
+              <input name="confirmation" type={passwordVisible?"text":"password"} autoComplete="new-password" required maxLength={128} {...errorProps("confirmation")}/>
+            </label>{feedback("confirmation")}</div>}
             <small className="muted">Не менее 10 символов.</small>
             <ConsentLabel purpose="для создания аккаунта" {...errorProps("consent")} />
             {feedback("consent")}
           </>
         )}
+        {standalone&&tab==="login"&&<div className="account-options">
+          <label><input type="checkbox" name="remember"/> Запомнить меня</label>
+          <a href="/contacts">Не удаётся войти?</a>
+        </div>}
         {info && (
           <p className="success" role="status">
             {info}
@@ -682,19 +713,27 @@ function Auth({ onSuccess, initialTab = "login", onTabChange }: {
           {busy ? (
             <LoaderCircle className="spin" size={18} />
           ) : tab === "login" ? (
-            "Войти в кабинет"
+            standalone ? "Войти" : "Войти в кабинет"
           ) : (
-            "Зарегистрироваться"
+            standalone ? "Создать аккаунт" : "Зарегистрироваться"
           )}
           <ArrowRight size={17} />
         </button>
-        <p className="form-note">
+        {!standalone&&<p className="form-note">
           <LockKeyhole size={14} /> Доступ только к вашим проектам и переписке.
-        </p>
-        <p className="form-note">
+        </p>}
+        {!standalone&&<p className="form-note">
           Подтверждение почты и восстановление пароля будут доступны после
           подключения почтового сервиса.
-        </p>
+        </p>}
+        {standalone&&tab==="login"&&<div className="account-quick">
+          <span>Быстрый доступ</span>
+          <button type="button" disabled><Link2 size={17} aria-hidden="true"/> Получить ссылку для входа <ArrowRight size={16} aria-hidden="true"/></button>
+          <small>Вход по ссылке пока недоступен.</small>
+        </div>}
+        {standalone&&<p className="account-mode-link">{tab==="login"?"Нет аккаунта? ":"Уже есть аккаунт? "}
+          <button type="button" onClick={()=>changeTab(tab==="login"?"register":"login")}>{tab==="login"?"Зарегистрироваться":"Войти"}</button>
+        </p>}
       </form>
     </>
   );

@@ -103,6 +103,7 @@
 .archive-company h3 {font-size:clamp(26px,3.55vw,54px);font-weight:760;line-height:1.06;max-width:16ch;margin-top:clamp(12px,1.8vw,29px);letter-spacing:-.055em}
 .archive-company p {max-width:30ch;margin-top:14px}
 .archive-company-art {position:relative;z-index:1;width:100%;height:auto;max-height:490px;object-fit:contain}
+.archive-company-art img {display:block;width:100%;height:auto;max-height:490px;object-fit:contain;pointer-events:none}
 .archive-company-grid,.archive-section-heading,.archive-service-grid,.archive-process h2,.archive-portfolio .archive-container {position:relative;z-index:1}
 .archive-ribbons {display:block;width:100%;height:clamp(107px,11vw,168px);overflow:hidden;text-transform:uppercase;font-family:Archive Montserrat,Onest,sans-serif;font-size:clamp(19px,2.4vw,36px);font-weight:800;letter-spacing:.025em}
 .archive-ribbon {fill:#092738}
@@ -232,20 +233,15 @@
 .archive-case img {display:block;width:100%;height:auto;transition:transform .45s cubic-bezier(.22,1,.36,1)}
 .archive-case-image {position:relative;min-width:0}
 .archive-case[data-phone=false] .archive-case-image {padding:2% 7% 3% 3%;isolation:isolate}
-.archive-case[data-phone=false] .archive-case-image img {border-radius:clamp(10px,1.35vw,22px);box-shadow:0 12px 30px #244a7052;border:1px solid #cae7f2}
-.archive-case-image .archive-case-stack {position:absolute;z-index:-1;inset:9% auto auto 12%;width:86%;opacity:.72;transform:rotate(3deg)}
-.archive-case:hover img {transform:scale(1.025)}
+.archive-case-image img {filter:drop-shadow(0 12px 18px #244a7029)}
+.archive-case:is(:hover,:focus-visible) img {transform:translateY(-3px) scale(1.025)}
 .archive-case[data-phone=true] {grid-template-columns:clamp(145px,21vw,333px) minmax(0,1fr);margin-inline:8% 0}
 .archive-case[data-phone=true] .archive-case-image {
-  display:grid;place-items:center;overflow:hidden;aspect-ratio:.58;border-radius:12%;
-  padding:6% 3%;background:linear-gradient(145deg,#171820,#090d15);
-  box-shadow:inset 0 0 0 1px #5e6876,0 13px 29px #182f4b52
-}
-.archive-case[data-phone=true] .archive-case-image::after {
-  content:"";position:absolute;bottom:3%;left:31%;right:31%;height:2px;border-radius:5px;background:#d7e7fbc2
+  display:grid;place-items:center;aspect-ratio:1;
+  padding:3%;
 }
 .archive-case[data-phone=true] .archive-case-image img {width:100%;max-height:100%;object-fit:contain}
-.archive-case[data-phone=true]:nth-child(4) {margin-inline:36% 0;margin-top:clamp(-300px,-17vw,-120px)}
+.archive-case[data-phone=true]:nth-child(4) {margin-inline:32% 0}
 .archive-case-copy h3 {font-size:clamp(24px,3.9vw,60px);font-weight:800;line-height:1.02;letter-spacing:-.05em;overflow-wrap:anywhere}
 .archive-case-copy p {max-width:26ch;margin-top:9px}
 
