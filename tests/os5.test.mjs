@@ -223,6 +223,45 @@ test('the same brief follows its linked lead into the deal and reuses customer f
   assert.deepEqual(list.data.items.map(row=>row.id),[brief]);
 });
 
+test('B2B and B2C are available in an unconverted lead and retain their identity when a quote is linked',async t=>{
+  const template=regime=>({regime,context:['deal'],sha256:'a'.repeat(64),
+    fields:['contract_number','contract_date','customer_display','total_price','payment_terms'],repeat_rows:[]});
+  const {account}=await fixture(t,{catalog:{version:'test',schemes:{},descriptions:{},templates:{
+    contract_b2b:template('B2B'),contract_b2c:template('B2C'),
+  }}});
+  const {os}=await account('lead-contracts@example.test','admin');
+  const client=(await os('clients','POST',customer)).data.id;
+  const lead=(await os('requests','POST',{name:customer.name,contact:customer.email,service:'Website',
+    description:'Contract starting from an unconverted lead',consent:true,clientId:client})).data.id;
+  const source={contextType:'lead',contextId:lead};
+  const prepared=await os('document-flow/prepare','POST',source);
+  assert.deepEqual(prepared.data.templates.map(item=>item.kind),['contract_b2b','contract_b2c']);
+  const createB2B={...source,kind:'contract_b2b',purpose:'business'};
+  const b2b=await os('document-flow','POST',createB2B);
+  assert.equal(b2b.status,201);
+  assert.deepEqual((await os('document-flow','POST',createB2B)).data,{id:b2b.data.id,existing:true});
+  const b2c=await os('document-flow','POST',{...source,kind:'contract_b2c',purpose:'consumer'});
+  assert.equal(b2c.status,201);
+  assert.notEqual(b2c.data.id,b2b.data.id);
+  const docPath='document-flow/'+b2b.data.id;
+  const initial=await os(docPath);
+  assert.equal(initial.data.contractSetup.leadId,lead);
+  assert.equal(initial.data.contractSetup.dealId,null);
+  assert.equal((await os(docPath+'/render','POST',{version:0,hash:'a'.repeat(64),values:{}})).status,409);
+  const deal=(await os('requests/'+lead+'/convert','POST',{})).data.id;
+  const brief=(await os('briefs','POST',{dealId:deal,scope:'Test scope'})).data.id;
+  await os('briefs/'+brief+'/approve','POST',{basis:'Test approval scope'});
+  const quote=(await os('quotes','POST',{briefId:brief,lines:[{code:'P26-7',quantity:1}]})).data.id;
+  assert.equal((await os(docPath+'/quote','PUT',{quoteId:'another-deal-quote'})).status,400);
+  assert.equal((await os(docPath+'/quote','PUT',{quoteId:quote})).status,200);
+  const linked=await os(docPath);
+  assert.equal(linked.data.document.id,b2b.data.id);
+  assert.equal(linked.data.document.lead_id,lead);
+  assert.equal(linked.data.document.deal_id,deal);
+  assert.equal(linked.data.document.quote_id,quote);
+  assert.equal(linked.data.contractSetup,null);
+});
+
 test('OS5 workspace settings and staff edits are persisted and isolated',async t=>{
   const {db,account}=await fixture(t);
   const owner=await account('owner-edits@example.test','admin');

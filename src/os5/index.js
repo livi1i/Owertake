@@ -189,7 +189,8 @@ function add(type,preset='') {
     check('Клиент дал согласие на обработку данных для ответа на заявку','consent'),{label:'Создать лид'});
   if (type==='doc') return form(type,'Новый счёт-договор',choice('Подтверждённая смета','quoteId',S.quotes.map(row=>({...row,label:row.title+' · '+money(row.total)+' · v'+row.revision})),'','label')+
     field('Сумма для начала работ, ₽','start','','text','inputmode="decimal"')+textarea('График платежей и условия','terms'),{desc:'Оставьте сумму для начала пустой для полной оплаты.'});
-  if (type==='payment') return form(type,'Поступление из банка',choice('Выставленный счёт','invoiceId',S.docs.filter(row=>row.issued&&!row.revoked),preset,'number')+
+  if (type==='payment') return form(type,'Поступление из банка',choice('Договор или ранее оформленный документ','invoiceId',
+    S.docs.filter(row=>row.issued&&!row.revoked).map(row=>({...row,label:(row.documentFlowId?'Договор ':'Ранее оформлен ') + row.number})),preset,'label')+
     field('Сумма, ₽','amount','','text','inputmode="decimal" required')+field('Идентификатор банковской операции','reference','','text','required')+
     field('Дата по выписке','occurredOn','','date','required')+textarea('Основание и ссылка на запись выписки','proof')+
     selection('Возврат по платежу (необязательно)','refundOf',opts(S.payments.filter(row=>row.verified&&row.amount>0).map(row=>({...row,label:row.reference+' · '+money(row.amount)})),'label')));
@@ -285,7 +286,7 @@ async function detail(type,key) {
   }
   if (type==='payment') {
     const row=get('payments',key);
-    return opened('Оплата',key,display([['Счёт',row.number],['Сумма',money(row.amount)],['Запись банка',row.reference],['Выписка',row.proof],['Состояние',row.verified?'Сверено':'Ожидает сверки']])+
+    return opened('Оплата',key,display([['Основание',row.number],['Сумма',money(row.amount)],['Запись банка',row.reference],['Выписка',row.proof],['Состояние',row.verified?'Сверено':'Ожидает сверки']])+
       actions(row.verified?'':btn('Подтвердить сверку','verifyPay:'+key,'primary'),row.verified?flow.action('payment',key):''));
   }
   if (type==='project') {

@@ -73,22 +73,25 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const template=prepared?.templates.find(t=>t.kind===kind);
     if(!template)return '';
     const hasPurpose=['B2B','B2C'].includes(template.regime);
-    const purpose=hasPurpose?selection('Фактическая цель заказа','purpose',[
-      ['','— Подтвердите цель —'],template.regime==='B2B'?['business','Непотребительский заказ']:['consumer','Потребительский заказ'],
-    ],'','required'):'';
+    const business=template.regime==='B2B';
+    const purpose=hasPurpose?`<label class="field full"><span><input type="checkbox" name="purpose"
+      value="${business?'business':'consumer'}" required> ${business?'Заказ для бизнеса':'Заказ для личных нужд'}</span></label>`:'';
     const payer=template.paymentQr?selection('Фактический плательщик','payer',[
       ['','— Подтвердите плательщика —'],kind==='invoice_b2b'?['business','Организация или предприниматель']:['person','Физическое лицо'],
     ],'','required'):'';
     const needsQuote=!template.paymentQr&&(template.rows||kind.startsWith('contract_'));
-    const quotes=needsQuote?choice('Согласованная смета','quoteId',
-      prepared.quotes.map(q=>({...q,label:'Версия '+q.revision+' · '+(q.total/100).toLocaleString('ru-RU')+' ₽'})),prepared.quotes[0]?.id||'','label'):'';
+    const quotes=needsQuote&&prepared.quotes.length?quoteChoice(prepared.quotes):'';
     const parents=parentChoices(template);
     const parent=template.parent?choice('Подписанный основной договор','parentId',parents,parents.length===1?parents[0].id:'','number'):'';
     return '<div class="form-grid">'+purpose+payer+quotes+parent+'</div>';
   }
+  function quoteChoice(quotes) {
+    return choice('Согласованная смета','quoteId',quotes.map(q=>({...q,
+      label:'Версия '+q.revision+' · '+(q.total/100).toLocaleString('ru-RU')+' ₽'})),quotes[0]?.id||'','label');
+  }
   async function open(id) {
     detail=await api(id);
-    const {document:row,template,values,history,signed,schemes,payment,invoice,paymentOptions,sources}=detail;
+    const {document:row,template,values,history,signed,schemes,payment,invoice,paymentOptions,sources,contractSetup}=detail;
     const immutable=row.published_version||row.retired_at||ui.clientPortal;
     const version=history.find(v=>v.version===row.current_version);
     const latestLink=links({...row,version:row.current_version});
@@ -126,16 +129,24 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const reuse=editable.length&&sources?.length?`<div class="full doc-reuse">${selection('Данные из выпущенного документа','reuseSource',
       [['','Выберите документ'],...sources.map(source=>[source.id,source.title+' · '+source.number])])}
       ${btn('Заполнить пустые поля','flowReuse:'+id,'soft')}</div>`:'';
-    const draft=editable.length&&S.docflowRender?wrapper('flowRender',paymentFields+stageOptions+reuse+fields,id).replace('Сохранить изменения','Сформировать версию'):'';
+    const setup=contractSetup?`<section class="card"><h3>Подготовка договора</h3>
+      <p class="muted">${contractSetup.dealId?'Привяжите согласованную смету, чтобы подставить стоимость и сформировать договор.'
+        :'Черновик сохранён в лиде. Переведите лид в сделку, согласуйте смету и откройте этот же договор.'}</p>
+      ${contractSetup.quotes.length?wrapper('flowAttachQuote',quoteChoice(contractSetup.quotes),id).replace('Сохранить изменения','Привязать смету'):
+        `<div class="form-actions">${contractSetup.dealId?(S.deals.some(deal=>deal.id===contractSetup.dealId)?
+          btn('Открыть сделку','detail:deal:'+contractSetup.dealId,'soft'):btn('К сделкам','go:deals','soft')):
+          contractSetup.leadId?(S.user.role==='admin'&&S.requests.some(lead=>lead.id===contractSetup.leadId)?
+            btn('Перевести лид в сделку','requestToDeal:'+contractSetup.leadId,'soft'):btn('К лидам','go:requests','soft')):''}</div>`}</section>`:'';
+    const draft=!contractSetup&&editable.length&&S.docflowRender?wrapper('flowRender',paymentFields+stageOptions+reuse+fields,id).replace('Сохранить изменения','Сформировать версию'):'';
     const renderStatus=!immutable&&!S.docflowRender?'Генератор здесь недоступен.':!immutable&&!S.docflowPdf?'Word доступен, для выпуска нужен конвертер PDF.':'';
     openModal(row.title,row.number,`<div class="notice">${esc(status({...row,signed_at:signed}))}${template?.paymentQr&&!template.qrApproved?' · QR скрыт до проверки получателя.':''}</div>`+
-      (renderStatus?'<p class="muted">'+esc(renderStatus)+'</p>':'')+controls+draft+historyList,'wide');
+      (renderStatus&&!contractSetup?'<p class="muted">'+esc(renderStatus)+'</p>':'')+controls+setup+draft+historyList,'wide');
   }
   async function templates() {
     const result=await api('templates');
     openModal('Шаблоны документов','Комплект '+result.version,`<div class="card">${result.templates.map(t=>`<div class="list-item">
-      <div><b>${esc(t.title)}</b><small>${t.reviewedAt?'Утверждён':'Ожидает утверждения'} · SHA-256 ${esc(t.hash.slice(0,12))}</small></div>
-      ${S.user.role==='admin'&&!t.reviewedAt?btn('Проверить','flowTemplate:'+t.kind+':'+t.hash,'sm soft'):''}
+      <div><b>${esc(t.title)}</b><small>${t.reviewedAt?'Утверждён':'Ожидает проверки'}</small></div>
+      ${S.user.role==='admin'&&!t.reviewedAt?btn('Проверить шаблон','flowTemplate:'+t.kind+':'+t.hash,'sm soft'):''}
       ${S.user.role==='admin'&&t.paymentQr&&!t.qrApproved?btn('Проверить получателя QR','flowQr:'+t.kind+':'+t.hash,'sm soft'):''}
       </div>`).join('')}</div>`,'wide');
   }
@@ -214,21 +225,25 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     if(verb==='flowPick') {
       const template=prepared?.templates.find(item=>item.kind===type);
       if(!template)return;
-      const needsQuote=!template.paymentQr&&(template.rows||type.startsWith('contract_'));
+      const contract=type.startsWith('contract_');
+      const needsQuote=!template.paymentQr&&template.rows;
       const missing=template.parent&&!parentChoices(template).length?'Нужен подписанный основной договор.':
         needsQuote&&!prepared.quotes.length?'Сначала согласуйте бриф и создайте смету в сделке.':'';
       if(missing)return openModal(template.title,'','<p>'+missing+'</p>'+
         `<div class="form-actions">${btn('К шаблонам','flowPrepare:'+prepared.contextType+':'+prepared.contextId,'soft')}
         ${prepared.dealId&&S.deals.some(deal=>deal.id===prepared.dealId)?btn('Открыть сделку','detail:deal:'+prepared.dealId,'primary'):''}</div>`);
       return form('flowCreate',template.title,'<input type="hidden" name="kind" value="'+esc(type)+'">'+options(type),
-        {label:'Открыть черновик',desc:'Реквизиты и согласованные данные будут подставлены из карточки.'});
+        {label:'Создать черновик',desc:contract&&!prepared.quotes.length?
+          'Черновик можно создать сейчас. Смету привяжете перед формированием договора.':
+          'Реквизиты и согласованные данные будут подставлены из карточки.'});
     }
     if(verb==='flowTemplate')return form(verb,'Утверждение шаблона',
-      `<div class="full">${download('document-flow/templates/'+type+'/source','Скачать исходный шаблон')}</div>`+
-      field('Контрольная сумма','hash',key,'text','readonly')+check('Проверены текст, реквизиты и оформление','reviewed'),{key:type,label:'Утвердить'});
+      `<input type="hidden" name="hash" value="${esc(key)}"><div class="full">${download('document-flow/templates/'+type+'/source','Открыть шаблон Word')}</div>`+
+      check('Текст, реквизиты и оформление проверены','reviewed'),{key:type,label:'Утвердить шаблон',
+        desc:'Откройте исходный Word-файл и проверьте шаблон перед его использованием.'});
     if(verb==='flowQr')return form(verb,'Проверка получателя QR',
       `<div class="full">${download('document-flow/templates/'+type+'/source','Открыть исходный шаблон с QR')}</div>`+
-      field('Контрольная сумма','hash',key,'text','readonly')+textarea('Основание проверки','basis')+
+      '<input type="hidden" name="hash" value="'+esc(key)+'">'+textarea('Основание проверки','basis')+
       check('Я проверил получателя каждого QR этого шаблона в банковском приложении','reviewed'),{key:type,label:'Подтвердить проверку'});
     if(verb==='flowClassify') {
       const {classification}=await api('request-classification/'+type);
@@ -272,6 +287,11 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       if(existing)notify('Открыт уже созданный документ');
       await updateRegister();
       return open(id);
+    }
+    if(type==='flowAttachQuote') {
+      await api(key+'/quote','PUT',{quoteId:data.quoteId});
+      notify('Смета привязана');
+      return open(key);
     }
     if(type==='flowTemplate') {
       await api('templates/'+key+'/approve','POST',{hash:data.hash,reviewed:data.reviewed==='on'});
