@@ -62,6 +62,9 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
     const docCreated=await os('document-flow','POST',input);
     assert.equal(docCreated.status,201,JSON.stringify(docCreated.data));
     const id=docCreated.data.id,path='document-flow/'+id;
+    const reused=await os('document-flow','POST',input);
+    assert.equal(reused.status,200);
+    assert.deepEqual(reused.data,{id,existing:true});
     assert.equal((await clientAccount.os(path)).status,404);
     const rendered=await os(path+'/render','POST',{version:0,hash:templateHash,values:{customer_preamble:'QA customer & < >',vat_terms:organization.tax},
       paymentScheme:scheme,paymentDays:5,intermediateStage:'Design'});
@@ -120,7 +123,7 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
 test('OS5 migration is additive, repeatable and preserves public content and original records',()=>{
   const db=database();
   db.sqlite.exec("INSERT INTO content VALUES ('public','{}'); INSERT INTO leads(id,name,contact,service,description,created) VALUES('legacy','Name','Contact','Site','Description','2026-11-25')");
-  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql']
+  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql']
     .map(name=>readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8')).join('\n');
   db.sqlite.exec(migration);
   db.sqlite.exec(migration);
@@ -175,7 +178,6 @@ test('OS5 lead stages and handover observe ownership and optimistic versions',as
   assert.equal((await second.os('requests')).data.items.length,0);
   assert.equal((await visitor.os(route+'/assign','POST',{userId:visitor.id,version:0})).status,403);
   assert.equal((await admin.os(route+'/assign','POST',{userId:first.id,version:0})).status,200);
-  assert.equal((await admin.os(route+'/assign','POST',{userId:second.id,version:1})).status,403);
   assert.equal((await second.os(route+'/assign','POST',{userId:second.id,version:1})).status,404);
   assert.equal((await first.os(route+'/stage','POST',{stageId:'qualified',version:1})).status,200);
   assert.equal((await first.os(route+'/assign','POST',{userId:visitor.id,version:2})).status,400);
@@ -190,11 +192,35 @@ test('OS5 lead stages and handover observe ownership and optimistic versions',as
   const deal=(await admin.os(route+'/convert','POST',{clientId:client})).data.id;
   assert.equal((await second.os('deals')).data.items[0].id,deal);
   assert.equal((await second.os(route+'/stage','POST',{stageId:'closed',version:3})).status,409);
+  assert.equal((await admin.os(route+'/assign','POST',{userId:first.id,version:3})).status,200);
   assert.equal((await first.os('deals/'+deal+'/assign','POST',{userId:first.id,version:1})).status,404);
   assert.equal((await second.os('deals/'+deal+'/assign','POST',{userId:first.id,version:1})).status,200);
   assert.equal((await first.os('deals')).data.items[0].id,deal);
   assert.equal(db.sqlite.prepare("SELECT status FROM leads WHERE id=?").get(lead).status,'Заявка получена');
-  assert.equal(db.sqlite.prepare("SELECT count(*) AS n FROM os5_audit WHERE entity_id=? AND action='assigned'").get(lead).n,2);
+  assert.equal(db.sqlite.prepare("SELECT count(*) AS n FROM os5_audit WHERE entity_id=? AND action='assigned'").get(lead).n,3);
+});
+
+test('the same brief follows its linked lead into the deal and reuses customer fields',async t=>{
+  const runtime={catalog:{version:'test',schemes:{},descriptions:{},templates:{
+    brief:{regime:'both',context:['lead','deal'],sha256:'a'.repeat(64),fields:['customer_display','project_brief'],repeat_rows:[]},
+  }}};
+  const {account}=await fixture(t,runtime);
+  const {os}=await account('intake@example.test','admin');
+  const client=(await os('clients','POST',customer)).data.id;
+  const lead=(await os('requests','POST',{name:customer.name,contact:customer.email,service:'Website',
+    description:'A reusable description from the lead',consent:true,clientId:client})).data.id;
+  const brief=(await os('document-flow','POST',{contextType:'lead',contextId:lead,kind:'brief'})).data.id;
+  const before=await os('document-flow/'+brief);
+  assert.equal(before.data.document.client_id,client);
+  assert.equal(before.data.values.project_brief,'A reusable description from the lead');
+  const deal=(await os('requests/'+lead+'/convert','POST',{})).data.id;
+  assert.ok(deal);
+  const after=await os('document-flow/'+brief);
+  assert.equal(after.data.document.deal_id,deal);
+  const existing=await os('document-flow','POST',{contextType:'deal',contextId:deal,kind:'brief'});
+  assert.deepEqual(existing.data,{id:brief,existing:true});
+  const list=await os('document-flow?contextType=deal&contextId='+deal);
+  assert.deepEqual(list.data.items.map(row=>row.id),[brief]);
 });
 
 test('OS5 workspace settings and staff edits are persisted and isolated',async t=>{
@@ -305,6 +331,13 @@ test('OS5 links original request, unique customer, approved brief, price snapsho
   assert.equal((await other.os('invoices/'+invoice+'/pdf')).status,404);
   assert.equal((await clientAccount.os('projects/'+id+'/milestones/3','POST',{})).status,409);
   assert.equal((await manager.os('projects/'+id)).status,200);
+  assert.equal((await clientAccount.os('projects/'+id+'/stage','POST',{stageId:'waiting',version:0})).status,403);
+  assert.equal((await manager.os('projects/'+id+'/stage','POST',{stageId:'done',version:0})).status,409);
+  assert.equal((await manager.os('projects/'+id+'/stage','POST',{stageId:'waiting',version:0})).status,200);
+  assert.equal((await manager.os('projects/'+id+'/stage','POST',{stageId:'active',version:0})).status,409);
+  const projectOnBoard=(await manager.os('projects')).data.projects[0];
+  assert.equal(projectOnBoard.board_status,'waiting');
+  assert.equal(projectOnBoard.completed_count,0);
   const plan=(await os('maintenance','POST',{projectId:id,title:'Website care',monthlyMinutes:120})).data.id;
   assert.ok(plan);
   assert.equal((await manager.os('maintenance','POST',{projectId:id,title:'Unapproved plan',monthlyMinutes:120})).status,403);

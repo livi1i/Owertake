@@ -31,7 +31,8 @@ function run(executable,args,input) {
 }
 
 export async function localDocuments() {
-  const directory=resolve(process.env.OVERTAKE_DOCUMENT_TEMPLATES||'.local/os5-documents-v5');
+  const directory=resolve(process.env.OVERTAKE_DOCUMENT_TEMPLATES||
+    ['.local/os5-documents-v5-verified','.local/os5-documents-v5'].find(path=>existsSync(join(path,'catalog.json')))||'.local/os5-documents-v5');
   if (!existsSync(join(directory,'catalog.json'))) return undefined;
   const bundled=join(homedir(),'.cache','codex-runtimes','codex-primary-runtime','dependencies','python','python.exe');
   const python=process.env.OVERTAKE_DOCUMENT_PYTHON||(existsSync(bundled)?bundled:'python3');

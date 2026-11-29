@@ -1,5 +1,7 @@
 const stages={draft:'Черновик',published:'Выпущен',signed:'Подписи проверены',retired:'В архиве'};
 const status=row=>row.retired_at?stages.retired:row.signed_at?stages.signed:row.published_version?stages.published:stages.draft;
+const groups=[['contract','Договоры'],['invoice','Счета на оплату'],['act','Акты'],['other','Брифы и другие документы']];
+const groupFor=kind=>groups.some(([value])=>value===kind.split('_')[0])?kind.split('_')[0]:'other';
 
 export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfData,notify}) {
   const {btn,esc,field,icon,openModal,selection,textarea,wrapper}=view;
@@ -18,10 +20,10 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       ${btn('Открыть','flowDetail:'+row.id,'sm soft')}</div>`).join(''):'<p class="muted">Документов пока нет.</p>';
   }
   function register() {
-    if(!S.docflowAvailable)return '';
+    if(!S.docflowAvailable)return ui.clientPortal?'':'<div class="notice">Генерация документов в этой версии CRM недоступна. Подключите комплект шаблонов на сервере.</div>';
     return `<section class="card"><div class="card-head"><div><h2 class="card-title">Реестр</h2>
       <p class="card-sub">Основные договоры, дополнительные соглашения и документы по заказам.</p></div>
-      ${ui.clientPortal?'':btn('Шаблоны','flowTemplates','soft sm')+(S.deals.length?btn('Новый договор','flowSelectDeal','primary sm'):'')}</div>
+      ${ui.clientPortal?'':btn('Создать документ','flowStart','primary')+btn('Шаблоны','flowTemplates','soft sm')}</div>
       <div class="filter-row"><label class="field">Поиск по номеру или типу<input class="input" name="flow-search" type="search"></label>
       <label class="field">Вид документа<select class="select" name="flow-filter"><option value="">Все</option><option value="contract">Основные договоры</option>
       <option value="addendum">Дополнительные соглашения</option><option value="invoice">Счета на оплату</option>
@@ -44,20 +46,28 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     filter();
   }
   function action(context,id) {
-    return S.docflowAvailable?btn('Документы','flowContext:'+context+':'+id,'soft'):'';
+    return S.docflowAvailable?(!ui.clientPortal?btn('Создать документ','flowPrepare:'+context+':'+id,'soft'):'')+
+      btn('Документы','flowContext:'+context+':'+id,'soft'):'';
   }
   async function contextList(contextType,contextId) {
     const {items}=await api('?'+new URLSearchParams({contextType,contextId}));
     openModal('Документы по карточке','',list(items)+
       (ui.clientPortal?'':`<div class="form-actions">${btn('Новый документ','flowPrepare:'+contextType+':'+contextId,'primary')}</div>`),'wide');
   }
-  async function prepare(contextType,contextId,contractOnly=false) {
+  async function prepare(contextType,contextId) {
     const data=await api('prepare','POST',{contextType,contextId});
-    if(contractOnly)data.templates=data.templates.filter(t=>t.kind.startsWith('contract_'));
     prepared={...data,contextType,contextId};
     if(!data.templates.length)return openModal('Новый документ','','<p>Для этой карточки нет подходящих шаблонов.</p>');
-    form('flowCreate','Новый документ',selection('Шаблон','kind',data.templates.map(t=>[t.kind,t.title]),data.templates[0].kind,'required')+
-      `<div class="full" data-flow-options>${options(data.templates[0].kind)}</div>`,{label:'Создать черновик'});
+    const source=data.defaults.project_name||data.defaults.customer_display;
+    const categories=groups.map(([group,title])=>{
+      const items=data.templates.filter(template=>groupFor(template.kind)===group);
+      return items.length?`<section class="doc-picker-group"><h3>${title}</h3><div class="doc-picker-grid">${items.map(template=>
+        btn(icon('doc')+'<span>'+esc(template.title)+'</span>','flowPick:'+template.kind,'soft')).join('')}</div></section>`:'';
+    }).join('');
+    openModal('Создать документ',source,categories,'wide');
+  }
+  function parentChoices(template) {
+    return prepared.parents.filter(parent=>template.paymentQr||parent.kind.endsWith(template.kind.slice(-3)));
   }
   function options(kind) {
     const template=prepared?.templates.find(t=>t.kind===kind);
@@ -69,14 +79,16 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const payer=template.paymentQr?selection('Фактический плательщик','payer',[
       ['','— Подтвердите плательщика —'],kind==='invoice_b2b'?['business','Организация или предприниматель']:['person','Физическое лицо'],
     ],'','required'):'';
-    const quotes=template.rows||kind.startsWith('contract_')?choice('Согласованная смета','quoteId',
-      prepared.quotes.map(q=>({...q,label:'Версия '+q.revision+' · '+(q.total/100).toLocaleString('ru-RU')+' ₽'})),'','label'):'';
-    const parent=template.parent?choice('Подписанный основной договор','parentId',prepared.parents,'','number'):'';
+    const needsQuote=!template.paymentQr&&(template.rows||kind.startsWith('contract_'));
+    const quotes=needsQuote?choice('Согласованная смета','quoteId',
+      prepared.quotes.map(q=>({...q,label:'Версия '+q.revision+' · '+(q.total/100).toLocaleString('ru-RU')+' ₽'})),prepared.quotes[0]?.id||'','label'):'';
+    const parents=parentChoices(template);
+    const parent=template.parent?choice('Подписанный основной договор','parentId',parents,parents.length===1?parents[0].id:'','number'):'';
     return '<div class="form-grid">'+purpose+payer+quotes+parent+'</div>';
   }
   async function open(id) {
     detail=await api(id);
-    const {document:row,template,values,history,signed,schemes,payment,invoice,paymentOptions}=detail;
+    const {document:row,template,values,history,signed,schemes,payment,invoice,paymentOptions,sources}=detail;
     const immutable=row.published_version||row.retired_at||ui.clientPortal;
     const version=history.find(v=>v.version===row.current_version);
     const latestLink=links({...row,version:row.current_version});
@@ -89,6 +101,7 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const signedLink=signed?download('document-flow/'+id+'/signed/'+row.published_version,'Подписанный экземпляр'):'';
     const signAllowed=row.kind.startsWith('contract_')||row.kind.startsWith('addendum_')||row.kind.startsWith('act_')||row.kind.startsWith('termination_');
     const controls=`<div class="form-actions">${latestLink}${pdf}${signedLink}
+      ${!ui.clientPortal&&row.published_version&&!row.retired_at?btn('Ссылка для клиента','flowMakeShare:'+id,'primary'):''}
       ${!ui.clientPortal&&row.published_version?btn('Ссылки и материалы клиента','flowShares:'+id,'soft'):''}
       ${row.kind==='brief'&&row.published_version?btn(ui.clientPortal?'Заполнить бриф':'Ответы заказчика','flowBriefResponse:'+id,'soft'):''}
       ${S.user.role==='admin'&&!immutable&&version?.pdf_hash?btn('Выпустить','flowPublish:'+id,'primary'):''}
@@ -96,20 +109,27 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       ${S.user.role==='admin'&&!row.retired_at?btn('В архив','flowArchive:'+id,'soft sm'):''}</div>`;
     const contract=row.kind.startsWith('contract_');
     const isInvoice=row.kind.startsWith('invoice_');
-    const paymentFields=contract?selection('Схема оплаты','paymentScheme',schemes.map(s=>[s.id,s.label]),payment?.scheme||'','required')+
+    const paymentFields=contract?selection('Схема оплаты','paymentScheme',[['','Выберите схему'],...schemes.map(s=>[s.id,s.label])],payment?.scheme||'','required')+
       field('Срок оплаты, рабочих дней','paymentDays',String(payment?.lines[0]?.deadline||5),'number','min="1" max="365" required')+
-      field('Название промежуточного этапа для схемы 33 / 33 / 34','intermediateStage',payment?.stage||''):'';
+      `<div class="full" data-intermediate-stage ${payment?.scheme==='split_33_33_34'?'':'hidden'}>${field('Название промежуточного этапа','intermediateStage',payment?.stage||'','text',payment?.scheme==='split_33_33_34'?'required':'')}</div>`:'';
     const stageOptions=isInvoice?selection('Платёж по графику','invoiceStage',[
       ['-1','Весь заказ'],...(paymentOptions||[]).map((line,index)=>[String(index),'Платёж '+(index+1)+' · '+line.percent+'%']),
     ],String(invoice?.stage??-1),'required'):'';
     const locked=new Set(['document_number','document_date','document_version',...(contract||row.parent_id?['contract_number','contract_date']:[]),
       ...(contract?['payment_terms']:[]),...(row.quote_id?['total_price']:[]),
       ...(isInvoice?['order_basis','payment_stage','invoice_amount','amount_words']:[])]);
-    const fields=!immutable&&template?template.fields.filter(f=>!locked.has(f.name))
-      .map(f=>textarea(esc(typeof f.title==='string'?f.title:f.name),'flow_'+f.name,values[f.name]||'')).join(''):'';
-    const draft=fields?wrapper('flowRender',paymentFields+stageOptions+fields,id).replace('Сохранить изменения','Сформировать версию'):'';
+    const editable=!immutable&&template?template.fields.filter(f=>!locked.has(f.name)):[];
+    const filled=editable.filter(f=>values[f.name]),missing=editable.filter(f=>!values[f.name]);
+    const control=f=>textarea(esc(typeof f.title==='string'?f.title:f.name),'flow_'+f.name,values[f.name]||'');
+    const fields=missing.map(control).join('')+(filled.length?`<details class="full doc-filled">
+      <summary>Данные из карточки и предыдущей версии · ${filled.length}</summary><div class="form-grid">${filled.map(control).join('')}</div></details>`:'');
+    const reuse=editable.length&&sources?.length?`<div class="full doc-reuse">${selection('Данные из выпущенного документа','reuseSource',
+      [['','Выберите документ'],...sources.map(source=>[source.id,source.title+' · '+source.number])])}
+      ${btn('Заполнить пустые поля','flowReuse:'+id,'soft')}</div>`:'';
+    const draft=editable.length&&S.docflowRender?wrapper('flowRender',paymentFields+stageOptions+reuse+fields,id).replace('Сохранить изменения','Сформировать версию'):'';
+    const renderStatus=!immutable&&!S.docflowRender?'Генератор здесь недоступен.':!immutable&&!S.docflowPdf?'Word доступен, для выпуска нужен конвертер PDF.':'';
     openModal(row.title,row.number,`<div class="notice">${esc(status({...row,signed_at:signed}))}${template?.paymentQr&&!template.qrApproved?' · QR скрыт до проверки получателя.':''}</div>`+
-      controls+draft+historyList,'wide');
+      (renderStatus?'<p class="muted">'+esc(renderStatus)+'</p>':'')+controls+draft+historyList,'wide');
   }
   async function templates() {
     const result=await api('templates');
@@ -144,6 +164,18 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     if(verb==='flowContext')return contextList(type,key);
     if(verb==='flowPrepare')return prepare(type,key);
     if(verb==='flowDetail')return open(type);
+    if(verb==='flowReuse') {
+      const formEl=document.querySelector('[data-form="flowRender"]');
+      const source=formEl?.elements.namedItem('reuseSource')?.value;
+      if(!source)throw Error('Выберите выпущенный документ');
+      const {values}=await api(type+'/reuse/'+source);
+      let changed=0;
+      for(const [name,value] of Object.entries(values)) {
+        const field=formEl.elements.namedItem('flow_'+name);
+        if(field&&!field.value.trim()) {field.value=value;changed++;}
+      }
+      return notify(changed?'Пустые поля заполнены':'Подходящие поля уже заполнены');
+    }
     if(verb==='flowTemplates')return templates();
     if(verb==='flowShares')return shares(type);
     if(verb==='flowMakeShare')return form(verb,'Защищённая ссылка',selection('Срок действия','days',[
@@ -171,9 +203,26 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
           .filter(([,value])=>value).map(([field,value])=>`<div class="list-item"><div><b>${esc(fields[field])}</b><small>${esc(value)}</small></div></div>`).join('')}</section>`).join('')
         :'<p>Ответов пока нет.</p>','wide');
     }
-    if(verb==='flowSelectDeal')return form(verb,'Новый договор',
-      choice('Сделка','dealId',S.deals.filter(deal=>deal.stage!=='lost'&&deal.stage!=='won'),'','title'),
-      {label:'Выбрать шаблон'});
+    if(verb==='flowStart') {
+      const linked=[...S.projects.map(row=>['project:'+row.id,'Проект · '+row.title]),
+        ...S.deals.filter(row=>row.stage!=='lost'&&!row.projectId).map(row=>['deal:'+row.id,'Сделка · '+row.title]),
+        ...S.requests.filter(row=>!row.dealId).map(row=>['lead:'+row.id,'Лид · '+(row.service||row.name)])];
+      if(!linked.length)return openModal('Создать документ','','<p>Сначала создайте лид или сделку.</p>'+btn('К лидам','go:requests','primary'));
+      return form(verb,'Создать документ',selection('Из какой карточки взять данные','source',[['','Выберите карточку'],...linked],'','required'),
+        {label:'Показать шаблоны'});
+    }
+    if(verb==='flowPick') {
+      const template=prepared?.templates.find(item=>item.kind===type);
+      if(!template)return;
+      const needsQuote=!template.paymentQr&&(template.rows||type.startsWith('contract_'));
+      const missing=template.parent&&!parentChoices(template).length?'Нужен подписанный основной договор.':
+        needsQuote&&!prepared.quotes.length?'Сначала согласуйте бриф и создайте смету в сделке.':'';
+      if(missing)return openModal(template.title,'','<p>'+missing+'</p>'+
+        `<div class="form-actions">${btn('К шаблонам','flowPrepare:'+prepared.contextType+':'+prepared.contextId,'soft')}
+        ${prepared.dealId&&S.deals.some(deal=>deal.id===prepared.dealId)?btn('Открыть сделку','detail:deal:'+prepared.dealId,'primary'):''}</div>`);
+      return form('flowCreate',template.title,'<input type="hidden" name="kind" value="'+esc(type)+'">'+options(type),
+        {label:'Открыть черновик',desc:'Реквизиты и согласованные данные будут подставлены из карточки.'});
+    }
     if(verb==='flowTemplate')return form(verb,'Утверждение шаблона',
       `<div class="full">${download('document-flow/templates/'+type+'/source','Скачать исходный шаблон')}</div>`+
       field('Контрольная сумма','hash',key,'text','readonly')+check('Проверены текст, реквизиты и оформление','reviewed'),{key:type,label:'Утвердить'});
@@ -187,7 +236,8 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
         ['clarify','Требуется уточнение'],['warranty','Гарантийная'],['included','В рамках обслуживания'],['paid','Дополнительная платная'],
       ],classification?.category||'clarify','required')+textarea('Основание','basis',classification?.basis||''),{key:type,label:'Сохранить'});
     }
-    if(verb==='flowPublish')return form(verb,'Выпустить документ',check('Проверены PDF, условия и реквизиты. Открыть доступ заказчику.','reviewed'),
+    if(verb==='flowPublish')return form(verb,'Выпустить документ',check('Проверены PDF, условия и реквизиты. Открыть доступ заказчику.','reviewed')+
+      '<label class="field full"><span><input type="checkbox" name="shareNow" checked> Подготовить ссылку для клиента на 7 дней</span></label>',
       {key:type,label:'Выпустить'});
     if(verb==='flowSign')return form(verb,'Подписанный экземпляр',
       '<div class="field"><label for="flow-signed">Подписанный PDF</label><input id="flow-signed" name="pdf" class="input" type="file" accept=".pdf,application/pdf" required></div>'+
@@ -197,15 +247,7 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
   }
   async function submit(type,key,data) {
     if(type==='flowMakeShare') {
-      const result=await api(key+'/shares','POST',{days:Number(data.days)});
-      const url=location.origin+'/cabinet/share#'+result.token;
-      const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-      openModal('Ссылка создана',local?'Ссылка работает на этом компьютере. Для отправки клиенту нужен опубликованный кабинет.':
-        'Скопируйте ссылку и код сейчас. Код отправьте отдельно.',
-        `<div class="form-grid">${field('Ссылка','shareUrl',url,'text','readonly')}${field('Код доступа','shareCode',result.code,'text','readonly')}</div>
-        <div class="form-actions">${btn('Копировать ссылку','flowCopy:field:f-shareUrl','primary')}
-        ${btn('Копировать код','flowCopy:field:f-shareCode','soft')}${btn('К списку ссылок','flowShares:'+key,'soft')}</div>`,'wide');
-      return;
+      return makeShare(key,Number(data.days));
     }
     if(type==='flowRevokeShare') {
       if(data.reviewed!=='on')return;
@@ -219,14 +261,15 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       await updateRegister();
       return open(key);
     }
-    if(type==='flowSelectDeal')return prepare('deal',data.dealId,true);
+    if(type==='flowStart')return prepare(...data.source.split(':'));
     if(type==='flowBriefResponse') {
       await api(key+'/brief-response','POST',{answers:data});
       notify('Ответы сохранены');
       return open(key);
     }
     if(type==='flowCreate') {
-      const {id}=await api('','POST',{...data,contextType:prepared.contextType,contextId:prepared.contextId});
+      const {id,existing}=await api('','POST',{...data,contextType:prepared.contextType,contextId:prepared.contextId});
+      if(existing)notify('Открыт уже созданный документ');
       await updateRegister();
       return open(id);
     }
@@ -256,6 +299,11 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       await api(key+'/publish','POST',{version:detail.document.current_version,reviewed:data.reviewed==='on'});
       await updateRegister();
       notify('Документ выпущен');
+      if(data.shareNow==='on') {
+        detail=await api(key);
+        try {return await makeShare(key,7);}
+        catch(error) {await open(key);throw error;}
+      }
     }
     if(type==='flowSign') {
       await api(key+'/signed','POST',{version:detail.document.published_version,basis:data.basis,
@@ -270,10 +318,23 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     }
     return open(key);
   }
+  async function makeShare(key,days) {
+    const result=await api(key+'/shares','POST',{days});
+    const url=location.origin+'/cabinet/share#'+result.token;
+    const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+    openModal('Ссылка создана',local?'Ссылка работает на этом компьютере. Для отправки клиенту нужен опубликованный кабинет.':
+      'Скопируйте ссылку и код сейчас. Код отправьте отдельно.',
+      `<div class="form-grid">${field('Ссылка','shareUrl',url,'text','readonly')}${field('Код доступа','shareCode',result.code,'text','readonly')}</div>
+      <div class="form-actions">${btn('Копировать ссылку','flowCopy:field:f-shareUrl','primary')}
+      ${btn('Копировать код','flowCopy:field:f-shareCode','soft')}${btn('К списку ссылок','flowShares:'+key,'soft')}</div>`,'wide');
+  }
   function changed(event) {
     if(event.target.name==='flow-filter'||event.target.name==='flow-search')filter();
-    if(event.target.name==='kind'&&event.target.form?.dataset.form==='flowCreate')
-      event.target.form.querySelector('[data-flow-options]').innerHTML=options(event.target.value);
+    if(event.target.name==='paymentScheme'&&event.target.form?.dataset.form==='flowRender') {
+      const block=event.target.form.querySelector('[data-intermediate-stage]');
+      block.hidden=event.target.value!=='split_33_33_34';
+      block.querySelector('input').required=!block.hidden;
+    }
   }
   return {register,action,dispatch,submit,changed};
 }

@@ -3,6 +3,12 @@ const projectStages = [
   ['development','Разработка'], ['testing','Тестирование'], ['handoff','Сдача'],
   ['complete','Завершён'],
 ].map(([id,label]) => ({id,label}));
+export const projectBoardStages=[
+  {id:'active',label:'В работе'},
+  {id:'waiting',label:'Ожидаем клиента'},
+  {id:'paused',label:'На паузе'},
+  {id:'done',label:'Завершён'},
+];
 
 export const defaultAppearance = {theme:'light',accent:'blue',layout:'left',density:'comfort'};
 export const leadStages=[
@@ -17,7 +23,8 @@ export const S = {
   organization:{}, notify:{}, clients:[], requests:[], deals:[], dealStages:[], projects:[], staff:[],
   projectStages, briefs:[], quotes:[], docs:[], payments:[], partners:[], accounts:[],
   sessions:[], loginHistory:[], notifications:[], tasks:[], services:[], mail:[], support:[],
-  infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,flowDocuments:[],portalHasProjects:false,portalLeads:[],
+  infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,docflowRender:false,docflowPdf:false,
+  flowDocuments:[],portalHasProjects:false,portalLeads:[],
 };
 export const ui = {page:'overview',tab:'',pop:'',modal:'',clientPortal:false,activeProject:'',leadFilter:'all'};
 export const clientPages=['client-portal','client-intake','client-maintenance','client-requests','client-support','client-documents','client-infra','client-settings'];
@@ -61,7 +68,7 @@ const ownerCollection = {
   projects:['projects','clients','users'], briefs:['briefs','deals','prices'],
   support:['support','projects','clients'],'service-requests':['support','projects'],infrastructure:['infrastructure','projects','clients'],
   'client-service':['maintenance','infrastructure','projects'],
-  documents:['invoices','deals','quotes','clients','payments'],payments:['payments','invoices','clients','deals'],
+  documents:['invoices','deals','quotes','clients','payments','requests','projects'],payments:['payments','invoices','clients','deals'],
   mail:['mail','clients','audit'], analytics:['analytics'],services:['prices'],users:['users','projects','audit'],
   settings:['preferences','org'],archive:['archive'],
 };
@@ -123,7 +130,7 @@ export function applyData(result) {
     created:iso(row.created),amount:null,
   }));
   if (data('requests')) S.requests=data('requests').map(row=>({
-    id:id(row.id),userId:id(row.user_id),name:row.name,contact:row.contact,description:row.description,service:row.service,
+    id:id(row.id),userId:id(row.user_id),clientId:id(row.client_id),name:row.name,contact:row.contact,description:row.description,service:row.service,
     source:row.partner_name?'Партнёр · '+row.partner_name:'Форма заявки',
     stage:row.deal_id?'converted':row.stage||'new',
     status:leadStages.find(stage=>stage.id===(row.deal_id?'converted':row.stage||'new'))?.label,
@@ -185,7 +192,8 @@ export function applyData(result) {
     return {id:id(row.id),title:row.title,clientId:id(detail?.project.client_id),clientName:row.client_name,
       created:iso(row.created),milestones,documents:detail?.documents||[],details:detail,
       invoiceId:id(detail?.documents[0]?.id), progress: Math.round(done/6*100),
-      stage:projectStages[done].id,domain:domain?.title,domainUntil:iso(domain?.renewed_until),
+      stage:projectStages[done].id,boardStage:id(row.board_status)||(done===6?'done':'active'),version:Number(row.board_version||0),
+      ownerId:id(row.owner_id),dealId:id(row.deal_id),domain:domain?.title,domainUntil:iso(domain?.renewed_until),
       hosting:hosting?.title,hostingUntil:iso(hosting?.renewed_until)};
   });
   if (result.projectDetails && S.user.role==='client') {

@@ -1,7 +1,7 @@
 import {createTemplates} from './templates.js';
-import {S,ui,clientPages,defaultAppearance,applyData,pageData,os,request,get,id,minor,rubles,leadStages} from './model.js';
+import {S,ui,clientPages,defaultAppearance,applyData,pageData,os,request,get,id,minor,rubles,leadStages,projectBoardStages} from './model.js';
 import {playEntrance,refreshBrand,toggleMotion} from './brand.js';
-import {mayAssignLead,pipelineView} from './pipeline.js';
+import {mayAssignLead,pipelineView,boardStage,canDrop} from './pipeline.js';
 import {documentWorkspace} from './document-flow.js';
 import {showSharedDocument} from './shared-document.js';
 
@@ -171,10 +171,22 @@ function accountForm(create, email='', created=false) {
   });
 }
 
+const requestOptions=['Сайт или веб-сервис','Telegram-бот или Mini App','CRM и интеграции',
+  'AI и автоматизация','Доработка проекта','Сопровождение и хостинг','Дизайн'];
+function leadFields(row={}) {
+  const custom=!!row.service&&!requestOptions.includes(row.service);
+  const linked=owner()&&!row.dealId&&S.clients.length?
+    selection('Карточка клиента','clientId',opts(S.clients,'name'),row.clientId||''):'';
+  return linked+field('Имя заказчика','name',row.name||'','text','required maxlength="80"')+
+    field('Контакт','contact',row.contact||'','text','required maxlength="200"')+
+    selection('Направление','serviceOption',[['','Выберите направление'],...requestOptions,['custom','Другая задача']],
+      custom?'custom':row.service||'','required')+
+    `<div class="full" data-lead-custom ${custom?'':'hidden'}>${field('Как назвать задачу','customService',custom?row.service:'','text','maxlength="100" '+(custom?'required':''))}</div>`+
+    textarea('Описание задачи','description',row.description||'');
+}
 function add(type,preset='') {
-  if (type==='request') return form(type,'Новый лид',field('Имя заказчика','name','','text','required maxlength="80"')+
-    field('Контакт','contact','','text','required')+field('Услуга или название задачи','service','','text','required')+textarea('Описание','description')+
-    check('Клиент дал согласие на обработку данных для ответа на заявку','consent'));
+  if (type==='request') return form(type,'Новый лид',leadFields()+
+    check('Клиент дал согласие на обработку данных для ответа на заявку','consent'),{label:'Создать лид'});
   if (type==='doc') return form(type,'Новый счёт-договор',choice('Подтверждённая смета','quoteId',S.quotes.map(row=>({...row,label:row.title+' · '+money(row.total)+' · v'+row.revision})),'','label')+
     field('Сумма для начала работ, ₽','start','','text','inputmode="decimal"')+textarea('График платежей и условия','terms'),{desc:'Оставьте сумму для начала пустой для полной оплаты.'});
   if (type==='payment') return form(type,'Поступление из банка',choice('Выставленный счёт','invoiceId',S.docs.filter(row=>row.issued&&!row.revoked),preset,'number')+
@@ -200,9 +212,9 @@ async function detail(type,key) {
     const briefs=S.briefs.filter(row=>row.dealId===key);
     const quote=S.quotes.find(row=>row.dealId===key);
     const body=display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Исходная заявка',deal.requestId],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[]),['Проект',deal.projectId]])+
-      (deal.stage!=='won'?wrapper('stageMove',selection('Этап сделки','stage',S.dealStages.filter(row=>row.id!=='won').map(row=>[row.id,row.label]),deal.stage),key):'')+
       (briefs.length?'<div class="card">'+table(['Бриф','Статус'],briefs.map(row=>'<tr><td>'+btn(row.template,'detail:brief:'+row.id,'sm')+'</td><td>'+tag(row.status)+'</td></tr>'))+'</div>':'')+
       actions(owner()?btn('Бриф','newBrief:'+key,'soft'):'',owner()?btn('Смета','newQuote:'+key,'soft'):'',
+        deal.stage!=='won'?btn('Перенести','chooseStage:deals:'+key,'soft'):'',
         deal.stage!=='won'&&(owner()||deal.ownerId===S.user.id)?btn('Сменить ответственного','assign:'+key,'soft'):'',doc?btn('Ранее оформленный документ','detail:doc:'+doc.id,'soft'):'',
         flow.action('deal',key),
         owner()?btn('Передать в проекты','convert:'+key,'primary'):'',btn('В архив','archive:deals:'+key,'danger'));
@@ -324,7 +336,7 @@ async function saved(message='Сохранено', after) {
 }
 async function move(type,key,stage) {
   const record=get(type,key);
-  if (record&&stage!==record.stage) await os(type+'/'+key+'/stage','POST',{stageId:stage,version:record.version});
+  if (record&&stage!==boardStage(type,record)) await os(type+'/'+key+'/stage','POST',{stageId:stage,version:record.version});
 }
 function fieldText(type, title, label, key) {
   return form(type,title,textarea(label,'basis'),{key,label:'Подтвердить'});
@@ -350,8 +362,7 @@ const flow=documentWorkspace({S,ui,os,view,form,choice,check,download,pdfData,no
 
 function edit(type,key) {
   const fields={
-    request:()=>{const row=get('requests',key);return field('Имя','name',row.name,'text','required')+
-      field('Контакт','contact',row.contact,'text','required')+field('Услуга','service',row.service,'text','required')+textarea('Описание','description',row.description);},
+    request:()=>leadFields(get('requests',key)),
     deal:()=>field('Название сделки','title',get('deals',key).title,'text','required'),
     task:()=>{const row=get('tasks',key);return field('Задача','title',row.title,'text','required')+field('Срок','due',row.due,'date');},
     infra:()=>field('Оплачено до','until',get('infrastructure',key).until,'date','required'),
@@ -366,7 +377,7 @@ function edit(type,key) {
 
 async function onAction(el) {
   const [verb,type,key,sub]=el.dataset.action.split(':');
-  if(verb.startsWith('flow')) return flow.dispatch(verb,type,key);
+  if(verb.startsWith('flow')&&verb!=='flowInfo') return flow.dispatch(verb,type,key);
   if(verb==='leadLink')return form(verb,'Ссылка в карточке лида',field('Название','title','','text','required maxlength="140"')+
     field('Адрес HTTPS','url','','url','required maxlength="1800"'),{key:type,label:'Добавить ссылку'});
   if(verb==='leadFile')return form(verb,'Файл в карточке лида',
@@ -432,6 +443,7 @@ async function onAction(el) {
   if (verb==='archivePolicy') return openModal('Правила хранения','Архив', '<p class="notice">Архивные карточки можно восстановить. Финансовые документы и подтверждения остаются в учёте.</p>');
   if (verb==='detail') return detail(type,key||el.dataset.id);
   if (verb==='add') {
+    if(type==='request'&&owner()&&!S.clients.length) applyData({clients:await os('clients')});
     if (type==='client'&&document.querySelector('form[data-form="deal"]')) dealDraft=Object.fromEntries(new FormData(document.querySelector('form[data-form="deal"]')));
     if (type==='payment'&&!S.payments.length) applyData({payments:await os('payments')});
     return add(type,key);
@@ -444,7 +456,7 @@ async function onAction(el) {
       return detail('deal',row.dealId);
     }
     return form('convertRequest','Связать со сделкой',field('Название сделки','title',row.service||row.name,'text','required')+
-      choice('Карточка существующего клиента','clientId',S.clients,'','name')+
+      choice('Карточка существующего клиента','clientId',S.clients,row.clientId||'','name')+
       '<div class="full">'+btn('Создать клиента','clientForRequest:'+type,'soft sm')+'</div>',{key:type,label:'Создать сделку'});
   }
   if (verb==='clientForRequest') {
@@ -459,11 +471,16 @@ async function onAction(el) {
   }
   if (verb==='chooseStage') {
     const isLead=type==='requests';
+    const isProject=type==='projects';
     const record=get(type,key);
     if (!record) return;
-    const stages=isLead?leadStages.filter(row=>!row.locked):S.dealStages.filter(row=>row.id!=='won');
-    return form(isLead?'leadStageMove':'stageMove','Перенести карточку',
-      selection('Этап','stage',stages.map(row=>[row.id,row.label]),record.stage),
+    const stages=isLead?leadStages.filter(row=>!row.locked):isProject?projectBoardStages:S.dealStages.filter(row=>row.id!=='won');
+    const fields=`<fieldset class="stage-picker full"><legend>${isProject?'Рабочий статус':'Этап воронки'}</legend>
+      ${stages.map(stage=>`<label><input type="radio" name="stage" value="${esc(stage.id)}"
+        ${stage.id===boardStage(type,record)?'checked':''} ${!canDrop(type,record,stage.id)?'disabled':''} required>
+        <span>${esc(stage.label)}${stage.id===boardStage(type,record)?'<small>Текущий</small>':''}
+        ${!canDrop(type,record,stage.id)?'<small>После согласования всех этапов</small>':''}</span></label>`).join('')}</fieldset>`;
+    return form(isProject?'projectStageMove':isLead?'leadStageMove':'stageMove','Перенести карточку',fields,
       {key,label:'Перенести',desc:isLead?record.service:record.title});
   }
   if (verb==='resolveSupport') {
@@ -647,7 +664,7 @@ async function submit(element) {
     return view.formOpen('deal','',draft);
   }
   if (type==='request') {
-    const {id}=await os('requests','POST',{...data,consent:data.consent==='on'});
+    const {id}=await os('requests','POST',{...data,service:data.serviceOption==='custom'?data.customService:data.serviceOption,consent:data.consent==='on'});
     return saved('Лид создан',()=>detail('request',id));
   }
   else if (type==='deal'||type==='convertRequest') {
@@ -669,15 +686,15 @@ async function submit(element) {
   else if (type==='mail') await os(key?'mail/'+key:'mail',key?'PUT':'POST',{recipient:data.to,subject:data.subject,body:data.body});
   else if (type==='reply') {await os('support/'+key+'/messages','POST',{body:data.body});return saved('Ответ добавлен',()=>detail('support',key));}
   else if (type==='editrequest') {
-    await os('requests/'+key,'PUT',{...data,version:get('requests',key)?.version});
+    await os('requests/'+key,'PUT',{...data,service:data.serviceOption==='custom'?data.customService:data.serviceOption,version:get('requests',key)?.version});
     return saved('Лид обновлён',()=>detail('request',key));
   }
   else if (type==='editdeal') await os('deals/'+key,'PUT',{title:data.title,version:get('deals',key).version});
   else if (type==='edittask') await os('tasks/'+key,'PUT',{title:data.title,dueOn:data.due});
   else if (type==='editinfra') await os('infrastructure/'+key,'PUT',{renewedUntil:data.until});
   else if (type==='edituser') await os('users/'+key+'/role','POST',data);
-  else if (type==='stageMove'||type==='leadStageMove') {
-    await move(type==='stageMove'?'deals':'requests',key,data.stage);
+  else if (['stageMove','leadStageMove','projectStageMove'].includes(type)) {
+    await move(type==='projectStageMove'?'projects':type==='stageMove'?'deals':'requests',key,data.stage);
     return saved('Карточка перенесена');
   }
   else if (type==='assign'||type==='assignLead') {
@@ -727,6 +744,21 @@ document.addEventListener('submit',event=>{
 });
 document.addEventListener('change',event=>{
   flow.changed(event);
+  const field=event.target;
+  if(field.form&&['request','editrequest'].includes(field.form.dataset.form)) {
+    if(field.name==='serviceOption') {
+      const custom=field.form.querySelector('[data-lead-custom]');
+      custom.hidden=field.value!=='custom';
+      custom.querySelector('input').required=!custom.hidden;
+    }
+    if(field.name==='clientId') {
+      const client=get('clients',field.value);
+      if(client) {
+        field.form.elements.namedItem('name').value=client.name;
+        field.form.elements.namedItem('contact').value=[client.phone,client.email].filter(Boolean).join(' · ');
+      }
+    }
+  }
   if (event.target.name==='activeProject') {ui.activeProject=id(event.target.value);refresh().catch(showError);}
   if (event.target.name==='leadFilter') {
     ui.leadFilter=event.target.value;
@@ -775,7 +807,14 @@ document.addEventListener('dragstart',event=>{
 });
 document.addEventListener('dragover',event=>{
   const lane=event.target.closest('.pipeline-lane[data-locked="false"]');
-  if (!lane||lane.dataset.pipeline!==draggedCard?.type) {
+  const board=event.target.closest('.pipeline-board');
+  if(board&&draggedCard) {
+    const rect=board.getBoundingClientRect();
+    const distance=50;
+    if(event.clientX<rect.left+distance)board.scrollLeft-=22;
+    else if(event.clientX>rect.right-distance)board.scrollLeft+=22;
+  }
+  if (!lane||lane.dataset.pipeline!==draggedCard?.type||!canDrop(draggedCard.type,get(draggedCard.type,draggedCard.key),lane.dataset.stage)) {
     clearDropLane();
     return;
   }
@@ -784,7 +823,7 @@ document.addEventListener('dragover',event=>{
   if (dropLane!==lane) {clearDropLane();dropLane=lane;lane.classList.add('dragover');}
 });
 document.addEventListener('dragleave',event=>{
-  if (dropLane&&!dropLane.contains(event.relatedTarget)) clearDropLane();
+  if (dropLane&&(!(event.relatedTarget instanceof Node)||!dropLane.contains(event.relatedTarget))) clearDropLane();
 });
 document.addEventListener('dragend',()=>{
   clearDropLane();
@@ -795,7 +834,7 @@ document.addEventListener('drop',event=>{
   const lane=event.target.closest('.pipeline-lane[data-locked="false"]');
   const active=draggedCard;
   clearDropLane();
-  if (!active||!lane||lane.dataset.pipeline!==active.type) return;
+  if (!active||!lane||lane.dataset.pipeline!==active.type||!canDrop(active.type,get(active.type,active.key),lane.dataset.stage)) return;
   event.preventDefault();
   run(async()=>{await move(active.type,active.key,lane.dataset.stage);await saved('Карточка перенесена');});
 });
@@ -840,6 +879,8 @@ async function start() {
   const [prefs,profile,alerts,docflow]=await Promise.all([os('preferences'),os('profile'),os('alert-settings'),
     os('document-flow/status').catch(error=>{if(error.status===404||error.status===403)return {};throw error;})]);
   S.docflowAvailable=Boolean(docflow.enabled);
+  S.docflowRender=Boolean(docflow.render);
+  S.docflowPdf=Boolean(docflow.pdf);
   S.profile={...S.profile,...profile.settings,name:user.name,email:user.email};
   S.notify=alerts.settings;
   ui.clientPortal=user.role==='client';

@@ -8,8 +8,8 @@ const flowLabels = {
   termination_b2c:'Соглашение о расторжении B2C',
 };
 const flowContexts={
-  lead:`SELECT l.id AS lead_id,l.name,l.contact,l.service,w.responsible_id FROM leads l
-    LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id WHERE l.id=?`,
+  lead:`SELECT l.id AS lead_id,l.name,l.contact,l.service,l.description,w.responsible_id,c.client_id FROM leads l
+    LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id LEFT JOIN os5_lead_customer c ON c.lead_id=l.id WHERE l.id=?`,
   deal:'SELECT id AS deal_id FROM os5_deals WHERE id=?',
   project:'SELECT id AS project_id,deal_id FROM os5_projects WHERE id=?',
   request:'SELECT p.id AS project_id,p.deal_id FROM os5_support s JOIN os5_projects p ON p.id=s.project_id WHERE s.id=?',
@@ -22,6 +22,8 @@ const flowDate=value=>typeof value==='string'?new Intl.DateTimeFormat('ru-RU',{
 const flowMoney=value=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100)+' ₽';
 const flowAmount=value=>flowMoney(value).slice(0,-2);
 const flowRowFields=['item_no','item_name','item_unit','item_qty','item_price','item_total'];
+const flowReusableFields=['project_brief','service_scope','requirements','deliverables','customer_inputs','external_services',
+  'design_requirements','integrations','technical_constraints','security_requirements','design_references'];
 const flowBriefFields={
   business_description:'О компании и продукте',project_goal:'Цель проекта',target_audience:'Аудитория',
   desired_features:'Желаемые функции',design_references:'Примеры дизайна',integrations:'Интеграции',
@@ -178,7 +180,7 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
     OR (?=1 AND d.published_version IS NOT NULL AND
       (EXISTS(SELECT 1 FROM os5_projects p JOIN os5_memberships m ON m.project_id=p.id
         WHERE (p.id=d.project_id OR p.deal_id=d.deal_id) AND m.user_id=?)
-        OR (d.context_type='lead' AND EXISTS(SELECT 1 FROM leads l WHERE l.id=d.lead_id AND l.user_id=?)))))`;
+        OR (d.context_type='lead' AND d.deal_id IS NULL AND EXISTS(SELECT 1 FROM leads l WHERE l.id=d.lead_id AND l.user_id=?)))))`;
   const accessArgs=[Number(owner),Number(manager),user.id,user.id,Number(!staff),user.id,user.id];
   const docWithAccess=async docId=>{
     const row=await one('SELECT d.* FROM os5_documents d WHERE d.id=? AND '+access,docId,...accessArgs);
@@ -193,28 +195,46 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
     const deal=dealId?await one('SELECT * FROM os5_deals WHERE id=? AND (?=1 OR archived_at IS NULL)',dealId,Number(includeArchived)):null;
     if(dealId&&!deal)notFound();
     if(!owner&&(deal?deal.owner_id!==user.id:info.responsible_id!==user.id))notFound();
-    const client=deal?await one('SELECT * FROM os5_clients WHERE id=?',deal.client_id):null;
-    const project=info.project_id||null;
+    const clientId=deal?.client_id||info.client_id;
+    const client=clientId?await one('SELECT * FROM os5_clients WHERE id=?',clientId):null;
+    const project=info.project_id||(deal?(await one('SELECT id FROM os5_projects WHERE deal_id=?',deal.id))?.id:null)||null;
+    const leadId=info.lead_id||deal?.request_id;
+    const lead=leadId?await one('SELECT id,service,description FROM leads WHERE id=?',leadId):null;
     const brief=deal?await one('SELECT * FROM os5_briefs WHERE deal_id=? AND approved_at IS NOT NULL ORDER BY revision DESC LIMIT 1',deal.id):null;
     const quotes=deal?await all('SELECT id,revision,brief_id,total,lines FROM os5_quotes WHERE deal_id=? ORDER BY revision DESC',deal.id):[];
-    return {type,contextId,info,deal,client,project,brief,quotes};
+    return {type,contextId,info,deal,client,project,lead,brief,quotes};
   }
   const allows=(template,type)=>template.context.some(item=>({
     lead:['lead','request'],deal:['deal'],project:['project'],request:['request','support'],
     maintenance:['support','request'],payment:['payment','deal'],
   })[type].includes(item));
+  const allowsContext=(template,ctx)=>allows(template,ctx.type)||
+    (['lead','deal','project'].includes(ctx.type)&&((ctx.deal&&allows(template,'deal'))||(ctx.project&&allows(template,'project'))));
   async function defaults(ctx,doc) {
-    const {client,deal,info,brief}=ctx;
+    const {client,deal,info,lead,brief}=ctx;
     const details=JSON.parse(client?.details||'{}');
     const org=JSON.parse((await one('SELECT data FROM os5_org WHERE id=1'))?.data||'{}');
     const name=client?.name||info.name||'';
-    const contact=[client?.email,client?.phone,info.contact].filter(Boolean).join(' · ');
+    const contact=[...new Set([client?.email,client?.phone,info.contact].filter(Boolean))].join(' · ');
     const req=[name,client?.tax_id&&'ИНН '+client.tax_id,details.registration&&'ОГРН / ОГРНИП '+details.registration,
       details.kpp&&'КПП '+details.kpp,details.address,contact].filter(Boolean).join('\n');
-    return {document_number:doc?.number||'',document_date:flowDate(doc?.created||at()),contract_date:flowDate(doc?.created||at()),
+    const quote=ctx.quotes.find(row=>row.id===doc?.quote_id);
+    const scope=quote?JSON.parse(quote.lines).map(line=>line.name+' × '+line.quantity+(line.scope?' — '+line.scope:'')).join('\n'):'';
+    const signedParent=doc?.parent_id?await one(`SELECT v.snapshot FROM os5_documents p JOIN os5_document_versions v
+      ON v.document_id=p.id AND v.version=p.published_version WHERE p.id=?`,doc.parent_id):null;
+    const parentValues=signedParent?JSON.parse(signedParent.snapshot).values:{};
+    const factual={};
+    for(const name of ['requirements','deliverables','customer_inputs','external_services']) {
+      if(parentValues[name])factual[name]=parentValues[name];
+    }
+    const preamble=client?.kind==='company'?(details.signatory&&details.authority?
+      name+' в лице '+details.signatory+', основание полномочий: '+details.authority:''):name;
+    return {...factual,document_number:doc?.number||'',document_date:flowDate(doc?.created||at()),contract_date:flowDate(doc?.created||at()),
       document_version:String((doc?.current_version||0)+1),customer_display:name,customer_contact:contact,
       customer_contact_person:details.signatory||name,customer_signer:details.signatory||name,customer_requisites:req,
-      project_name:deal?.title||info.service||'',project_brief:brief?.scope||'',vat_terms:org.tax||'',
+      customer_preamble:preamble,payer_details:req,project_name:deal?.title||info.service||'',
+      project_brief:brief?.scope||lead?.description||'',product_type:lead?.service||info.service||'',
+      service_scope:scope||parentValues.service_scope||brief?.scope||'',vat_terms:org.tax||'',
       contract_number:flowContract(doc?.kind)?doc.number:''};
   }
   function catalogFor(type) {
@@ -227,7 +247,7 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
   }
   const file=(data,mime,number,ext,inline=false)=>new Response(flowBytes(data),{headers:{...headers,'Content-Type':mime,
     'Content-Disposition':(inline?'inline':'attachment')+'; filename="'+number+'.'+ext+'"'}});
-  if(id==='status'&&method==='GET')return json({enabled:Boolean(catalog),pdf:Boolean(runtime?.pdfAvailable)});
+  if(id==='status'&&method==='GET')return json({enabled:Boolean(catalog),render:typeof runtime?.render==='function',pdf:Boolean(runtime?.pdfAvailable)});
   if(id==='request-classification'&&key(action)) {
     requireStaff();
     await context('request',action);
@@ -276,29 +296,31 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
   if(id==='prepare'&&method==='POST') {
     requireStaff();ready();
     const ctx=await context(body.contextType,body.contextId);
-    const parents=ctx.deal?await all(`SELECT d.id,d.number FROM os5_documents d JOIN os5_document_signatures s
+    const parents=ctx.deal?await all(`SELECT d.id,d.number,d.kind,d.quote_id FROM os5_documents d JOIN os5_document_signatures s
       ON s.document_id=d.id AND s.version=d.published_version WHERE d.deal_id=? AND d.kind IN ('contract_b2b','contract_b2c')
       AND d.retired_at IS NULL`,ctx.deal.id):[];
-    return json({templates:catalogFor(ctx.type),defaults:await defaults(ctx),parents,
+    const templates=catalogFor().filter(item=>allowsContext(catalog.templates[item.kind],ctx));
+    return json({templates,defaults:await defaults(ctx),parents,dealId:ctx.deal?.id||null,projectId:ctx.project,
       quotes:ctx.quotes.map(({id,revision,total})=>({id,revision,total})),
       schemes:Object.entries(catalog.schemes).map(([id,{label}])=>({id,label}))});
   }
   if(!id&&method==='GET') {
     const url=new URL(request.url),type=url.searchParams.get('contextType'),ref=url.searchParams.get('contextId');
     const extra=type&&ref?` AND ((d.context_type=? AND d.context_id=?) OR
-       (?='deal' AND d.deal_id=?) OR (?='lead' AND d.lead_id=?) OR (?='project' AND (d.project_id=? OR
+       (?='deal' AND (d.deal_id=? OR (d.deal_id IS NULL AND d.lead_id IN (SELECT request_id FROM os5_deals WHERE id=?))))
+       OR (?='lead' AND d.lead_id=?) OR (?='project' AND (d.project_id=? OR
        d.deal_id IN (SELECT deal_id FROM os5_projects WHERE id=?))))`:'';
     return json({items:await all(`SELECT d.id,d.title,d.number,d.kind,d.created,d.deal_id,d.retired_at,
       CASE WHEN ?=1 THEN d.current_version ELSE d.published_version END AS version,d.published_version,
       s.reviewed_at AS signed_at FROM os5_documents d LEFT JOIN os5_document_signatures s
       ON s.document_id=d.id AND s.version=d.published_version WHERE `+access+extra+' ORDER BY d.created DESC LIMIT 300',
-      Number(staff),...accessArgs,...(extra?[type,ref,type,ref,type,ref,type,ref,ref]:[]))});
+      Number(staff),...accessArgs,...(extra?[type,ref,type,ref,ref,type,ref,type,ref,ref]:[]))});
   }
   if(!id&&method==='POST') {
     requireStaff();ready();
     const ctx=await context(body.contextType,body.contextId),kind=key(body.kind);
     const template=kind&&Object.hasOwn(catalog.templates,kind)?catalog.templates[kind]:null;
-    if(!template||!allows(template,ctx.type))fail('Тип документа недоступен для этой карточки');
+    if(!template||!allowsContext(template,ctx))fail('Тип документа недоступен для этой карточки');
     if(ctx.type==='request'&&(flowInvoice(kind)||kind.startsWith('addendum_'))) {
       const classification=await one('SELECT category FROM os5_request_billing WHERE ticket_id=?',ctx.contextId);
       if(classification?.category!=='paid')fail('Платные документы доступны только для классифицированной дополнительной заявки',409);
@@ -307,8 +329,6 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
     if(template.regime==='B2B'&&body.purpose!=='business'||template.regime==='B2C'&&body.purpose!=='consumer')
       fail('Подтвердите фактическую цель заказа');
     if(template.qr_assets&&body.payer!==(kind==='invoice_b2b'?'business':'person'))fail('Уточните фактического плательщика');
-    const quote=ctx.quotes.find(row=>row.id===body.quoteId);
-    if((flowContract(kind)||template.repeat_rows.length)&&!quote)fail('Выберите смету этой сделки');
     let parent=null;
     if(body.parentId) {
       parent=await docWithAccess(key(body.parentId));
@@ -317,16 +337,40 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
          !await one('SELECT 1 FROM os5_document_signatures WHERE document_id=? AND version=?',parent.id,parent.published_version))fail('Выберите действующий подписанный договор этой сделки');
     }
     if(flowNeedsParent(kind,template)&&!parent)fail('Выберите действующий подписанный основной договор');
+    const quote=ctx.quotes.find(row=>row.id===(flowInvoice(kind)?parent.quote_id:body.quoteId));
+    if((flowContract(kind)||template.repeat_rows.length)&&!quote)fail('Выберите смету этой сделки');
     if(flowInvoice(kind)&&quote?.id!==parent.quote_id)fail('Счёт должен опираться на смету выбранного договора');
     const docId=crypto.randomUUID(),number='OT-'+at().slice(0,4)+'-'+docId,created=at();
-    await db.batch([command(`INSERT INTO os5_documents(id,number,kind,title,context_type,context_id,lead_id,deal_id,client_id,project_id,quote_id,parent_id,created,author_id)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,docId,number,kind,flowLabels[kind]||kind,ctx.type,ctx.contextId,
-      ctx.info.lead_id||ctx.deal?.request_id||null,ctx.deal?.id||null,ctx.client?.id||null,ctx.project,quote?.id||null,parent?.id||null,created,user.id),
-      audit(docId,'draft-created',{kind,purpose:body.purpose||null,payer:body.payer||null})]);
+    const crossCard=['lead','deal','project'].includes(ctx.type)&&ctx.deal;
+    const match=`retired_at IS NULL AND ${flowContract(kind)?"kind IN ('contract_b2b','contract_b2c')":'kind=? AND published_version IS NULL'} AND `+
+      (crossCard?'deal_id=?':'context_type=? AND context_id=?');
+    const args=[...(flowContract(kind)?[]:[kind]),...(crossCard?[ctx.deal.id]:[ctx.type,ctx.contextId])];
+    const result=await db.batch([command(`INSERT INTO os5_documents(id,number,kind,title,context_type,context_id,lead_id,deal_id,client_id,project_id,quote_id,parent_id,created,author_id)
+      SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM os5_documents WHERE `+match+')',docId,number,kind,flowLabels[kind]||kind,ctx.type,ctx.contextId,
+      ctx.info.lead_id||ctx.deal?.request_id||null,ctx.deal?.id||null,ctx.client?.id||null,ctx.project,quote?.id||null,parent?.id||null,created,user.id,...args),
+      command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+        SELECT ?,'document-flow',?,'draft-created',?,? WHERE changes()=1`,user.id,docId,JSON.stringify({kind}),created)]);
+    if(!(result[0].meta?.changes??result[0].changes)) {
+      const existing=await one('SELECT id FROM os5_documents WHERE '+match+' ORDER BY created DESC LIMIT 1',...args);
+      if(!existing)fail('Карточка изменилась. Повторите попытку',409);
+      await docWithAccess(existing.id);
+      return json({id:existing.id,existing:true});
+    }
     return json({id:docId},201);
   }
   if(!key(id))notFound();
   const doc=await docWithAccess(id);
+  if(action==='reuse'&&sub&&method==='GET') {
+    requireStaff();
+    const source=await docWithAccess(sub);
+    const sameCase=doc.client_id===source.client_id&&
+      (doc.deal_id&&doc.deal_id===source.deal_id||doc.lead_id&&doc.lead_id===source.lead_id);
+    if(!sameCase||!source.published_version||source.retired_at)notFound();
+    const version=await one('SELECT snapshot FROM os5_document_versions WHERE document_id=? AND version=?',sub,source.published_version);
+    const values=JSON.parse(version.snapshot).values;
+    return json({values:Object.fromEntries(flowReusableFields.filter(name=>typeof values[name]==='string'&&values[name])
+      .map(name=>[name,values[name]]))});
+  }
   if(action==='shares') {
     requireStaff();
     if(method==='GET') {
@@ -418,8 +462,12 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
     if(quote)values.total_price=flowMoney(quote.total);
     const template=catalogFor().find(candidate=>candidate.kind===doc.kind)||null;
     if(template)template.qrApproved=Boolean(await qrApproved(doc.kind,catalog.templates[doc.kind]));
+    const sources=doc.published_version||(!doc.deal_id&&!doc.lead_id)?[]:await all(`
+      SELECT d.id,d.number,d.title FROM os5_documents d WHERE d.id<>? AND d.client_id IS ? AND d.published_version IS NOT NULL
+        AND d.retired_at IS NULL AND ((? IS NOT NULL AND d.deal_id=?) OR (? IS NOT NULL AND d.lead_id=?))
+        AND `+access+' ORDER BY d.created DESC LIMIT 8',id,doc.client_id,doc.deal_id,doc.deal_id,doc.lead_id,doc.lead_id,...accessArgs);
     return json({document:doc,history,values,template,payment:prior?.payment||null,invoice:prior?.invoice||null,paymentOptions,
-      quote:quote?{total:quote.total}:null,
+      quote:quote?{total:quote.total}:null,sources,
       signed:Boolean(await one('SELECT 1 FROM os5_document_signatures WHERE document_id=? AND version=?',id,doc.published_version)),
       schemes:Object.entries(catalog?.schemes||{}).map(([id,{label}])=>({id,label}))});
   }
@@ -499,8 +547,14 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
       const qr=await qrApproved(doc.kind,catalog.templates[doc.kind]);
       if(!qr||snapshot.invoice?.qrConfiguration!==qr)fail('Подтвердите QR и сформируйте счёт заново',409);
     }
-    const commands=[command('UPDATE os5_documents SET published_version=? WHERE id=? AND current_version=? AND published_version IS NULL AND retired_at IS NULL',
-      doc.current_version,id,doc.current_version),
+    const invoiceGuard=flowInvoice(doc.kind)?`
+      AND NOT EXISTS(SELECT 1 FROM os5_documents i JOIN os5_document_versions v
+      ON v.document_id=i.id AND v.version=i.published_version
+      WHERE i.parent_id=? AND i.kind IN ('invoice_b2b','invoice_b2c') AND i.retired_at IS NULL
+        AND (?=-1 OR json_extract(v.snapshot,'$.invoice.stage') IN (-1,?)))`:'';
+    const invoiceArgs=invoiceGuard?[doc.parent_id,snapshot.invoice.stage,snapshot.invoice.stage]:[];
+    const commands=[command('UPDATE os5_documents SET published_version=? WHERE id=? AND current_version=? AND published_version IS NULL AND retired_at IS NULL'+invoiceGuard,
+      doc.current_version,id,doc.current_version,...invoiceArgs),
       command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
         SELECT ?,?,?,?,?,? WHERE changes()=1`,user.id,'document-flow',id,'published',JSON.stringify({version:doc.current_version}),at())];
     if(flowContract(doc.kind)) {
@@ -518,7 +572,7 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
     }
     await db.batch(commands);
     if(!(await one('SELECT published_version FROM os5_documents WHERE id=?',id))?.published_version)
-      fail('Документ изменился во время выпуска',409);
+      fail(invoiceGuard?'По этому графику уже выпущен пересекающийся счёт':'Документ изменился во время выпуска',409);
     return json({ok:true});
   }
   if(action==='signed'&&method==='POST') {

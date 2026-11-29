@@ -46,6 +46,7 @@ body {
   font: 500 14px/1.55 "Workspace Montserrat","Segoe UI",sans-serif;
 }
 body.theme-dark {
+  color-scheme:dark;
   --bg: #021b3e;
   --surface: #032d44;
   --surface2: #03476c;
@@ -68,6 +69,31 @@ body.theme-dark {
   --shadow: 0 12px 32px #0002;
   background: var(--bg);
 }
+body.theme-light {color-scheme:light}
+.stage-picker {
+  min-width:0;margin:0;padding:0;border:0;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;
+}
+.stage-picker legend {margin-bottom:9px;font-weight:700;color:var(--ink)}
+.stage-picker label {display:flex;align-items:flex-start;gap:9px;padding:11px;border:1px solid var(--line);
+  border-radius:12px;background:var(--surface);cursor:pointer;color:var(--ink);min-height:48px}
+.stage-picker label:has(:checked) {border-color:var(--focus);background:var(--surface2)}
+.stage-picker label:has(:focus-visible) {outline:2px solid var(--focus);outline-offset:2px}
+.stage-picker label:has(:disabled) {cursor:default;color:var(--sub)}
+.stage-picker input {margin:3px 0 0;accent-color:var(--focus)}
+.stage-picker small {display:block;color:var(--sub);margin-top:3px}
+.select option {color:var(--ink);background:var(--surface)}
+.doc-picker-group {margin:14px 0 20px}
+.doc-picker-group h3 {margin-bottom:8px}
+.doc-picker-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.doc-picker-grid .btn {justify-content:flex-start;text-align:left;white-space:normal;min-height:46px}
+.doc-picker-grid .icon {flex:none}
+.doc-filled {padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.doc-filled summary {cursor:pointer;font-weight:700}
+.doc-filled textarea,.doc-picker-grid .btn {overflow-wrap:anywhere}
+.doc-reuse {display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.doc-reuse .field {flex:1 1 250px}
+[data-lead-custom][hidden],[data-intermediate-stage][hidden] {display:none}
 body.accent-blue {--accent: #064673;--accent2: #087ab8;--accentTint: #d9f4ff}
 body.accent-mint {--accent: #09634f;--accentTint: #dbf7ed}
 body.accent-violet {--accent: #07587b;--accentTint: #cfedf9}
