@@ -30,7 +30,7 @@ export function clientPreview({S,head,icon,btn,esc}) {
       ${rows?'<ul class="lead-material-list">'+rows+'</ul>':'<p class="muted">Обращений пока нет. Расскажите о задаче, чтобы начать работу.</p>'}</section>`;
   };
   const welcome=()=>head('Мой кабинет','Обсудите задачу с командой и следите за своими обращениями.')+
-    `<section class="card portal-onboarding"><div><h2>Начните с задачи</h2><p class="muted">После согласования условий менеджер подключит проект, документы и рабочие разделы к аккаунту.</p>
+    `<section class="card portal-onboarding"><div><h2>Начните с задачи</h2><p class="muted">Менеджер подключит документы к вашему аккаунту. Рабочие разделы откроются после запуска проекта.</p>
       <div class="form-actions">${btn('Обсудить проект','clientIntakeForm','primary')}${btn('Повторно проверить доступ','portalRefresh','soft')}</div></div>
       <ol><li>Отправьте заявку</li><li>Согласуйте задачу и условия</li><li>Получите доступ к проекту</li></ol></section>`+
     intake(true)+`<section class="card"><h2 class="card-title">После подключения проекта</h2>

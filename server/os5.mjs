@@ -178,8 +178,11 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       milestones:await all('SELECT position,title,ready_at,approved_at FROM os5_milestones WHERE project_id=? ORDER BY position',id),
       infrastructure:await all('SELECT id,kind,title,provider,renewed_until,payer FROM os5_infrastructure WHERE project_id=? ORDER BY renewed_until',id),
       support:await all('SELECT id,kind,subject,body,created,resolved_at FROM os5_support WHERE project_id=? ORDER BY created DESC',id),
-      documents:manager?[]:await all(`SELECT i.id,i.number,i.issued_at FROM os5_invoices i JOIN os5_projects p ON p.invoice_id=i.id
-        LEFT JOIN os5_document_finance f ON f.invoice_id=i.id WHERE p.id=? AND i.revoked_at IS NULL AND f.document_id IS NULL`,id),
+      documents:manager?[]:await all(`SELECT i.id,i.number,i.issued_at,i.total,
+        EXISTS(SELECT 1 FROM os5_signatures s WHERE s.invoice_id=i.id AND s.source_hash=i.pdf_hash AND s.reviewed_at IS NOT NULL) AS signed_verified
+        FROM os5_invoices i JOIN os5_projects p ON p.invoice_id=i.id
+        LEFT JOIN os5_document_finance f ON f.invoice_id=i.id
+        WHERE p.id=? AND i.issued_at IS NOT NULL AND i.revoked_at IS NULL AND f.document_id IS NULL`,id),
     });
     if (method==='POST' && action==='support') {
       const key=os5Id(), kind=options(body.kind,['question','defect','change']);
@@ -263,10 +266,10 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
   if ((owner||manager) && method==='GET' && !id && section==='requests') {
     return json({items:await all(`SELECT l.id,l.user_id,l.name,l.contact,l.service,l.description,l.status,l.created,
       d.id AS deal_id,COALESCE(d.client_id,lc.client_id) AS client_id,p.name AS partner_name,w.stage,w.responsible_id,u.name AS responsible_name,COALESCE(w.version,0) AS version,
-      EXISTS(SELECT 1 FROM content c WHERE c.id='consent:'||l.id) AS consent_recorded
+      consent.id IS NOT NULL AS consent_recorded, CASE WHEN json_valid(consent.data) THEN json_extract(consent.data,'$.source') END AS consent_source
       FROM leads l LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id LEFT JOIN users u ON u.id=w.responsible_id
       LEFT JOIN os5_deals d ON d.request_id=l.id LEFT JOIN os5_lead_customer lc ON lc.lead_id=l.id LEFT JOIN os5_referrals r ON r.request_id=l.id
-      LEFT JOIN os5_partners p ON p.id=r.partner_id
+      LEFT JOIN os5_partners p ON p.id=r.partner_id LEFT JOIN content consent ON consent.id='consent:'||l.id
       WHERE ?=1 OR w.responsible_id=? ORDER BY l.created DESC`,Number(owner),user.id)});
   }
   if ((owner||manager)&&section==='requests'&&id&&action==='materials') {
@@ -476,11 +479,37 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       invoices:await all('SELECT id,number,issued_at,revoked_at FROM os5_invoices WHERE deal_id=? ORDER BY created DESC',id),
       activity:await all("SELECT action,created FROM os5_audit WHERE entity='deal' AND entity_id=? ORDER BY seq DESC",id)});
   }
+  if (section==='deals' && id && action==='access') {
+    const deal=await get('os5_deals',id);
+    if (method==='GET') return json({items:await all(`SELECT a.user_id,u.name,u.email
+      FROM os5_deal_access a JOIN users u ON u.id=a.user_id WHERE a.deal_id=? ORDER BY u.name,u.id`,id)});
+    if (method==='POST') {
+      if (deal.archived_at) fail('Сделка находится в архиве',409);
+      const target=required(body.userId,'Аккаунт');
+      const basis=required(body.basis,'Основание подтверждения',1200);
+      if (!await one("SELECT 1 FROM users WHERE id=? AND role='client'",target)) os5NotFound();
+      await mutate(command(`INSERT INTO os5_deal_access(deal_id,user_id,granted_by,basis,created)
+        SELECT ?,id,?,?,? FROM users WHERE id=? AND role='client' AND EXISTS
+        (SELECT 1 FROM os5_deals WHERE id=? AND archived_at IS NULL) ON CONFLICT(deal_id,user_id) DO NOTHING`,
+        id,user.id,basis,os5Stamp(),target,id),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,'deal',?,'access-granted',?,? WHERE changes()=1`,user.id,id,JSON.stringify({userId:target,basis}),os5Stamp()));
+      if (!await one('SELECT 1 FROM os5_deal_access WHERE deal_id=? AND user_id=?',id,target)) fail('Доступ не предоставлен. Обновите карточку.',409);
+      return json({ok:true});
+    }
+    if (method==='DELETE' && sub) {
+      await mutate(command('DELETE FROM os5_deal_access WHERE deal_id=? AND user_id=?',id,sub),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,'deal',?,'access-revoked',?,? WHERE changes()=1`,user.id,id,JSON.stringify({userId:sub}),os5Stamp()));
+      return json({ok:true});
+    }
+  }
   if (method==='POST' && section==='users' && id && action==='role') {
     const account=await get('users',id);
     const role=options(body.role,['client','manager']);
     if (account.role==='admin') fail('Роль владельца нельзя менять из CRM',403);
-    if (role==='manager' && await one('SELECT 1 FROM os5_memberships WHERE user_id=?',id))
+    if (role==='manager' && (await one('SELECT 1 FROM os5_memberships WHERE user_id=?',id) ||
+      await one('SELECT 1 FROM os5_deal_access WHERE user_id=?',id)))
       fail('Для работы менеджера используйте отдельную учётную запись',409);
     if (role==='client' && (await one('SELECT 1 FROM os5_lead_workflow WHERE responsible_id=?',id) ||
       await one('SELECT 1 FROM os5_deals WHERE owner_id=? AND archived_at IS NULL',id) ||

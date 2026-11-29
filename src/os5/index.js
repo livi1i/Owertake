@@ -212,9 +212,15 @@ async function detail(type,key) {
     const doc=S.docs.find(row=>row.dealId===key&&!row.revoked&&!row.documentFlowId);
     const briefs=S.briefs.filter(row=>row.dealId===key);
     const quote=S.quotes.find(row=>row.dealId===key);
+    const access=owner()?await os('deals/'+key+'/access'):null;
+    const accessCard=access?'<section class="card"><div class="card-head"><h3 class="card-title">Доступ клиента к документам</h3>'+
+      btn('Привязать аккаунт','grantDealAccess:'+key,'soft sm')+'</div>'+
+      (access.items.length?access.items.map(row=>'<div class="list-item"><div><b>'+esc(row.name)+'</b><small>'+esc(row.email)+'</small></div>'+
+        btn('Отозвать','revokeDealAccess:'+key+':'+id(row.user_id),'soft sm')+'</div>').join(''):
+        '<p class="muted">Подтвердите аккаунт клиента, чтобы выпущенные договоры и счета появились в его кабинете до запуска проекта.</p>')+'</section>':'';
     const body=display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Исходная заявка',deal.requestId],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[]),['Проект',deal.projectId]])+
       (briefs.length?'<div class="card">'+table(['Бриф','Статус'],briefs.map(row=>'<tr><td>'+btn(row.template,'detail:brief:'+row.id,'sm')+'</td><td>'+tag(row.status)+'</td></tr>'))+'</div>':'')+
-      actions(owner()?btn('Бриф','newBrief:'+key,'soft'):'',owner()?btn('Смета','newQuote:'+key,'soft'):'',
+      accessCard+actions(owner()?btn('Бриф','newBrief:'+key,'soft'):'',owner()?btn('Смета','newQuote:'+key,'soft'):'',
         deal.stage!=='won'?btn('Перенести','chooseStage:deals:'+key,'soft'):'',
         deal.stage!=='won'&&(owner()||deal.ownerId===S.user.id)?btn('Сменить ответственного','assign:'+key,'soft'):'',doc?btn('Ранее оформленный документ','detail:doc:'+doc.id,'soft'):'',
         flow.action('deal',key),
@@ -464,6 +470,17 @@ async function onAction(el) {
     dealDraft={...Object.fromEntries(new FormData(document.querySelector('form[data-form="convertRequest"]'))),requestId:type};
     return view.formOpen('client','',{name:get('requests',type)?.name});
   }
+  if (verb==='grantDealAccess'&&owner()) {
+    const [{items},{items:accounts}]=await Promise.all([os('deals/'+type+'/access'),os('users')]);
+    const linked=new Set(items.map(row=>row.user_id));
+    const available=accounts.filter(row=>row.role==='client'&&!linked.has(row.id));
+    if(!available.length)return notify('Нет зарегистрированных аккаунтов клиента для привязки.');
+    return form(verb,'Доступ клиента к документам',choice('Аккаунт клиента','userId',available,'','email')+
+      textarea('Как подтверждены полномочия клиента','basis'),{key:type,label:'Предоставить доступ'});
+  }
+  if (verb==='revokeDealAccess'&&owner()) return form(verb,'Отозвать доступ к документам сделки',
+    '<p>Доступ, предоставленный отдельно через проект или ссылку, управляется в их карточках.</p>',
+    {key:type+':'+key,label:'Отозвать доступ'});
   if (verb==='assign'||verb==='assignLead') {
     const record=get(verb==='assignLead'?'requests':'deals',type);
     if (verb==='assignLead'&&!mayAssignLead(record)) return;
@@ -505,7 +522,9 @@ async function onAction(el) {
   }
   if (verb==='convert') {
     const project=await os('deals/'+type+'/project','POST',{});
-    return saved('Проект готов к работе',()=>detail('project',id(project.id)));
+    await view.navigate('projects');
+    await detail('project',id(project.id));
+    return notify(project.existing?'Проект уже создан':'Проект готов к работе');
   }
   if (verb==='approveBrief') return fieldText('approveBrief','Согласовать бриф','Основание согласования с заказчиком',type);
   if (verb==='verifyPay') return fieldText('verifyPay','Подтверждение по банку','Как проверили выписку',type);
@@ -670,7 +689,19 @@ async function submit(element) {
   }
   else if (type==='deal'||type==='convertRequest') {
     const route=type==='deal'?'deals':'requests/'+key+'/convert';
-    await os(route,'POST',{clientId:data.clientId,title:data.title});
+    const deal=await os(route,'POST',{clientId:data.clientId,title:data.title});
+    await view.navigate('deals');
+    await detail('deal',id(deal.id));
+    return notify(deal.existing?'Сделка уже создана':'Сделка создана');
+  }
+  else if (type==='grantDealAccess'&&owner()) {
+    await os('deals/'+key+'/access','POST',data);
+    return saved('Доступ предоставлен',()=>detail('deal',key));
+  }
+  else if (type==='revokeDealAccess'&&owner()) {
+    const [dealId,userId]=key.split(':');
+    await os('deals/'+dealId+'/access/'+userId,'DELETE',{});
+    return saved('Доступ отозван',()=>detail('deal',dealId));
   }
   else if (type==='brief') await os('briefs','POST',{dealId:data.dealId,scope:data.goal});
   else if (type==='task') await os('tasks','POST',{dealId:data.dealId,title:data.title,dueOn:data.due});
@@ -870,7 +901,7 @@ async function start() {
           ${field('Электронная почта','email','','email','required autocomplete="username" spellcheck="false"')}
           ${passwordField()}
         </div><div class="form-actions"><button class="btn primary" type="submit">Войти</button></div></form>
-        <div class="workspace-login-links"><a href="/">На сайт OVERTAKE</a><a href="/account">Создать аккаунт</a></div>
+        <div class="workspace-login-links"><a href="/">На сайт OVERTAKE</a><a href="/account?register=1">Создать аккаунт</a></div>
       </section></div>
     </main>`;
     refreshBrand('login','light');

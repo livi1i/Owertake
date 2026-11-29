@@ -175,13 +175,18 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
       kind,template.sha256,config))?.configuration_hash||null;
   };
   const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'};
+  const sameDeal=`(a.id=d.deal_id OR (d.deal_id IS NULL AND a.request_id=d.lead_id
+    AND (d.client_id IS NULL OR d.client_id=a.client_id)))`;
   const access=`(?=1 OR (?=1 AND (EXISTS(SELECT 1 FROM os5_deals a WHERE a.id=d.deal_id AND a.owner_id=?)
     OR (d.deal_id IS NULL AND EXISTS(SELECT 1 FROM os5_lead_workflow w WHERE w.lead_id=d.lead_id AND w.responsible_id=?))))
     OR (?=1 AND d.published_version IS NOT NULL AND
       (EXISTS(SELECT 1 FROM os5_projects p JOIN os5_memberships m ON m.project_id=p.id
-        WHERE (p.id=d.project_id OR p.deal_id=d.deal_id) AND m.user_id=?)
+        WHERE (p.id=d.project_id OR EXISTS(SELECT 1 FROM os5_deals a WHERE a.id=p.deal_id AND ${sameDeal})) AND m.user_id=?)
+        OR (d.context_type IN ('lead','deal','payment') AND EXISTS(
+          SELECT 1 FROM os5_deal_access g JOIN os5_deals a ON a.id=g.deal_id
+          WHERE g.user_id=? AND ${sameDeal}))
         OR (d.context_type='lead' AND d.deal_id IS NULL AND EXISTS(SELECT 1 FROM leads l WHERE l.id=d.lead_id AND l.user_id=?)))))`;
-  const accessArgs=[Number(owner),Number(manager),user.id,user.id,Number(!staff),user.id,user.id];
+  const accessArgs=[Number(owner),Number(manager),user.id,user.id,Number(!staff),user.id,user.id,user.id];
   const docWithAccess=async docId=>{
     const row=await one('SELECT d.* FROM os5_documents d WHERE d.id=? AND '+access,docId,...accessArgs);
     if(!row)notFound();
@@ -309,7 +314,7 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
     const extra=type&&ref?` AND ((d.context_type=? AND d.context_id=?) OR
        (?='deal' AND (d.deal_id=? OR (d.deal_id IS NULL AND d.lead_id IN (SELECT request_id FROM os5_deals WHERE id=?))))
        OR (?='lead' AND d.lead_id=?) OR (?='project' AND (d.project_id=? OR
-       d.deal_id IN (SELECT deal_id FROM os5_projects WHERE id=?))))`:'';
+       EXISTS(SELECT 1 FROM os5_projects p JOIN os5_deals a ON a.id=p.deal_id WHERE p.id=? AND ${sameDeal}))))`:'';
     return json({items:await all(`SELECT d.id,d.title,d.number,d.kind,d.created,d.deal_id,d.retired_at,
       CASE WHEN ?=1 THEN d.current_version ELSE d.published_version END AS version,d.published_version,
       s.reviewed_at AS signed_at FROM os5_documents d LEFT JOIN os5_document_signatures s

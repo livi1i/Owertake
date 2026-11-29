@@ -101,6 +101,7 @@ function App() {
       document.documentElement.classList.remove("page-hidden");
     };
   }, []);
+  const registerFromCabinet = location.pathname === "/account" && new URLSearchParams(location.search).get("register") === "1";
   const [user, setUser] = useState<User | null>(null),
     [content, setContent] = useState<Content>({
       projects: [],
@@ -108,7 +109,7 @@ function App() {
       contacts: {},
     }),
     [route, setRoute] = useState(location.hash || "#home"),
-    [modal, setModal] = useState(""),
+    [modal, setModal] = useState(registerFromCabinet ? "auth" : ""),
     [selected] = useState(services[0].name),
     [homeLead, setHomeLead] = useState<LeadPrefill>(),
     [menu, setMenu] = useState(false),
@@ -294,6 +295,7 @@ function App() {
         >
           {modal === "auth" ? (
             <Auth
+              initialTab={registerFromCabinet ? "register" : "login"}
               onSuccess={async () => {
                 const j = await api("me");
                 setUser(j.user);
@@ -494,8 +496,8 @@ function Modal({
     </m.div></LazyMotion>
   );
 }
-function Auth({ onSuccess }: { onSuccess: () => void }) {
-  const [tab, setTab] = useState("login"),
+function Auth({ onSuccess, initialTab = "login" }: { onSuccess: () => void; initialTab?: "login" | "register" }) {
+  const [tab, setTab] = useState(initialTab),
     [error, setError] = useState(""),
     [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false),

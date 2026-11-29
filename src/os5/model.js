@@ -131,7 +131,7 @@ export function applyData(result) {
   }));
   if (data('requests')) S.requests=data('requests').map(row=>({
     id:id(row.id),userId:id(row.user_id),clientId:id(row.client_id),name:row.name,contact:row.contact,description:row.description,service:row.service,
-    source:row.partner_name?'Партнёр · '+row.partner_name:'Форма заявки',
+    source:row.partner_name?'Партнёр · '+row.partner_name:row.consent_source==='staff-recorded'?'Добавлен в CRM':'Форма заявки',
     stage:row.deal_id?'converted':row.stage||'new',
     status:leadStages.find(stage=>stage.id===(row.deal_id?'converted':row.stage||'new'))?.label,
     ownerId:id(row.responsible_id),ownerName:row.responsible_name,version:Number(row.version??0),
@@ -200,7 +200,9 @@ export function applyData(result) {
     ui.activeProject=result.selectedProject;
     S.support=result.projectDetails.flatMap(detail=>detail.support.map(row=>supportRow({...row,project_id:detail.project.id})));
     S.infrastructure=result.projectDetails.flatMap(detail=>detail.infrastructure.map(row=>infraRow({...row,project_id:detail.project.id})));
-    S.docs=result.projectDetails.flatMap(detail=>detail.documents.map(row=>({id:id(row.id),number:row.number,signedVerified:true})));
+    S.docs=result.projectDetails.flatMap(detail=>detail.documents.map(row=>({
+      id:id(row.id),number:row.number,amount:rubles(row.total),signedVerified:Boolean(row.signed_verified),
+    })));
   }
   if (result.overview||result.analytics) S.counts=(result.overview||result.analytics).counts;
 }

@@ -26,7 +26,7 @@ assert "client/index.html" in files
 schema = (args.root / "drizzle/0000_initial.sql").read_text(encoding="utf-8-sig")
 migration = "\n".join((args.root / "drizzle" / name).read_text(encoding="utf-8-sig")
     for name in ("0001_os5.sql", "0002_os5_lead_workflow.sql", "0003_os5_maintenance.sql", "0004_os5_documents.sql",
-                 "0005_os5_collaboration.sql", "0006_os5_project_board.sql"))
+                 "0005_os5_collaboration.sql", "0006_os5_project_board.sql","0007_os5_deal_access.sql"))
 router = (args.root / "server/timeweb-index.php").read_bytes()
 role_email = {"admin": "owner@example.test", "client": "client@example.test", "unrelated": "other@example.test", "manager":"manager@example.test"}
 password = "OS5-test-account-only-2026"

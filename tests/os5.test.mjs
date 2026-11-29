@@ -5,6 +5,7 @@ import {api} from '../server/api.mjs';
 import {database} from '../scripts/local-db.mjs';
 import {pricebook} from '../src/lib/public-prices.ts';
 import {S as workspaceState,applyData} from '../src/os5/model.js';
+import {documentWorkspace} from '../src/os5/document-flow.js';
 
 const prices=pricebook().flatMap(group=>group.offers).map(({amount,...item})=>({...item,minor:Math.round(amount*100)}));
 const pdf=mark=>Buffer.from('%PDF-1.4\n% '+mark+'\n%%EOF\n').toString('base64');
@@ -12,6 +13,22 @@ const organization={name:'Test seller',taxId:'123456789012',registration:'123456
   signatory:'Test signer',bank:'Test bank',bik:'123456789',account:'12345678901234567890',
   correspondent:'12345678901234567890',tax:'Approved test status',templateApproval:'Test review'};
 const customer={kind:'person',name:'Test customer',email:'CLIENT@example.test',phone:'+7 (921) 123-45-67',address:'Test address'};
+
+test('client opens a published contract without staff-only payment controls',async ()=>{
+  let modal;
+  const editor=()=>assert.fail('Client must not see editable fields');
+  const flow=documentWorkspace({S:{user:{role:'client'}},ui:{clientPortal:true},os:async()=>({
+    document:{id:'contract-id',number:'OT-QA',title:'Договор B2C',kind:'contract_b2c',published_version:1},
+    history:[],signed:true,
+  }),view:{openModal:(...args)=>{modal=args;},esc:String,selection:editor,field:editor},
+  download:(path,label)=>label+' '+path});
+  await flow.dispatch('flowDetail','contract-id');
+  assert.equal(modal[0],'Договор B2C');
+  assert.match(modal[2],/Открыть PDF/);
+  assert.match(modal[2],/Скачать PDF/);
+  assert.match(modal[2],/Скачать DOCX/);
+  assert.match(modal[2],/Подписанный экземпляр/);
+});
 
 async function fixture(t, documentRuntime) {
   const db=database(':memory:',{os5:true});
@@ -72,6 +89,18 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
     const view=(await os(path)).data;
     assert.equal(view.payment.lines.reduce((sum,line)=>sum+line.minor,0),quote.total);
     assert.equal((await os(path+'/publish','POST',{reviewed:true,version:1})).status,200);
+    assert.equal((await clientAccount.os(path+'/pdf/1')).status,404);
+    const grant={userId:clientAccount.id,basis:'Representation verified in fixture'};
+    assert.equal((await clientAccount.os('deals/'+deal+'/access','POST',grant)).status,403);
+    assert.equal((await os('deals/'+deal+'/access','POST',grant)).status,200);
+    assert.equal((await os('deals/'+deal+'/access','POST',grant)).status,200);
+    assert.equal((await os('deals/'+deal+'/access')).data.items.length,1);
+    assert.equal((await clientAccount.os('document-flow')).data.items.some(row=>row.id===id),true);
+    assert.equal((await clientAccount.os(path+'/pdf/1')).status,200);
+    assert.equal((await clientAccount.os(path+'/docx/1')).status,200);
+    assert.equal((await unrelated.os(path+'/pdf/1')).status,404);
+    assert.equal((await os('deals/'+deal+'/access/'+clientAccount.id,'DELETE',{})).status,200);
+    assert.equal((await clientAccount.os(path+'/pdf/1')).status,404);
     assert.equal((await os(path+'/render','POST',{version:1,hash:templateHash})).status,409);
     assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
     if(scheme==='postpay_100') {
@@ -123,7 +152,7 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
 test('OS5 migration is additive, repeatable and preserves public content and original records',()=>{
   const db=database();
   db.sqlite.exec("INSERT INTO content VALUES ('public','{}'); INSERT INTO leads(id,name,contact,service,description,created) VALUES('legacy','Name','Contact','Site','Description','2026-11-25')");
-  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql']
+  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql','0007_os5_deal_access.sql']
     .map(name=>readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8')).join('\n');
   db.sqlite.exec(migration);
   db.sqlite.exec(migration);

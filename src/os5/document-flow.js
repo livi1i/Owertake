@@ -12,7 +12,8 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const selected=row.published_version||row.version;
     return selected?download('document-flow/'+row.id+'/docx/'+selected,'Скачать DOCX')+
       (row.published_version?'<a class="btn soft sm" href="/api/os5/document-flow/'+esc(row.id)+'/pdf/'+selected+
-        '" target="_blank" rel="noopener">Открыть PDF</a>':''):'';
+        '" target="_blank" rel="noopener">Открыть PDF</a><a class="btn soft sm" href="/api/os5/document-flow/'+
+        esc(row.id)+'/pdf/'+selected+'" download>Скачать PDF</a>':''):'';
   };
   function list(rows) {
     return rows.length?rows.map(row=>`<div class="list-item"><div class="list-round">${icon('doc')}</div>
@@ -112,10 +113,10 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       ${S.user.role==='admin'&&!row.retired_at?btn('В архив','flowArchive:'+id,'soft sm'):''}</div>`;
     const contract=row.kind.startsWith('contract_');
     const isInvoice=row.kind.startsWith('invoice_');
-    const paymentFields=contract?selection('Схема оплаты','paymentScheme',[['','Выберите схему'],...schemes.map(s=>[s.id,s.label])],payment?.scheme||'','required')+
+    const paymentFields=contract&&!immutable?selection('Схема оплаты','paymentScheme',[['','Выберите схему'],...(schemes||[]).map(s=>[s.id,s.label])],payment?.scheme||'','required')+
       field('Срок оплаты, рабочих дней','paymentDays',String(payment?.lines[0]?.deadline||5),'number','min="1" max="365" required')+
       `<div class="full" data-intermediate-stage ${payment?.scheme==='split_33_33_34'?'':'hidden'}>${field('Название промежуточного этапа','intermediateStage',payment?.stage||'','text',payment?.scheme==='split_33_33_34'?'required':'')}</div>`:'';
-    const stageOptions=isInvoice?selection('Платёж по графику','invoiceStage',[
+    const stageOptions=isInvoice&&!immutable?selection('Платёж по графику','invoiceStage',[
       ['-1','Весь заказ'],...(paymentOptions||[]).map((line,index)=>[String(index),'Платёж '+(index+1)+' · '+line.percent+'%']),
     ],String(invoice?.stage??-1),'required'):'';
     const locked=new Set(['document_number','document_date','document_version',...(contract||row.parent_id?['contract_number','contract_date']:[]),
