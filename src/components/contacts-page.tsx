@@ -6,6 +6,7 @@ import {OfficeMap} from './office-map';
 import {MeetingForm} from './meeting-form';
 import {InteriorHero} from './interior-stage';
 import {Reveal} from './reveal';
+import contactArt from '../assets/interior-v2/contacts.webp';
 
 export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
   const email=contactEmail(contacts.email||'');
@@ -15,7 +16,7 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
     <InteriorHero label="Связь с нами" title="Контакты"
       description={<p>Оставьте заявку, напишите нам или договоритесь о встрече в Пскове. На связи круглосуточно.</p>}
       action={<a className="interior-primary" href="#request">Оставить заявку <ArrowDown size={18} aria-hidden="true"/></a>}
-      art={<div className="contact-pin-art" aria-hidden="true"><MapPin strokeWidth={1.35}/></div>}/>
+      art={<img className="contact-pin-art" src={contactArt} alt="" width={1536} height={1024} fetchPriority="high" decoding="async"/>}/>
     <div className="interior-wrap contact-interior-grid">
       <div className="contact-interior-channels">
         <Reveal>

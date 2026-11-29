@@ -1,13 +1,11 @@
 import type {ReactNode} from 'react';
 import {ArrowRight} from 'lucide-react';
-import {ArchiveBackground} from './archive-background';
 import {Reveal} from './reveal';
 
 export function InteriorHero({label,title,description,action,art,className=''}:{
   label:string;title:string;description:ReactNode;action?:ReactNode;art:ReactNode;className?:string;
 }) {
   return <header className={`interior-hero ${className}`}>
-    <ArchiveBackground variant="company"/>
     <div className="interior-hero-grid">
       <div className="interior-hero-copy">
         <p className="interior-kicker">{label}</p>
@@ -20,13 +18,11 @@ export function InteriorHero({label,title,description,action,art,className=''}:{
   </header>;
 }
 
-export function InteriorCTA({title,description,href='#request',action='Обсудить проект',art}:{
-  title:string;description:string;href?:string;action?:string;art?:string;
+export function InteriorCTA({title,description,href='#request',action='Обсудить проект'}:{
+  title:string;description:string;href?:string;action?:string;
 }) {
   return <Reveal className="interior-wrap">
-    <section className={`interior-cta ${art?'interior-cta-with-art':''}`}>
-      <ArchiveBackground variant="contact"/>
-      {art&&<img className="interior-cta-art" src={art} alt="" loading="lazy" decoding="async"/>}
+    <section className="interior-cta">
       <h2>{title}</h2>
       <p>{description}</p>
       <a className="interior-primary" href={href}>{action}<ArrowRight size={18} aria-hidden="true"/></a>

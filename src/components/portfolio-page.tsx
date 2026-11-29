@@ -1,28 +1,28 @@
 import {useEffect,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,Layers,MousePointer2,Target} from 'lucide-react';
 import {portfolioItems,projectSlug,type PortfolioProject} from '../lib/portfolio';
-import {ProjectSiteLink,casePreviews} from './live-projects';
+import {ProjectSiteLink} from './live-projects';
 import {projectUrl} from '../lib/project-url';
 import {LeadSection} from './lead-section';
 import {Reveal} from './reveal';
 import {CaseReview} from './case-review';
 import {InteriorCTA,InteriorHero} from './interior-stage';
-import {getBotScreens} from './bot-case-media';
-import sculpture from '../assets/hero-sculpture.png';
-import stack from '../assets/studio-interface-stack.webp';
-import amoreterno from '../assets/redesign-work-amoreterno.webp';
-import holodilka from '../assets/redesign-work-holodilka.webp';
+import stack from '../assets/interior-v2/portfolio.webp';
+import amoreterno from '../assets/interior-v2/amoreterno.webp';
+import holodilka from '../assets/interior-v2/holodilka.webp';
+import wheelArt from '../assets/interior-v2/wheel.webp';
+import xploreArt from '../assets/interior-v2/xplore.webp';
 
 const features=[
   {Icon:Layers,title:'Разные направления',text:'Сайты, Mini Apps, CRM и интеграции.'},
   {Icon:Target,title:'Реальные задачи',text:'Собираем каталог, упрощаем выбор, помогаем вести работу.'},
   {Icon:MousePointer2,title:'Готовые продукты',text:'Откройте кейс и попробуйте сайт или приложение.'},
 ];
-const featured:Record<string,{theme:string;image?:string}> = {
+const featured:Record<string,{theme:string;image:string}> = {
   amoreterno:{theme:'amoreterno',image:amoreterno},
   holodilka:{theme:'holodilka',image:holodilka},
-  randweelore:{theme:'wheel'},
-  xplore:{theme:'xplore'},
+  randweelore:{theme:'wheel',image:wheelArt},
+  xplore:{theme:'xplore',image:xploreArt},
 };
 
 function categoryName(project:PortfolioProject) {
@@ -30,15 +30,9 @@ function categoryName(project:PortfolioProject) {
 }
 
 function CaseMedia({project,hero=false}:{project:PortfolioProject;hero?:boolean}) {
-  const url=projectUrl(project.url);
-  const screenshots=url&&getBotScreens(url);
-  const image=featured[projectSlug(project)]?.image||project.image||(url&&casePreviews[url.hostname]);
-  if(screenshots) return <div className="interior-case-phones">{screenshots.map((shot,index)=>
-    <div className="interior-case-phone" key={shot.src} data-phone={index}>
-      <img src={shot.src} alt={hero?shot.alt:''} loading={hero?'eager':'lazy'} decoding="async"/>
-    </div>)}</div>;
-  if(image) return <div className="interior-case-browser"><img src={image}
-    alt={hero?'Интерфейс проекта '+project.title:''} loading={hero?'eager':'lazy'} decoding="async"/></div>;
+  const image=featured[projectSlug(project)]?.image;
+  if(image) return <img className="interior-case-image" src={image}
+    alt="" width={1536} height={1024} loading={hero?'eager':'lazy'} decoding="async"/>;
   return <div className="interior-case-placeholder" aria-hidden="true"><Layers size={72} strokeWidth={1.2}/></div>;
 }
 
@@ -78,9 +72,9 @@ export function PortfolioPage({contacts}:{contacts:Record<string,string>}) {
   return <main className="interior-page portfolio-interior" id="main">
     {!slug&&<>
       <InteriorHero label="Наши работы" title="Портфолио"
-        description={<p>Реальные проекты для бизнеса. Посмотрите, какие задачи мы решили и как устроены готовые сайты и приложения.</p>}
+        description={<p>Сайты и приложения, которые уже работают. Посмотрите, какую задачу решал каждый проект и как устроен результат.</p>}
         action={<a href="#portfolio-cases" className="interior-primary">Смотреть проекты <ArrowRight size={18} aria-hidden="true"/></a>}
-        art={<img className="portfolio-stack" src={stack} alt="" width={560} height={430} decoding="async"/>}/>
+        art={<img className="portfolio-stack" src={stack} alt="" width={1536} height={1024} decoding="async" fetchPriority="high"/>}/>
       <div className="interior-wrap portfolio-features">
         {features.map(({Icon,title,text},index)=><Reveal key={title} delay={index*65}>
           <span className="interior-icon"><Icon size={22} aria-hidden="true"/></span><div><strong>{title}</strong><p>{text}</p></div>
@@ -96,7 +90,7 @@ export function PortfolioPage({contacts}:{contacts:Record<string,string>}) {
           </div>:<p>В этой категории пока нет опубликованных проектов.</p>}
         </>}
       </section>
-      <InteriorCTA title="Есть задача?" description="Расскажите о своём проекте. Подберём решение и оценим сроки." art={sculpture}/>
+      <InteriorCTA title="Есть задача?" description="Расскажите о своём проекте. Подберём решение и оценим сроки."/>
       <div className="interior-wrap"><LeadSection contacts={contacts} heading="Обсудим похожий проект"/></div>
     </>}
     {slug&&(feedback?<div className="interior-wrap interior-case-status">{feedback}</div>:project?<>
@@ -114,7 +108,7 @@ export function PortfolioPage({contacts}:{contacts:Record<string,string>}) {
           {project.technologies&&<section><h2>Технологии</h2><div className="case-technologies">{project.technologies.split(',').map(item=><span key={item}><Check size={14} aria-hidden="true"/>{item.trim()}</span>)}</div></section>}
         </div>}
       </div>
-      <InteriorCTA title="Есть похожая задача?" description="Расскажите, какую задачу должен решить ваш продукт." art={sculpture}/>
+      <InteriorCTA title="Есть похожая задача?" description="Расскажите, какую задачу должен решить ваш продукт."/>
       <div className="interior-wrap"><LeadSection contacts={contacts} heading="Обсудим ваш проект"/></div>
     </>:<div className="interior-wrap interior-case-status"><h1>Проект не найден</h1><a className="interior-primary" href="/portfolio">Открыть портфолио</a></div>)}
   </main>;

@@ -269,8 +269,8 @@ function App() {
       ) : (
         <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем главную…</main>}><HomePage content={content} openLogin={openLogin} effectsPaused={effectsPaused} prefill={homeLead} onRequest={order}/></React.Suspense>
       )}
-      <footer className={isHome||isInterior ? "studio-footer overtake-footer archive-footer" : "studio-footer overtake-footer"}>
-        {(isHome||isInterior) && <ArchiveBackground variant="footer"/>}
+      <footer className={isHome ? "studio-footer overtake-footer archive-footer" : isInterior ? "studio-footer overtake-footer interior-footer" : "studio-footer overtake-footer"}>
+        {isHome && <ArchiveBackground variant="footer"/>}
         <div className="studio-footer-main">
           <div className="footer-brand"><a href="/" aria-label="OVERTAKE — главная"><Logo/></a><p>Цифровое агентство</p></div>
           <nav aria-label="Агентство"><h2>Агентство</h2><a href="/services">Продукты и решения</a><a href="/portfolio">Портфолио</a><a href="/about">О компании</a></nav>
