@@ -1016,22 +1016,8 @@ async function start() {
   }
   const {user}=await request('me');
   if (!user) {
-    document.getElementById('app').innerHTML=`<main id="content" class="workspace workspace-login" tabindex="-1">
-      <div class="workspace-login-art" data-workspace-background="hero">
-        <a href="/" aria-label="На сайт OVERTAKE"><span data-workspace-logo></span></a>
-        <span class="eyebrow">Рабочее пространство</span>
-        <p>Проекты, документы и переписка с командой OVERTAKE.</p>
-      </div>
-      <div class="workspace-login-main"><section class="card" aria-labelledby="workspace-login-title" data-workspace-intro>
-        <h1 id="workspace-login-title">Вход в кабинет</h1>
-        <form data-form="login"><div class="form-grid">
-          ${field('Электронная почта','email','','email','required autocomplete="username" spellcheck="false"')}
-          ${passwordField()}
-        </div><div class="form-actions"><button class="btn primary" type="submit">Войти</button></div></form>
-        <div class="workspace-login-links"><a href="/">На сайт OVERTAKE</a><a href="/account?register=1">Создать аккаунт</a></div>
-      </section></div>
-    </main>`;
-    refreshBrand('login','light');
+    const params=new URLSearchParams({next:location.pathname+location.search});
+    location.replace('/account?'+params);
     return;
   }
   S.user=user;

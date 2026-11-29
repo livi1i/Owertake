@@ -1,70 +1,121 @@
 import {useEffect,useState} from 'react';
-import {ArrowLeft,Check,Layers} from 'lucide-react';
-import {portfolioItems,filterPortfolio,projectSlug,type PortfolioProject} from '../lib/portfolio';
-import {ConceptVisual} from './concept-visual';
-import {LiveProject,ProjectSiteLink,casePreviews} from './live-projects';
+import {ArrowLeft,ArrowRight,Check,Layers,MousePointer2,Target} from 'lucide-react';
+import {portfolioItems,projectSlug,type PortfolioProject} from '../lib/portfolio';
+import {ProjectSiteLink,casePreviews} from './live-projects';
 import {projectUrl} from '../lib/project-url';
 import {LeadSection} from './lead-section';
 import {Reveal} from './reveal';
 import {CaseReview} from './case-review';
-import './portfolio-page.css';
+import {InteriorCTA,InteriorHero} from './interior-stage';
+import {getBotScreens} from './bot-case-media';
+import sculpture from '../assets/hero-sculpture.png';
+import stack from '../assets/studio-interface-stack.webp';
+import amoreterno from '../assets/redesign-work-amoreterno.webp';
+import holodilka from '../assets/redesign-work-holodilka.webp';
 
-function Preview({project}:{project:PortfolioProject}) {
-  if (project.image) return <img className="case-preview" src={project.image} alt={'Интерфейс '+project.title} loading="lazy"/>;
-  return <div className={'case-preview case-preview-'+(project.visual??0)}>{project.concept ? <ConceptVisual project={project}/> : <Layers size={42}/>}</div>;
+const features=[
+  {Icon:Layers,title:'Разные направления',text:'Сайты, Mini Apps, CRM и интеграции.'},
+  {Icon:Target,title:'Реальные задачи',text:'Собираем каталог, упрощаем выбор, помогаем вести работу.'},
+  {Icon:MousePointer2,title:'Готовые продукты',text:'Откройте кейс и попробуйте сайт или приложение.'},
+];
+const featured:Record<string,{theme:string;image?:string}> = {
+  amoreterno:{theme:'amoreterno',image:amoreterno},
+  holodilka:{theme:'holodilka',image:holodilka},
+  randweelore:{theme:'wheel'},
+  xplore:{theme:'xplore'},
+};
+
+function categoryName(project:PortfolioProject) {
+  return projectUrl(project.url)?.hostname==='t.me'?'Mini Apps':project.category;
+}
+
+function CaseMedia({project,hero=false}:{project:PortfolioProject;hero?:boolean}) {
+  const url=projectUrl(project.url);
+  const screenshots=url&&getBotScreens(url);
+  const image=featured[projectSlug(project)]?.image||project.image||(url&&casePreviews[url.hostname]);
+  if(screenshots) return <div className="interior-case-phones">{screenshots.map((shot,index)=>
+    <div className="interior-case-phone" key={shot.src} data-phone={index}>
+      <img src={shot.src} alt={hero?shot.alt:''} loading={hero?'eager':'lazy'} decoding="async"/>
+    </div>)}</div>;
+  if(image) return <div className="interior-case-browser"><img src={image}
+    alt={hero?'Интерфейс проекта '+project.title:''} loading={hero?'eager':'lazy'} decoding="async"/></div>;
+  return <div className="interior-case-placeholder" aria-hidden="true"><Layers size={72} strokeWidth={1.2}/></div>;
+}
+
+function CaseTile({project}:{project:PortfolioProject}) {
+  const slug=projectSlug(project);
+  return <a className="interior-case-tile" href={'/portfolio/'+slug} data-case-theme={featured[slug]?.theme||'default'}>
+    <div className="interior-case-copy"><span>{categoryName(project)}</span><h2>{project.title}</h2>
+      <p>{project.description}</p><span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span></div>
+    <div className="interior-case-art" aria-hidden="true"><CaseMedia project={project}/></div>
+  </a>;
 }
 
 export function PortfolioPage({contacts}:{contacts:Record<string,string>}) {
-  const [items,setItems] = useState<PortfolioProject[]>([]);
-  const [error,setError] = useState('');
-  const [loading,setLoading] = useState(true);
-  const [category,setCategory] = useState('Все');
-  const slug = location.pathname.split('/')[2];
-  const project = items.find(item => projectSlug(item) === slug);
-  const real = items.filter(item => !item.concept);
-  const filtered = filterPortfolio(real,'',category,'Клиентские проекты');
+  const [items,setItems]=useState<PortfolioProject[]>([]);
+  const [error,setError]=useState('');
+  const [loading,setLoading]=useState(true);
+  const [category,setCategory]=useState('Все проекты');
+  const slug=location.pathname.split('/')[2];
+  const project=items.find(item=>projectSlug(item)===slug);
+  const real=items.filter(item=>!item.concept);
+  const categories=['Все проекты',...new Set(real.map(categoryName))];
+  const filtered=category==='Все проекты'?real:real.filter(item=>categoryName(item)===category);
   const botAddress=projectUrl(project?.url);
-  const botCase=botAddress?.hostname==="t.me";
-  const wheelCase=botCase && botAddress?.pathname==="/randweelore_bot";
-  const categories = [...new Set(real.map(item => item.category))];
+  const wheel=botAddress?.hostname==='t.me'&&botAddress.pathname==='/randweelore_bot';
 
   function load() {
-    setLoading(true);
-    setError('');
-    fetch('/api/content').then(async response => {
-      if (!response.ok) throw Error('Не удалось загрузить проекты');
+    setLoading(true);setError('');
+    fetch('/api/content').then(async response=>{
+      if(!response.ok)throw Error('Не удалось загрузить проекты');
       return response.json();
-    }).then(data => setItems(portfolioItems(data.projects))).catch(error => setError(error.message)).finally(() => setLoading(false));
+    }).then(data=>setItems(portfolioItems(data.projects))).catch(error=>setError(error.message)).finally(()=>setLoading(false));
   }
   useEffect(load,[]);
+  const feedback=loading?<p role="status">Загружаем портфолио…</p>:error?<div role="alert"><p>{error}</p>
+    <button type="button" className="interior-primary" onClick={load}>Повторить</button></div>:null;
 
-  return <main className="portfolio-page" id="main">
-    <a className="catalog-back" href={slug?'/portfolio':'/'}><ArrowLeft size={17}/>{slug?'Все проекты':'На главную'}</a>
-    {loading ? <p role="status">Загружаем портфолио…</p> : error ? <div role="alert" className="case-empty"><p>{error}</p><button className="btn purple" onClick={load}>Повторить</button></div> :
-      slug ? project ? <>
-        <header className={"page-banner case-review-header"+(botCase?" case-review-telegram":"")} data-enter><div>
-          <span className="case-label">{project.concept?'Дизайн-концепция':project.category}</span>
-          <h1>{wheelCase?project.title.split(" · ")[0]:project.title}</h1>{wheelCase&&<span className="case-bot-handle">@randweelore_bot</span>}<p>{project.description}</p>
-          {!project.concept && <ProjectSiteLink project={project} full/>}
-        </div>{!project.concept && project.url ? <LiveProject project={project} compact/> : <Preview project={project}/>}</header>
-        {!project.concept && <CaseReview url={project.url}/>}
-        {(project.task||project.result||project.technologies) && <div className="case-review-notes">
-          {project.task && <section><h2>Задача</h2><p>{project.task}</p></section>}
-          {project.result && <section><h2>Что получилось</h2><p>{project.result}</p></section>}
-          {project.technologies && <section><h2>Технологии</h2><div className="case-technologies">{project.technologies.split(',').map(item => <span key={item}><Check size={14}/>{item.trim()}</span>)}</div></section>}
+  return <main className="interior-page portfolio-interior" id="main">
+    {!slug&&<>
+      <InteriorHero label="Наши работы" title="Портфолио"
+        description={<p>Реальные проекты для бизнеса. Посмотрите, какие задачи мы решили и как устроены готовые сайты и приложения.</p>}
+        action={<a href="#portfolio-cases" className="interior-primary">Смотреть проекты <ArrowRight size={18} aria-hidden="true"/></a>}
+        art={<img className="portfolio-stack" src={stack} alt="" width={560} height={430} decoding="async"/>}/>
+      <div className="interior-wrap portfolio-features">
+        {features.map(({Icon,title,text},index)=><Reveal key={title} delay={index*65}>
+          <span className="interior-icon"><Icon size={22} aria-hidden="true"/></span><div><strong>{title}</strong><p>{text}</p></div>
+        </Reveal>)}
+      </div>
+      <section className="interior-wrap portfolio-projects" id="portfolio-cases" aria-label="Проекты OVERTAKE">
+        {feedback||<>
+          <div className="portfolio-filter" aria-label="Категории портфолио">
+            {categories.map(item=><button key={item} type="button" aria-pressed={category===item} onClick={()=>setCategory(item)}>{item}</button>)}
+          </div>
+          {filtered.length?<div className="interior-case-grid" data-filtered={category!=='Все проекты'}>
+            {filtered.map((item,index)=><Reveal className="interior-case-reveal" key={projectSlug(item)} delay={Math.min(index,3)*75}><CaseTile project={item}/></Reveal>)}
+          </div>:<p>В этой категории пока нет опубликованных проектов.</p>}
+        </>}
+      </section>
+      <InteriorCTA title="Есть задача?" description="Расскажите о своём проекте. Подберём решение и оценим сроки." art={sculpture}/>
+      <div className="interior-wrap"><LeadSection contacts={contacts} heading="Обсудим похожий проект"/></div>
+    </>}
+    {slug&&(feedback?<div className="interior-wrap interior-case-status">{feedback}</div>:project?<>
+      <div className="interior-wrap case-detail-top"><a className="interior-back" href="/portfolio"><ArrowLeft size={18} aria-hidden="true"/>Все проекты</a></div>
+      <div className="case-detail-stage" data-case-theme={featured[slug]?.theme||'default'}>
+        <InteriorHero label={project.concept?'Дизайн-концепция':categoryName(project)} title={wheel?project.title.split(' · ')[0]:project.title}
+          description={<p>{project.description}</p>} action={!project.concept?<ProjectSiteLink project={project} full/>:undefined}
+          art={<CaseMedia project={project} hero/>}/>
+      </div>
+      <div className="interior-wrap case-detail-body">
+        {!project.concept&&<CaseReview url={project.url}/>}
+        {(project.task||project.result||project.technologies)&&<div className="case-review-notes">
+          {project.task&&<section><h2>Задача</h2><p>{project.task}</p></section>}
+          {project.result&&<section><h2>Что получилось</h2><p>{project.result}</p></section>}
+          {project.technologies&&<section><h2>Технологии</h2><div className="case-technologies">{project.technologies.split(',').map(item=><span key={item}><Check size={14} aria-hidden="true"/>{item.trim()}</span>)}</div></section>}
         </div>}
-        <LeadSection contacts={contacts} heading="Есть похожая задача?"/>
-      </> : <div className="case-empty"><h1>Проект не найден</h1><a className="secondary-panel" href="/portfolio">Открыть портфолио</a></div> :
-      <>
-        <header className="page-banner portfolio-heading" data-enter><div><h1>Портфолио</h1><p>Откройте кейс, чтобы увидеть задачу клиента, ход работы и готовый сайт.</p><a href="#portfolio-cases" className="secondary-panel">Смотреть кейсы</a></div><div className="portfolio-collage" aria-hidden="true">
-          {real.map(item => {const url=projectUrl(item.url);return url ? casePreviews[url.hostname] || item.image : item.image;}).filter(Boolean).slice(0,2).map((src,index) =>
-            <img src={src} alt="" key={index} width={466} height={262} />)}
-        </div></header>
-        <div className="catalog-filters" id="portfolio-cases" aria-label="Категории портфолио">{['Все',...categories].map(item => <button key={item} type="button" aria-pressed={category===item} onClick={() => setCategory(item)}>{item}</button>)}</div>
-        {filtered.length ? <div className="studio-case-list">{filtered.map((item,index) => <Reveal className="portfolio-case-reveal" key={projectSlug(item)} delay={Math.min(index,3)*110}>
-          {item.url ? <LiveProject project={item}/> : <a className="case-card" href={'/portfolio/'+projectSlug(item)}><Preview project={item}/><div className="case-card-copy"><h2>{item.title}</h2><p>{item.description}</p></div></a>}
-        </Reveal>)}</div> : <div className="case-empty"><p>В этой категории пока нет опубликованных проектов.</p></div>}
-        <LeadSection contacts={contacts} heading="Обсудим похожий проект"/>
-      </>}
+      </div>
+      <InteriorCTA title="Есть похожая задача?" description="Расскажите, какую задачу должен решить ваш продукт." art={sculpture}/>
+      <div className="interior-wrap"><LeadSection contacts={contacts} heading="Обсудим ваш проект"/></div>
+    </>:<div className="interior-wrap interior-case-status"><h1>Проект не найден</h1><a className="interior-primary" href="/portfolio">Открыть портфолио</a></div>)}
   </main>;
 }

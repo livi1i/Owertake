@@ -20,7 +20,7 @@ function validContact(method:Method,value:string) {
 }
 
 export function LeadSection({contacts={},prefill,heading='Обсудим ваш проект',introExtra,id='request',layout='standard'}:{
-  contacts?:Record<string,string>;prefill?:LeadPrefill;heading?:ReactNode;introExtra?:ReactNode;id?:string;layout?:'standard'|'home';
+  contacts?:Record<string,string>;prefill?:LeadPrefill;heading?:ReactNode;introExtra?:ReactNode;id?:string;layout?:'standard'|'home'|'compact';
 }) {
   const [method,setMethod] = useState<Method>('Телефон');
   const [service,setService] = useState('');
@@ -86,11 +86,11 @@ export function LeadSection({contacts={},prefill,heading='Обсудим ваш 
   const contactLinks = <div className="lead-contact"><span>Удобнее позвонить или написать?</span><a href="tel:+79517506700"><Phone size={13} aria-hidden="true"/> +7 (951) 750-67-00</a>
     {telegram && <a href={contactTelegram(telegram)!} target="_blank" rel="noopener noreferrer"><Send size={13} aria-hidden="true"/> Telegram</a>}
   </div>;
-  return <section className="lead-section" id={id} aria-labelledby={id+"-title"}>
+  return <section className={'lead-section'+(layout==='compact'?' lead-section-compact':'')} id={id} aria-labelledby={id+"-title"}>
     <div className="lead-intro">
       {layout==='home' && <div className="lead-brand" aria-hidden="true"><Logo/></div>}
       <h2 id={id+"-title"}>{heading}</h2>
-      <p>Расскажите, что хотите изменить. Подберём решение и уточним, сколько займёт работа.</p>
+      <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':'Расскажите, что хотите изменить. Подберём решение и уточним, сколько займёт работа.'}</p>
       {layout==='standard' && <ol className="lead-steps">
         <li><MessageSquare size={20}/><div><strong>Уточним задачу</strong><span>Свяжемся удобным для вас способом.</span></div></li>
         <li><ClipboardList size={20}/><div><strong>Подготовим предложение</strong><span>Опишем состав работ, стоимость и сроки.</span></div></li>
