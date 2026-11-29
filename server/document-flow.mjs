@@ -311,14 +311,20 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
   }
   if(!id&&method==='GET') {
     const url=new URL(request.url),type=url.searchParams.get('contextType'),ref=url.searchParams.get('contextId');
+    const archived=url.searchParams.get('archive')==='1';
+    if(archived) requireOwner();
     const extra=type&&ref?` AND ((d.context_type=? AND d.context_id=?) OR
        (?='deal' AND (d.deal_id=? OR (d.deal_id IS NULL AND d.lead_id IN (SELECT request_id FROM os5_deals WHERE id=?))))
        OR (?='lead' AND d.lead_id=?) OR (?='project' AND (d.project_id=? OR
        EXISTS(SELECT 1 FROM os5_projects p JOIN os5_deals a ON a.id=p.deal_id WHERE p.id=? AND ${sameDeal}))))`:'';
+    const folder=archived?' AND (a.document_id IS NOT NULL OR d.retired_at IS NOT NULL)':
+      staff?' AND a.document_id IS NULL AND d.retired_at IS NULL':'';
     return json({items:await all(`SELECT d.id,d.title,d.number,d.kind,d.created,d.deal_id,d.retired_at,
+      COALESCE(a.archived_at,d.retired_at) AS archived_at,
       CASE WHEN ?=1 THEN d.current_version ELSE d.published_version END AS version,d.published_version,
       s.reviewed_at AS signed_at FROM os5_documents d LEFT JOIN os5_document_signatures s
-      ON s.document_id=d.id AND s.version=d.published_version WHERE `+access+extra+' ORDER BY d.created DESC LIMIT 300',
+      ON s.document_id=d.id AND s.version=d.published_version
+      LEFT JOIN os5_document_archive a ON a.document_id=d.id WHERE `+access+extra+folder+' ORDER BY COALESCE(a.archived_at,d.retired_at,d.created) DESC LIMIT 300',
       Number(staff),...accessArgs,...(extra?[type,ref,type,ref,ref,type,ref,type,ref,ref]:[]))});
   }
   if(!id&&method==='POST') {
@@ -365,6 +371,9 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
   }
   if(!key(id))notFound();
   const doc=await docWithAccess(id);
+  const archivedAt=staff?(await one('SELECT archived_at FROM os5_document_archive WHERE document_id=?',id))?.archived_at||doc.retired_at:null;
+  if(archivedAt&&['render','publish','quote','reuse','signed','shares'].includes(action)&&method!=='GET')
+    fail('Восстановите документ из архива, чтобы продолжить работу',409);
   if(action==='quote'&&method==='PUT') {
     requireStaff();
     if(!flowContract(doc.kind)||doc.published_version||doc.retired_at||doc.current_version)
@@ -486,7 +495,7 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
       SELECT d.id,d.number,d.title FROM os5_documents d WHERE d.id<>? AND d.client_id IS ? AND d.published_version IS NOT NULL
         AND d.retired_at IS NULL AND ((? IS NOT NULL AND d.deal_id=?) OR (? IS NOT NULL AND d.lead_id=?))
         AND `+access+' ORDER BY d.created DESC LIMIT 8',id,doc.client_id,doc.deal_id,doc.deal_id,doc.lead_id,doc.lead_id,...accessArgs);
-    return json({document:doc,history,values,template,payment:prior?.payment||null,invoice:prior?.invoice||null,paymentOptions,
+    return json({document:{...doc,archived_at:archivedAt},history,values,template,payment:prior?.payment||null,invoice:prior?.invoice||null,paymentOptions,
       quote:quote?{total:quote.total}:null,sources,contractSetup:flowContract(doc.kind)&&!doc.quote_id&&!doc.published_version&&!doc.retired_at?{
         leadId:ctx.lead?.id||null,dealId:ctx.deal?.id||null,quotes:ctx.quotes.map(({id,revision,total})=>({id,revision,total})),
       }:null,
@@ -546,7 +555,8 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
       (result.pdf&&(result.pdf.length>4_000_000||!result.pdf.startsWith('JVBERi0'))))fail('Обработчик вернул некорректный результат',503);
     const next=doc.current_version+1,docxHash=await hash(result.docx),pdfHash=result.pdf?await hash(result.pdf):null;
     await db.batch([command(`INSERT INTO os5_document_versions(document_id,version,template_hash,snapshot,docx,docx_hash,pdf,pdf_hash,created,author_id)
-      SELECT ?,?,?,?,?,?,?,?,?,? FROM os5_documents WHERE id=? AND current_version=? AND published_version IS NULL AND retired_at IS NULL`,
+      SELECT ?,?,?,?,?,?,?,?,?,? FROM os5_documents WHERE id=? AND current_version=? AND published_version IS NULL AND retired_at IS NULL
+        AND NOT EXISTS(SELECT 1 FROM os5_document_archive WHERE document_id=os5_documents.id)`,
       id,next,template.sha256,JSON.stringify({values,rows,payment,invoice,quoteId:quote?.id||null}),result.docx,docxHash,result.pdf,pdfHash,at(),user.id,id,doc.current_version),
       command('UPDATE os5_documents SET current_version=? WHERE id=? AND current_version=? AND changes()=1',next,id,doc.current_version),
       command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
@@ -576,7 +586,8 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
       WHERE i.parent_id=? AND i.kind IN ('invoice_b2b','invoice_b2c') AND i.retired_at IS NULL
         AND (?=-1 OR json_extract(v.snapshot,'$.invoice.stage') IN (-1,?)))`:'';
     const invoiceArgs=invoiceGuard?[doc.parent_id,snapshot.invoice.stage,snapshot.invoice.stage]:[];
-    const commands=[command('UPDATE os5_documents SET published_version=? WHERE id=? AND current_version=? AND published_version IS NULL AND retired_at IS NULL'+invoiceGuard,
+    const commands=[command('UPDATE os5_documents SET published_version=? WHERE id=? AND current_version=? AND published_version IS NULL AND retired_at IS NULL'+
+      ' AND NOT EXISTS(SELECT 1 FROM os5_document_archive WHERE document_id=os5_documents.id)'+invoiceGuard,
       doc.current_version,id,doc.current_version,...invoiceArgs),
       command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
         SELECT ?,?,?,?,?,? WHERE changes()=1`,user.id,'document-flow',id,'published',JSON.stringify({version:doc.current_version}),at())];
@@ -622,15 +633,32 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
   if(action==='archive'&&method==='POST') {
     requireOwner();
     const basis=validText(body.basis??'',1500);
-    if(!basis||doc.retired_at)fail('Укажите основание архивирования',409);
-    if(flowContract(doc.kind)&&doc.published_version) {
-      const signed=await one('SELECT 1 FROM os5_document_signatures WHERE document_id=? AND version=?',id,doc.published_version);
-      const termination=await one(`SELECT 1 FROM os5_documents d JOIN os5_document_signatures s ON
-        s.document_id=d.id AND s.version=d.published_version WHERE d.parent_id=? AND d.kind IN ('termination_b2b','termination_b2c')`,id);
-      if(signed&&!termination)fail('Для подписанного договора приложите подтверждённое соглашение о расторжении',409);
-      if(!signed)fail('Выпущенный договор требует отдельной проверки перед отзывом',409);
-    }
-    await db.batch([command('UPDATE os5_documents SET retired_at=? WHERE id=? AND retired_at IS NULL',at(),id),audit(id,'archived',{basis})]);
+    if(!basis)fail('Укажите основание архивирования');
+    if(archivedAt)return json({ok:true});
+    await db.batch([command('INSERT INTO os5_document_archive(document_id,archived_at,archived_by,basis) VALUES (?,?,?,?) ON CONFLICT DO NOTHING',id,at(),user.id,basis),
+      command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+        SELECT ?,'document-flow',?,'archived',?,? WHERE changes()=1`,user.id,id,JSON.stringify({basis}),at())]);
+    return json({ok:true});
+  }
+  if(action==='restore'&&method==='POST') {
+    requireOwner();
+    if(!archivedAt) return json({ok:true});
+    if(doc.retired_at&&doc.published_version)fail('Ранее отозванный документ сохраняется как история. Создайте новую версию в сделке.',409);
+    await db.batch([doc.retired_at?command('UPDATE os5_documents SET retired_at=NULL WHERE id=? AND published_version IS NULL',id):
+      command('DELETE FROM os5_document_archive WHERE document_id=?',id),audit(id,'restored')]);
+    return json({ok:true});
+  }
+  if(!action&&method==='DELETE') {
+    requireOwner();
+    if(!archivedAt||doc.published_version)fail('Удалить можно только невыпущенный документ из архива',409);
+    const removable=`id=? AND published_version IS NULL AND (retired_at IS NOT NULL OR
+      EXISTS(SELECT 1 FROM os5_document_archive WHERE document_id=os5_documents.id)) AND
+      NOT EXISTS(SELECT 1 FROM os5_documents child WHERE child.parent_id=os5_documents.id)`;
+    const result=await db.batch([command('DELETE FROM os5_document_versions WHERE document_id IN (SELECT id FROM os5_documents WHERE '+removable+')',id),
+      command('DELETE FROM os5_documents WHERE '+removable,id),
+      command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+        SELECT ?,'document-flow',?,'deleted',?,? WHERE changes()=1`,user.id,id,JSON.stringify({number:doc.number}),at())]);
+    if(!(result[1].meta?.changes??result[1].changes))fail('Документ изменился или связан с другими документами',409);
     return json({ok:true});
   }
   notFound();

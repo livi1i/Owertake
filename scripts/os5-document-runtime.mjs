@@ -38,7 +38,10 @@ export async function localDocuments() {
   const python=process.env.OVERTAKE_DOCUMENT_PYTHON||(existsSync(bundled)?bundled:'python3');
   const office=process.env.OVERTAKE_SOFFICE||
     ['C:/Program Files/LibreOffice/program/soffice.com','/usr/bin/soffice'].find(existsSync);
-  const word=process.platform==='win32'&&process.env.OVERTAKE_WORD_PDF==='1';
+  const installedWord=['C:/Program Files/Microsoft Office/root/Office16/WINWORD.EXE',
+    'C:/Program Files (x86)/Microsoft Office/root/Office16/WINWORD.EXE'].some(existsSync);
+  const word=process.platform==='win32'&&(process.env.OVERTAKE_WORD_PDF==='1'||
+    process.env.OVERTAKE_WORD_PDF!=='0'&&installedWord);
   const catalog=JSON.parse(await readFile(join(directory,'catalog.json'),'utf8'));
   return {catalog,pdfAvailable:Boolean(office||word),
   source:async(kind)=>(await readFile(join(directory,kind+'.docx'))).toString('base64'),async render(payload) {

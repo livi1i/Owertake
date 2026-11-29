@@ -37,9 +37,9 @@ async function fixture(t, documentRuntime) {
     const res=await api(new Request('https://test.local/api/'+route,{method,headers:{cookie,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),{DB:db,OS5_PRICES:prices,OS5_DOCFLOW:documentRuntime});
     return {status:res.status,cookie:res.headers.get('set-cookie')?.split(';')[0],data:res.headers.get('content-type')?.includes('json')?await res.json():await res.text()};
   }
-  async function account(email,role) {
+  async function account(email,role,name='Test account') {
     const password='Test-only-password-123';
-    assert.equal((await call('register','POST',{name:'Test account',email,password,consent:true})).status,200);
+    assert.equal((await call('register','POST',{name,email,password,consent:true})).status,200);
     if (role) db.sqlite.prepare('UPDATE users SET role=? WHERE email=?').run(role,email);
     const login=await call('login','POST',{email,password});
     assert.equal(login.status,200);
@@ -138,21 +138,38 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
         proof:'Synthetic bank evidence',occurredOn:'2026-11-28'});
       assert.equal(payment.status,201);
       assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
-      assert.equal((await os('payments/'+payment.data.id+'/verify','POST',{basis:'Verified against bank fixture'})).status,200);
+      const verified=await os('payments/'+payment.data.id+'/verify','POST',{basis:'Verified against bank fixture',startProject:scheme==='prepay_100'});
+      assert.equal(verified.status,200);
+      if(scheme==='prepay_100')assert.ok(verified.data.project?.id);
     }
     const project=await os('deals/'+deal+'/project','POST',{});
-    assert.equal(project.status,201,JSON.stringify(project.data));
+    assert.equal(project.status,scheme==='prepay_100'?200:201,JSON.stringify(project.data));
     assert.equal((await os('deals/'+deal+'/project','POST',{})).data.id,project.data.id);
     assert.equal((await os('projects/'+project.data.id+'/memberships','POST',{userId:clientAccount.id,basis:'Account ownership checked in fixture'})).status,200);
     assert.equal((await clientAccount.os(path+'/pdf/1')).status,200);
     assert.equal((await unrelated.os(path+'/pdf/1')).status,404);
+    assert.equal((await os(path+'/archive','POST',{basis:'Organize release records'})).status,200);
+    assert.equal((await os('document-flow')).data.items.some(row=>row.id===id),false);
+    assert.equal((await os('document-flow?archive=1')).data.items.some(row=>row.id===id),true);
+    assert.equal((await clientAccount.os('document-flow?archive=1')).status,403);
+    assert.equal((await clientAccount.os(path+'/pdf/1')).status,200);
+    assert.equal((await os(path,'DELETE',{})).status,409);
+    assert.equal((await os(path+'/restore','POST',{})).status,200);
+    assert.equal((await os('document-flow')).data.items.some(row=>row.id===id),true);
   }
+  const testLead=(await os('requests','POST',{name:'Draft only',contact:'draft@example.test',consent:true})).data.id;
+  const {data:{id:draft}}=await os('document-flow','POST',{contextType:'lead',contextId:testLead,kind:'contract_b2c',purpose:'consumer'});
+  const draftPath='document-flow/'+draft;
+  assert.equal((await os(draftPath,'DELETE',{})).status,409);
+  assert.equal((await os(draftPath+'/archive','POST',{basis:'Draft discarded'})).status,200);
+  assert.equal((await os(draftPath,'DELETE',{})).status,200);
+  assert.equal((await os(draftPath)).status,404);
 });
 
 test('OS5 migration is additive, repeatable and preserves public content and original records',()=>{
   const db=database();
   db.sqlite.exec("INSERT INTO content VALUES ('public','{}'); INSERT INTO leads(id,name,contact,service,description,created) VALUES('legacy','Name','Contact','Site','Description','2026-11-25')");
-  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql','0007_os5_deal_access.sql']
+  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql','0007_os5_deal_access.sql','0008_os5_document_archive.sql']
     .map(name=>readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8')).join('\n');
   db.sqlite.exec(migration);
   db.sqlite.exec(migration);
@@ -164,14 +181,15 @@ test('OS5 migration is additive, repeatable and preserves public content and ori
 });
 
 test('assigned lead edits, attachments, links and timeline stay scoped to the assigned team',async t=>{
-  const {account,call}=await fixture(t);
+  const {account,call,db}=await fixture(t);
   const admin=await account('lead-owner@example.test','admin');
   const manager=await account('lead-agent@example.test','manager');
   const another=await account('lead-other@example.test','manager');
   const client=await account('lead-customer@example.test');
   const initial={name:'Lead customer',contact:'lead-customer@example.test',service:'Landing',description:'Private material example',consent:true};
   const lead=(await call('leads','POST',initial,client.cookie)).data.id;
-  assert.equal((await admin.os('requests/'+lead+'/assign','POST',{userId:manager.id,version:0})).status,200);
+  assert.equal((await admin.os('requests/'+lead+'/assign','POST',{userId:manager.id,version:0})).status,409);
+  db.sqlite.prepare("INSERT INTO os5_lead_workflow VALUES (?,?,'new',1)").run(lead,manager.id);
   const material='requests/'+lead+'/materials';
   assert.equal((await another.os(material)).status,404);
   assert.equal((await client.os(material)).status,403);
@@ -188,17 +206,17 @@ test('assigned lead edits, attachments, links and timeline stay scoped to the as
   assert.equal((await call('attachments/'+id,'GET',undefined,manager.cookie)).status,200);
   const data=(await manager.os(material)).data;
   assert.equal(data.links[0].url,'https://example.com/spec');
-  assert.deepEqual(data.events.map(event=>event.action),['link-added','updated','assigned']);
+  assert.deepEqual(data.events.map(event=>event.action),['link-added','updated']);
   assert.equal((await another.os(material+'/'+link.data.id,'PUT',{})).status,404);
   assert.equal((await manager.os(material+'/'+link.data.id,'PUT',{})).status,200);
   assert.equal((await manager.os(material)).data.links.length,0);
-  assert.equal((await manager.os('requests','POST',initial)).status,201);
+  assert.equal((await manager.os('requests','POST',initial)).status,403);
 });
 
 test('OS5 lead stages and handover observe ownership and optimistic versions',async t=>{
   const {account,call,db}=await fixture(t);
-  const admin=await account('admin-leads@example.test','admin');
-  const first=await account('first-manager@example.test','manager');
+  const admin=await account('admin-leads@example.test','admin','Илья');
+  const first=await account('first-owner@example.test','admin','Иван');
   const second=await account('second-manager@example.test','manager');
   const visitor=await account('visitor-leads@example.test');
   const lead=(await call('leads','POST',{name:'Visitor',contact:'visitor@example.test',service:'CRM',
@@ -206,27 +224,31 @@ test('OS5 lead stages and handover observe ownership and optimistic versions',as
   const route='requests/'+lead;
   assert.equal((await second.os('requests')).data.items.length,0);
   assert.equal((await visitor.os(route+'/assign','POST',{userId:visitor.id,version:0})).status,403);
-  assert.equal((await admin.os(route+'/assign','POST',{userId:first.id,version:0})).status,200);
-  assert.equal((await second.os(route+'/assign','POST',{userId:second.id,version:1})).status,404);
-  assert.equal((await first.os(route+'/stage','POST',{stageId:'qualified',version:1})).status,200);
-  assert.equal((await first.os(route+'/assign','POST',{userId:visitor.id,version:2})).status,400);
-  assert.equal((await first.os(route+'/assign','POST',{userId:second.id,version:1})).status,409);
-  assert.equal((await first.os(route+'/assign','POST',{userId:second.id,version:2})).status,200);
-  assert.equal((await first.os(route+'/stage','POST',{stageId:'closed',version:3})).status,404);
-  assert.deepEqual((await first.os('requests')).data.items,[]);
-  const [visible]=(await second.os('requests')).data.items;
-  assert.equal(visible.stage,'qualified');
-  assert.equal(visible.responsible_id,second.id);
-  const client=(await admin.os('clients','POST',customer)).data.id;
-  const deal=(await admin.os(route+'/convert','POST',{clientId:client})).data.id;
-  assert.equal((await second.os('deals')).data.items[0].id,deal);
-  assert.equal((await second.os(route+'/stage','POST',{stageId:'closed',version:3})).status,409);
-  assert.equal((await admin.os(route+'/assign','POST',{userId:first.id,version:3})).status,200);
-  assert.equal((await first.os('deals/'+deal+'/assign','POST',{userId:first.id,version:1})).status,404);
-  assert.equal((await second.os('deals/'+deal+'/assign','POST',{userId:first.id,version:1})).status,200);
-  assert.equal((await first.os('deals')).data.items[0].id,deal);
+  assert.equal((await admin.os(route+'/assign','POST',{userId:first.id,version:0})).status,409);
+  assert.equal((await first.os('requests')).data.items[0].site_responsible,1);
+  assert.equal((await second.os(route+'/stage','POST',{stageId:'contact',version:0})).status,404);
+  assert.equal((await first.os(route+'/stage','POST',{stageId:'contact',version:0})).status,200);
+  assert.equal((await admin.os(route+'/stage','POST',{stageId:'qualified',version:0})).status,409);
+  assert.equal((await admin.os(route+'/stage','POST',{stageId:'qualified',version:1})).status,200);
+  const client=(await admin.os('clients','POST',{...customer,email:'visitor@example.test'})).data.id;
+  const {data:{id:deal},status}=await admin.os(route+'/convert','POST',{auto:true});
+  assert.equal(status,201);
+  const saved=(await first.os('deals')).data.items.find(row=>row.id===deal);
+  assert.equal(saved.stage_id,'contact');
+  assert.equal(saved.client_id,client);
+  assert.equal((await first.os(route+'/convert','POST',{auto:true})).data.id,deal);
+  assert.equal((await admin.os(route+'/stage','POST',{stageId:'closed',version:2})).status,409);
   assert.equal(db.sqlite.prepare("SELECT status FROM leads WHERE id=?").get(lead).status,'Заявка получена');
-  assert.equal(db.sqlite.prepare("SELECT count(*) AS n FROM os5_audit WHERE entity_id=? AND action='assigned'").get(lead).n,3);
+  const manual=(await admin.os('requests','POST',{name:'Manual',contact:'@example_bot',consent:true})).data.id;
+  assert.equal((await admin.os('requests')).data.items.find(row=>row.id===manual).responsible_id,admin.id);
+  assert.equal((await admin.os('requests/'+manual+'/assign','POST',{userId:second.id,version:1})).status,400);
+  assert.equal((await admin.os('requests/'+manual+'/assign','POST',{userId:first.id,version:1})).status,200);
+  assert.equal((await first.os('requests/'+manual+'/stage','POST',{stageId:'qualified',version:2})).status,200);
+  assert.deepEqual((await first.os('requests/'+manual+'/convert','POST',{auto:true})).data,{needsClient:true});
+  const analytics=(await admin.os('analytics')).data;
+  assert.equal(analytics.days.length,30);
+  assert.equal(analytics.leadStages.find(row=>row.id==='converted').value,1);
+  assert.equal(analytics.origins.find(row=>row.id==='site').value,1);
 });
 
 test('the same brief follows its linked lead into the deal and reuses customer fields',async t=>{

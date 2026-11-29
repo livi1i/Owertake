@@ -14,8 +14,8 @@ export const defaultAppearance = {theme:'light',accent:'blue',layout:'left',dens
 export const leadStages=[
   {id:'new',label:'Новые'},
   {id:'contact',label:'На связи'},
-  {id:'qualified',label:'Квалифицированы'},
-  {id:'closed',label:'Закрыты'},
+  {id:'qualified',label:'Квалифицированный лид'},
+  {id:'closed',label:'Брак'},
   {id:'converted',label:'Переведены в сделки',locked:true},
 ];
 export const S = {
@@ -24,7 +24,7 @@ export const S = {
   projectStages, briefs:[], quotes:[], docs:[], payments:[], partners:[], accounts:[],
   sessions:[], loginHistory:[], notifications:[], tasks:[], services:[], mail:[], support:[],
   infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,docflowRender:false,docflowPdf:false,
-  flowDocuments:[],portalHasProjects:false,portalLeads:[],
+  flowDocuments:[],archiveDocuments:[],portalHasProjects:false,portalLeads:[],analytics:null,
 };
 export const ui = {page:'overview',tab:'',pop:'',modal:'',clientPortal:false,activeProject:'',leadFilter:'all'};
 export const clientPages=['client-portal','client-intake','client-maintenance','client-requests','client-support','client-documents','client-infra','client-settings'];
@@ -85,6 +85,10 @@ export async function pageData(page) {
   if(role==='client'&&(page==='client-intake'||page==='client-portal'&&!results.projects.projects.length))results.portalLeads=(await request('leads')).leads;
   if (S.docflowAvailable&&(['documents','client-documents'].includes(page)||
     role==='client'&&page==='client-portal'&&!results.projects.projects.length)) results.documentFlow=await os('document-flow');
+  if(page==='archive'&&role==='admin') results.archiveDocuments=await os('document-flow?archive=1').catch(error=>{
+    if(error.status===404||error.status===500) return {items:[]};
+    throw error;
+  });
   if (results.projects && (page==='projects'||['client-portal','client-support','client-requests','client-documents','client-infra'].includes(page))) {
     const listed=results.projects.projects;
     const selected=listed.find(row=>row.id===ui.activeProject)||listed[0];
@@ -109,6 +113,8 @@ function infraRow(row) {
 export function applyData(result) {
   const data=key=>result[key]?.items;
   if(result.documentFlow) S.flowDocuments=result.documentFlow.items;
+  if(result.archiveDocuments) S.archiveDocuments=result.archiveDocuments.items;
+  if(result.analytics) S.analytics=result.analytics;
   if(result.portalLeads)S.portalLeads=result.portalLeads;
   if(result.projects&&S.user?.role==='client')S.portalHasProjects=result.projects.projects.length>0;
   if (result.preferences?.preferences) {
@@ -134,10 +140,10 @@ export function applyData(result) {
     source:row.partner_name?'Партнёр · '+row.partner_name:row.consent_source==='staff-recorded'?'Добавлен в CRM':'Форма заявки',
     stage:row.deal_id?'converted':row.stage||'new',
     status:leadStages.find(stage=>stage.id===(row.deal_id?'converted':row.stage||'new'))?.label,
-    ownerId:id(row.responsible_id),ownerName:row.responsible_name,version:Number(row.version??0),
+    ownerId:id(row.responsible_id),ownerName:row.site_responsible?'Сайт':row.responsible_name,siteResponsible:Boolean(row.site_responsible),version:Number(row.version??0),
     dealId:id(row.deal_id),date:iso(row.created),
   }));
-  if (data('staff')) S.staff=data('staff').map(row=>({id:id(row.id),name:row.name}));
+  if (data('staff')) S.staff=data('staff').map(row=>({id:id(row.id),name:row.name,canOwnLead:Boolean(row.can_own_lead)}));
   if (data('stages')) S.dealStages=data('stages').map(row=>({id:id(row.id),label:row.title,terminal:Boolean(row.terminal)}));
   if (data('briefs')) S.briefs=data('briefs').map(row=>({
     id:id(row.id),dealId:id(row.deal_id),template:'Бриф · v'+Number(row.revision),

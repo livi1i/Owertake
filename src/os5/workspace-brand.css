@@ -416,3 +416,148 @@ tr:hover td,.theme-dark tr:hover td {background:var(--surface2)}
   .lead-detail-grid,.portal-onboarding,.portal-preview-rows > div {grid-template-columns:minmax(0,1fr)}
   .lead-material-list li {flex-wrap:wrap}
 }
+.lead-direction {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.lead-direction summary, .guide-lesson summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+.lead-direction summary::-webkit-details-marker, .guide-lesson summary::-webkit-details-marker {display: none}
+.lead-direction summary > span {margin-inline-end: auto}
+.lead-direction summary small {display: block; color: var(--soft); font-weight: 400}
+.lead-direction summary strong {text-align: end; overflow-wrap: anywhere}
+.lead-direction[open] summary svg {transform: rotate(90deg)}
+.lead-direction fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 6px;
+  padding: 8px;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.lead-direction fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.lead-direction fieldset label:has(:checked), .lead-direction fieldset label:hover {
+  background: var(--accentTint);
+  border-color: var(--line);
+}
+.lead-direction fieldset input {accent-color: var(--accent)}
+.lead-direction .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lead-direction[open] summary, .guide-lesson[open] summary {background:var(--accentTint)}
+.pipeline-handoff {
+  border-style: dashed;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pipeline-handoff small {display: block; color: var(--soft)}
+.pipeline-handoff.dragover, .nav-item.dragover {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--accentTint);
+}
+.guide-roadmap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block: 8px 18px;
+}
+.guide-roadmap span {
+  padding: 8px 13px;
+  border-radius: 100px;
+  background: var(--accentTint);
+  font-weight: 650;
+}
+.guide-lessons {display: grid; gap: 10px}
+.guide-lesson {padding: 0}
+.guide-lesson summary h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+.guide-lesson[open] summary > svg:last-child {transform: rotate(180deg)}
+.guide-lesson ol {margin: 4px 16px 14px; padding-inline-start: 25px}
+.guide-lesson li + li {margin-top: 9px}
+.guide-lesson .form-actions {padding: 0 14px 14px}
+.guide-lesson summary:focus-visible, .lead-direction summary:focus-visible, .crm-chart-details summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.crm-charts {margin-block: 16px; align-items: start}
+.crm-chart {min-width: 0}
+.crm-chart h2 {margin: 0 0 10px; font-size: 1.1rem}
+.crm-chart ul {list-style: none; margin: 0; padding: 0}
+.crm-chart li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(34px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+}
+.crm-chart-track {height: 8px; border-radius: 20px; background: var(--accentTint)}
+.crm-chart-track i, .crm-chart-daily i {display: block; height: 100%; background: var(--accent); border-radius: inherit}
+.crm-chart-daily {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0,1fr));
+  gap: clamp(1px,.32vw,4px);
+  block-size: 128px;
+  margin-block: 16px 10px;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%);
+}
+.crm-chart-daily::after {content: ''; position: absolute; inset: var(--baseline) 0 auto; border-top: 1px solid var(--accent)}
+.crm-chart-daily span {position: relative; min-width: 0}
+.crm-chart-daily i {position: absolute; inset-inline: 0; border-radius: 3px}
+.crm-chart-details {margin-top: 12px}
+.crm-chart-details summary {cursor: pointer}
+.crm-chart-details li {grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line)}
+.doc-archive {margin-block-end: 16px}
+.doc-archive .list-item {flex-wrap: wrap}
+.lead-direction > .field {padding: 10px 14px}
+.deal-next {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center}
+.deal-next p {margin: 5px 0 0}
+.pipeline-card-title {display:flex; justify-content:space-between; align-items:flex-start; gap:6px}
+.pipeline-card-title h3 {min-width:0}
+.pipeline-grip {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:32px;
+  height:32px;
+  margin:-5px -3px 0 0;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:var(--soft);
+  cursor:grab;
+  touch-action:none;
+}
+.pipeline-grip:hover, .pipeline-grip:focus-visible {background:var(--accentTint);color:var(--ink)}
+.pipeline-grip:active {cursor:grabbing}

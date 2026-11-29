@@ -5,7 +5,7 @@ import {mayAssignLead,pipelineView,boardStage,canDrop} from './pipeline.js';
 import {documentWorkspace} from './document-flow.js';
 import {showSharedDocument} from './shared-document.js';
 
-const managerPages=['overview','requests','deals','projects','client-service','service-requests','support','infrastructure','settings'];
+const managerPages=['overview','guide','requests','deals','projects','client-service','service-requests','support','infrastructure','settings'];
 const owner=()=>S.user?.role==='admin';
 const allowedPages=()=>ui.clientPortal?clientPages:owner()?view.nav.flatMap(([,items])=>items.map(([key])=>key)):managerPages;
 const staffNav=()=>view.nav.map(([label,items])=>[label,items.filter(([key])=>allowedPages().includes(key))]).filter(([,items])=>items.length);
@@ -15,7 +15,7 @@ const supported=action=>{
   if (verb==='go') return allowedPages().includes(type);
   if (verb==='stageEditor') return owner()&&type==='deals';
   if (verb==='archive') return owner()&&['clients','deals'].includes(type);
-  if (verb==='add') return type==='support'||(type==='request'&&S.user.role==='manager')||(owner()&&!(type==='doc'&&S.docflowAvailable)&&['request','client','deal','partner','brief','task','infra','doc','payment','mail','membership'].includes(type));
+  if (verb==='add') return type==='support'||(owner()&&!(type==='doc'&&S.docflowAvailable)&&['request','client','deal','partner','brief','task','infra','doc','payment','mail','membership'].includes(type));
   if (verb==='edit') return (type==='request'&&S.user.role==='manager')||(owner()&&['task','request','deal','client','brief','infra','mail','user'].includes(type));
   if (verb==='taskDone') return owner();
   return !['purge','sessionRevoke','security'].includes(verb);
@@ -87,18 +87,6 @@ function overview() {
     (steps.some(step=>step.value)?'<div class="mini-chart">'+steps.map(step=>'<i title="'+esc(step.label+': '+step.value)+'" style="height:'+(step.value/top*100)+'%"></i>').join('')+'</div>':'<div class="empty">Пока нет сделок для диаграммы</div>')+
     '</div><div class="card"><div class="card-head"><h3 class="card-title">История действий</h3>'+btn('Уведомления','go:notifications','soft sm')+'</div>'+(rawEvents()||'<div class="empty">Нет событий</div>')+'</div></div>';
 }
-function analyticsSection(key) {
-  const {metric,head,tag}=view;
-  if (key==='site') return '<div class="card"><div class="card-head"><h3 class="card-title">Посещаемость сайта</h3>'+tag('Источник не подключён','peach')+'</div><div class="empty">Данные появятся после подключения веб-аналитики.</div></div>';
-  const cards={
-    requests:[['Заявки',S.counts.requests??S.requests.length,'inbox']],
-    deals:[['Открытые сделки',S.counts.deals??S.deals.length,'deal']],
-    projects:[['Проекты',S.counts.projects??S.projects.length,'folder']],
-    payments:[['Выставлено',view.money(rubles(S.counts.billed||0)),'doc'],['Сверенные поступления',view.money(rubles(S.counts.received||0)),'check']],
-    partners:[['Заявки партнёров',S.partners.reduce((n,p)=>n+p.requests,0),'partner']],
-  }[key]||[];
-  return cards.length?'<div class="metric-grid">'+cards.map(([title,value,icon])=>metric(title,'Данные CRM',value,icon)).join('')+'</div>':'<div class="card"><div class="empty">Для этой разбивки источник ещё не настроен.</div></div>';
-}
 const todayInMoscow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function duration(minutes) {
   if (minutes<60) return minutes+' мин';
@@ -138,8 +126,8 @@ function clientService() {
     table(['Услуга','Проект','До'],due.map(row=>'<tr><td>'+esc(row.name)+'</td><td>'+esc(project(row))+
       '</td><td>'+esc(row.until)+'</td></tr>'))+'</section></div>';
 }
-const view=createTemplates({S,ui,refresh,notify,showError,allowedPages,staffNav,accountRows,overview,analyticsSection,
-  onlyClientProjects,supported,refreshBrand,playEntrance,pipeline:type=>pipelineView(view,type),clientService,docsPanel:()=>flow.register()});
+const view=createTemplates({S,ui,refresh,notify,showError,allowedPages,staffNav,accountRows,overview,
+  onlyClientProjects,supported,refreshBrand,playEntrance,pipeline:type=>pipelineView(view,type),clientService,docsPanel:()=>flow.register(),docArchive:()=>flow.archivePanel()});
 const {esc,btn,field,selection,textarea,wrapper,openModal,tag,table,icon,money}=view;
 const opts=(rows,label='title')=>[['','— Выберите —'],...rows.map(row=>[row.id,row[label]])];
 const briefOpts=()=>opts(S.briefs.filter(row=>row.approved).map(row=>({...row,label:(get('deals',row.dealId)?.title||row.dealId)+' · '+row.template})),'label');
@@ -174,15 +162,20 @@ function accountForm(create, email='', created=false) {
 const requestOptions=['Сайт или веб-сервис','Telegram-бот или Mini App','CRM и интеграции',
   'AI и автоматизация','Доработка проекта','Сопровождение и хостинг','Дизайн'];
 function leadFields(row={}) {
-  const custom=!!row.service&&!requestOptions.includes(row.service);
+  const selected=row.service==='Направление не указано'?'':row.service||'';
+  const custom=!!selected&&!requestOptions.includes(selected);
   const linked=owner()&&!row.dealId&&S.clients.length?
     selection('Карточка клиента','clientId',opts(S.clients,'name'),row.clientId||''):'';
-  return linked+field('Имя заказчика','name',row.name||'','text','required maxlength="80"')+
+  return field('Имя заказчика','name',row.name||'','text','required maxlength="80"')+
     field('Контакт','contact',row.contact||'','text','required maxlength="200"')+
-    selection('Направление','serviceOption',[['','Выберите направление'],...requestOptions,['custom','Другая задача']],
-      custom?'custom':row.service||'','required')+
+    `<details class="lead-direction full"><summary><span>Направление <small>необязательно</small></span>
+      <strong data-direction-value>${esc(custom?'Другая задача':selected||'Выберите направление')}</strong>${icon('chevron','sm')}</summary>
+      <fieldset><legend class="sr-only">Направление лида</legend>${[['','Без направления'],...requestOptions.map(value=>[value,value]),['custom','Другая задача']]
+        .map(([value,label])=>`<label><input type="radio" name="serviceOption" value="${esc(value)}"
+        ${value===(custom?'custom':selected)?'checked':''}> <span>${esc(label)}</span></label>`).join('')}</fieldset></details>`+
     `<div class="full" data-lead-custom ${custom?'':'hidden'}>${field('Как назвать задачу','customService',custom?row.service:'','text','maxlength="100" '+(custom?'required':''))}</div>`+
-    textarea('Описание задачи','description',row.description||'');
+    textarea('Описание задачи','description',row.description||'')+
+    (linked?`<details class="full lead-direction" ${row.clientId?'open':''}><summary>Привязать существующего клиента</summary>${linked}</details>`:'');
 }
 function add(type,preset='') {
   if (type==='request') return form(type,'Новый лид',leadFields()+
@@ -212,19 +205,30 @@ async function detail(type,key) {
     const doc=S.docs.find(row=>row.dealId===key&&!row.revoked&&!row.documentFlowId);
     const briefs=S.briefs.filter(row=>row.dealId===key);
     const quote=S.quotes.find(row=>row.dealId===key);
+    const step=['new','contact','discovery','brief','offer','contract'];
+    const stepIndex=step.indexOf(deal.stage);
+    const next=stepIndex>=0?S.dealStages.find(stage=>stage.id===step[stepIndex+1]):null;
+    const current=S.dealStages.find(stage=>stage.id===deal.stage)?.label||'—';
+    const workflow='<section class="card deal-next"><div><h3 class="card-title">Текущий этап · '+esc(current)+'</h3>'+
+      (next?'<p class="muted">Далее · '+esc(next.label)+'</p>':
+        '<p class="muted">'+(deal.projectId?'Проект запущен. Этапы доступны в карточке проекта.':
+          deal.stage==='lost'?'Сделка завершена без проекта. Чтобы продолжить, верните её в работу.':
+          'Для запуска выпустите договор, проверьте подписи и сверьте аванс, если он предусмотрен.')+'</p>')+'</div>'+
+      (next?btn('Перейти к этапу «'+esc(next.label)+'»','advanceDeal:'+key+':'+next.id,'primary sm'):
+        deal.projectId?btn('Открыть проект','linkedProject:'+deal.projectId,'primary sm'):'')+'</section>';
     const access=owner()?await os('deals/'+key+'/access'):null;
     const accessCard=access?'<section class="card"><div class="card-head"><h3 class="card-title">Доступ клиента к документам</h3>'+
       btn('Привязать аккаунт','grantDealAccess:'+key,'soft sm')+'</div>'+
       (access.items.length?access.items.map(row=>'<div class="list-item"><div><b>'+esc(row.name)+'</b><small>'+esc(row.email)+'</small></div>'+
         btn('Отозвать','revokeDealAccess:'+key+':'+id(row.user_id),'soft sm')+'</div>').join(''):
         '<p class="muted">Подтвердите аккаунт клиента, чтобы выпущенные договоры и счета появились в его кабинете до запуска проекта.</p>')+'</section>':'';
-    const body=display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Исходная заявка',deal.requestId],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[]),['Проект',deal.projectId]])+
+    const body=workflow+display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[])])+
       (briefs.length?'<div class="card">'+table(['Бриф','Статус'],briefs.map(row=>'<tr><td>'+btn(row.template,'detail:brief:'+row.id,'sm')+'</td><td>'+tag(row.status)+'</td></tr>'))+'</div>':'')+
       accessCard+actions(owner()?btn('Бриф','newBrief:'+key,'soft'):'',owner()?btn('Смета','newQuote:'+key,'soft'):'',
         deal.stage!=='won'?btn('Перенести','chooseStage:deals:'+key,'soft'):'',
         deal.stage!=='won'&&(owner()||deal.ownerId===S.user.id)?btn('Сменить ответственного','assign:'+key,'soft'):'',doc?btn('Ранее оформленный документ','detail:doc:'+doc.id,'soft'):'',
         flow.action('deal',key),
-        owner()?btn('Передать в проекты','convert:'+key,'primary'):'',btn('В архив','archive:deals:'+key,'danger'));
+        owner()&&!deal.projectId?btn('Передать в проекты','convert:'+key,'primary'):'',btn('В архив','archive:deals:'+key,'danger'));
     return opened('Сделка',deal.title,body);
   }
   if (type==='request') {
@@ -248,7 +252,7 @@ async function detail(type,key) {
     const archived=archivedLinks.map(link=>`<li><div>${esc(link.title)}</div>${btn('Восстановить','leadRestoreLink:'+key+':'+link.id,'soft sm')}</li>`).join('')+
       attachments.filter(file=>file.archived).map(file=>`<li><div>${esc(file.filename)}</div>${file.canArchive?btn('Восстановить','leadRestoreFile:'+key+':'+file.id,'soft sm'):''}</li>`).join('');
     return opened(row.name,'Карточка лида · '+row.status,
-      actions(owner()||get('deals',row.dealId)?btn(row.dealId?'Открыть сделку':'В сделку','requestToDeal:'+key,'primary'):'',
+      actions(row.dealId&&(owner()||get('deals',row.dealId))||owner()&&row.stage==='qualified'?btn(row.dealId?'Открыть сделку':'В сделки','requestToDeal:'+key,'primary'):'',
         row.dealId?'':btn('Перенести','chooseStage:requests:'+key,'soft'),
         mayAssignLead(row)?btn(row.ownerId?'Сменить ответственного':'Назначить ответственного','assignLead:'+key,'soft'):'',
         btn('Редактировать','edit:request:'+key,'soft'),flow.action('lead',key))+
@@ -344,6 +348,28 @@ async function saved(message='Сохранено', after) {
 async function move(type,key,stage) {
   const record=get(type,key);
   if (record&&stage!==boardStage(type,record)) await os(type+'/'+key+'/stage','POST',{stageId:stage,version:record.version});
+  if(type==='requests'&&stage==='qualified'&&owner()) return handoffLead(key);
+  return saved('Карточка перенесена');
+}
+async function openHandoff(deal) {
+  await view.navigate('deals');
+  await detail('deal',id(deal.id));
+  notify(deal.existing?'Сделка уже создана':'Лид перенесён в сделки · На связи');
+}
+function handoffForm(row,draft={}) {
+  return form('convertRequest','Выберите клиента для сделки',
+    field('Название сделки','title',draft.title||(row.service==='Направление не указано'?row.name:row.service)||row.name,'text','required')+
+    choice('Существующий клиент','clientId',S.clients,draft.clientId||row.clientId||'','name')+
+    '<div class="full">'+btn('Создать клиента','clientForRequest:'+row.id,'soft sm')+'</div>',
+    {key:row.id,label:'Перенести в сделки',desc:'Уточните карточку клиента. После переноса сделка откроется на этапе «На связи».'});
+}
+async function handoffLead(key) {
+  try {return await openHandoff(await os('requests/'+key+'/convert','POST',{auto:true}));}
+  catch(error) {
+    if(!error.result?.needsClient) throw error;
+    await refresh();
+    handoffForm(get('requests',key));
+  }
 }
 function fieldText(type, title, label, key) {
   return form(type,title,textarea(label,'basis'),{key,label:'Подтвердить'});
@@ -458,13 +484,13 @@ async function onAction(el) {
   if (verb==='edit') return edit(type,key);
   if (verb==='requestToDeal') {
     const row=get('requests',type);
+    if(!row)return;
     if (row.dealId) {
-      if (!get('deals',row.dealId)) applyData({deals:await os('deals'),stages:await os('stages')});
+      await view.navigate('deals');
       return detail('deal',row.dealId);
     }
-    return form('convertRequest','Связать со сделкой',field('Название сделки','title',row.service||row.name,'text','required')+
-      choice('Карточка существующего клиента','clientId',S.clients,row.clientId||'','name')+
-      '<div class="full">'+btn('Создать клиента','clientForRequest:'+type,'soft sm')+'</div>',{key:type,label:'Создать сделку'});
+    if(row.stage!=='qualified')return notify('Сначала перенесите лид в «Квалифицированный лид».');
+    return handoffLead(type);
   }
   if (verb==='clientForRequest') {
     dealDraft={...Object.fromEntries(new FormData(document.querySelector('form[data-form="convertRequest"]'))),requestId:type};
@@ -485,7 +511,8 @@ async function onAction(el) {
     const record=get(verb==='assignLead'?'requests':'deals',type);
     if (verb==='assignLead'&&!mayAssignLead(record)) return;
     if (!S.staff.length) applyData({staff:await os('staff')});
-    return form(verb,'Ответственный',choice('Сотрудник','userId',S.staff,record.ownerId,'name'),{key:type});
+    return form(verb,'Ответственный',choice('Сотрудник','userId',
+      verb==='assignLead'?S.staff.filter(person=>person.canOwnLead):S.staff,record.ownerId,'name'),{key:type});
   }
   if (verb==='chooseStage') {
     const isLead=type==='requests';
@@ -500,6 +527,16 @@ async function onAction(el) {
         ${!canDrop(type,record,stage.id)?'<small>После согласования всех этапов</small>':''}</span></label>`).join('')}</fieldset>`;
     return form(isProject?'projectStageMove':isLead?'leadStageMove':'stageMove','Перенести карточку',fields,
       {key,label:'Перенести',desc:isLead?record.service:record.title});
+  }
+  if(verb==='advanceDeal') {
+    const deal=get('deals',type);
+    if(!deal)return;
+    await os('deals/'+type+'/stage','POST',{stageId:key,version:deal.version});
+    return saved('Этап сделки обновлён',()=>detail('deal',type));
+  }
+  if(verb==='linkedProject') {
+    await view.navigate('projects');
+    return detail('project',type);
   }
   if (verb==='resolveSupport') {
     const closed=get('support',type).status==='Закрыто';
@@ -527,7 +564,9 @@ async function onAction(el) {
     return notify(project.existing?'Проект уже создан':'Проект готов к работе');
   }
   if (verb==='approveBrief') return fieldText('approveBrief','Согласовать бриф','Основание согласования с заказчиком',type);
-  if (verb==='verifyPay') return fieldText('verifyPay','Подтверждение по банку','Как проверили выписку',type);
+  if (verb==='verifyPay') return form(verb,'Подтверждение по банку',textarea('Как проверили выписку','basis')+
+    '<label class="field full"><span><input type="checkbox" name="startProject" checked> Передать в проекты, если договор подписан и аванса достаточно</span></label>',
+    {key:type,label:'Подтвердить сверку'});
   if (verb==='revoke') return fieldText('revoke','Отозвать счёт-договор','Причина отзыва',type);
   if (verb==='reviewSignature') return form(verb,'Проверка подписи',textarea('Основание проверки','basis')+
     check('Проверены подписи обеих сторон именно этой версии','bothParties'),{key:type,label:'Подтвердить'});
@@ -679,8 +718,7 @@ async function submit(element) {
     const draft={...dealDraft,clientId:result.id};
     dealDraft=null;
     applyData({clients:await os('clients')});
-    if (draft.requestId) return form('convertRequest','Связать со сделкой',field('Название сделки','title',draft.title,'text','required')+
-      choice('Карточка существующего клиента','clientId',S.clients,result.id,'name'),{key:draft.requestId,label:'Создать сделку'});
+    if (draft.requestId) return handoffForm(get('requests',draft.requestId),{...draft,clientId:result.id});
     return view.formOpen('deal','',draft);
   }
   if (type==='request') {
@@ -689,7 +727,8 @@ async function submit(element) {
   }
   else if (type==='deal'||type==='convertRequest') {
     const route=type==='deal'?'deals':'requests/'+key+'/convert';
-    const deal=await os(route,'POST',{clientId:data.clientId,title:data.title});
+    const deal=await os(route,'POST',{clientId:data.clientId,title:data.title,auto:type==='convertRequest'});
+    if(type==='convertRequest')return openHandoff(deal);
     await view.navigate('deals');
     await detail('deal',id(deal.id));
     return notify(deal.existing?'Сделка уже создана':'Сделка создана');
@@ -726,8 +765,7 @@ async function submit(element) {
   else if (type==='editinfra') await os('infrastructure/'+key,'PUT',{renewedUntil:data.until});
   else if (type==='edituser') await os('users/'+key+'/role','POST',data);
   else if (['stageMove','leadStageMove','projectStageMove'].includes(type)) {
-    await move(type==='projectStageMove'?'projects':type==='stageMove'?'deals':'requests',key,data.stage);
-    return saved('Карточка перенесена');
+    return move(type==='projectStageMove'?'projects':type==='stageMove'?'deals':'requests',key,data.stage);
   }
   else if (type==='assign'||type==='assignLead') {
     const resource=type==='assign'?'deals':'requests';
@@ -745,7 +783,15 @@ async function submit(element) {
     S.profile={...S.profile,...settings,name:data.name};
   }
   else if (type==='approveBrief') await os('briefs/'+key+'/approve','POST',{basis:data.basis});
-  else if (type==='verifyPay') await os('payments/'+key+'/verify','POST',{basis:data.basis});
+  else if (type==='verifyPay') {
+    const {project}=await os('payments/'+key+'/verify','POST',{basis:data.basis,startProject:data.startProject==='on'});
+    if(project?.id) {
+      await view.navigate('projects');
+      await detail('project',id(project.id));
+      return notify(project.existing?'Поступление сверено · проект уже существует':'Поступление сверено · проект создан');
+    }
+    return saved(project?.reason?'Поступление сверено. '+project.reason:'Поступление сверено');
+  }
   else if (type==='revoke') await os('invoices/'+key+'/revoke','POST',{basis:data.basis});
   else if (type==='reviewSignature') await os('signatures/'+key+'/review','POST',{basis:data.basis,bothParties:data.bothParties==='on'});
   else if (type==='issue'||type==='signed') await os('invoices/'+key+'/'+type,'POST',{pdf:await pdfData(data.pdf),reviewed:data.reviewed==='on'});
@@ -782,6 +828,7 @@ document.addEventListener('change',event=>{
       const custom=field.form.querySelector('[data-lead-custom]');
       custom.hidden=field.value!=='custom';
       custom.querySelector('input').required=!custom.hidden;
+      field.form.querySelector('[data-direction-value]').textContent=field.value?field.closest('label').textContent.trim():'Выберите направление';
     }
     if(field.name==='clientId') {
       const client=get('clients',field.value);
@@ -798,6 +845,14 @@ document.addEventListener('change',event=>{
     document.querySelector('[name="leadFilter"]')?.focus({preventScroll:true});
   }
 });
+document.addEventListener('click',event=>{
+  if(!event.detail)return;
+  const radio=event.target.closest('.lead-direction input[type="radio"]');
+  if(!radio)return;
+  const menu=radio.closest('details');
+  menu.open=false;
+  menu.querySelector('summary').focus({preventScroll:true});
+});
 document.addEventListener('input',event=>{
   if(event.target.name==='flow-search')flow.changed(event);
   if (event.target.id!=='directory-search') return;
@@ -811,7 +866,7 @@ document.addEventListener('input',event=>{
 document.addEventListener('keydown',event=>{
   const dialog=document.querySelector('#modal-root .modal');
   if (dialog&&event.key==='Tab') {
-    const focusable=[...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')]
+    const focusable=[...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary')]
       .filter(control=>!control.closest('[hidden]')&&control.getClientRects().length);
     const first=focusable[0],last=focusable.at(-1);
     if (event.shiftKey&&document.activeElement===first) {event.preventDefault();last?.focus();}
@@ -829,7 +884,74 @@ function clearDropLane() {
   dropLane?.classList.remove('dragover');
   dropLane=null;
 }
+function leadHandoffTarget(target,active) {
+  return active?.type==='requests'&&owner()&&get('requests',active.key)?.stage==='qualified'&&
+    target?.closest('[data-lead-handoff], .nav-item[data-action="go"][data-value="deals"]');
+}
+function pipelineDropTarget(target,active) {
+  const handoff=leadHandoffTarget(target,active);
+  if(handoff)return {element:handoff,handoff:true};
+  const lane=target?.closest('.pipeline-lane[data-locked="false"]');
+  if(lane&&lane.dataset.pipeline===active.type&&canDrop(active.type,get(active.type,active.key),lane.dataset.stage))
+    return {element:lane,stage:lane.dataset.stage};
+  return null;
+}
+function showPipelineTarget(target) {
+  if(dropLane===target)return;
+  clearDropLane();
+  if(target) {
+    dropLane=target;
+    dropLane.classList.add('dragover');
+  }
+}
+let pointerCard;
+let movedGrip;
+document.addEventListener('pointerdown',event=>{
+  const grip=event.target.closest('[data-pipeline-grip]');
+  if(!grip||event.button!==0||pointerCard)return;
+  const card=grip.closest('.pipeline-card');
+  movedGrip=null;
+  pointerCard={pointer:event.pointerId,grip,card,type:card.dataset.dragType,key:card.dataset.dragId,x:event.clientX,y:event.clientY};
+  grip.setPointerCapture(event.pointerId);
+});
+document.addEventListener('pointermove',event=>{
+  const active=pointerCard;
+  if(!active||active.pointer!==event.pointerId)return;
+  if(!active.moved&&Math.hypot(event.clientX-active.x,event.clientY-active.y)<7)return;
+  active.moved=true;
+  active.card.classList.add('pipeline-dragging');
+  const underneath=document.elementFromPoint(event.clientX,event.clientY);
+  const board=underneath?.closest('.pipeline-board');
+  if(board) {
+    const bounds=board.getBoundingClientRect();
+    if(event.clientX<bounds.left+48)board.scrollLeft-=22;
+    else if(event.clientX>bounds.right-48)board.scrollLeft+=22;
+  }
+  showPipelineTarget(pipelineDropTarget(underneath,active)?.element);
+});
+function releasePointerCard(event) {
+  const active=pointerCard;
+  if(!active||active.pointer!==event.pointerId)return;
+  pointerCard=null;
+  if(!active.moved)return;
+  movedGrip=active.grip;
+  active.card.classList.remove('pipeline-dragging');
+  clearDropLane();
+  if(event.type!=='pointerup')return;
+  const target=pipelineDropTarget(document.elementFromPoint(event.clientX,event.clientY),active);
+  if(target)run(()=>target.handoff?handoffLead(active.key):move(active.type,active.key,target.stage));
+}
+document.addEventListener('pointerup',releasePointerCard);
+document.addEventListener('pointercancel',releasePointerCard);
+document.addEventListener('click',event=>{
+  if(event.detail&&movedGrip&&movedGrip.contains(event.target)) {
+    movedGrip=null;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+},true);
 document.addEventListener('dragstart',event=>{
+  if(pointerCard) {event.preventDefault();return;}
   const card=event.target.closest('.pipeline-card[draggable="true"]');
   if (!card||!event.dataTransfer) return;
   draggedCard={type:card.dataset.dragType,key:card.dataset.dragId,element:card};
@@ -838,7 +960,8 @@ document.addEventListener('dragstart',event=>{
   event.dataTransfer.setData('text/plain',draggedCard.key);
 });
 document.addEventListener('dragover',event=>{
-  const lane=event.target.closest('.pipeline-lane[data-locked="false"]');
+  const handoff=leadHandoffTarget(event.target,draggedCard);
+  const lane=handoff||event.target.closest('.pipeline-lane[data-locked="false"]');
   const board=event.target.closest('.pipeline-board');
   if(board&&draggedCard) {
     const rect=board.getBoundingClientRect();
@@ -846,13 +969,13 @@ document.addEventListener('dragover',event=>{
     if(event.clientX<rect.left+distance)board.scrollLeft-=22;
     else if(event.clientX>rect.right-distance)board.scrollLeft+=22;
   }
-  if (!lane||lane.dataset.pipeline!==draggedCard?.type||!canDrop(draggedCard.type,get(draggedCard.type,draggedCard.key),lane.dataset.stage)) {
+  if (!handoff&&(!lane||lane.dataset.pipeline!==draggedCard?.type||!canDrop(draggedCard.type,get(draggedCard.type,draggedCard.key),lane.dataset.stage))) {
     clearDropLane();
     return;
   }
   event.preventDefault();
   event.dataTransfer.dropEffect='move';
-  if (dropLane!==lane) {clearDropLane();dropLane=lane;lane.classList.add('dragover');}
+  showPipelineTarget(lane);
 });
 document.addEventListener('dragleave',event=>{
   if (dropLane&&(!(event.relatedTarget instanceof Node)||!dropLane.contains(event.relatedTarget))) clearDropLane();
@@ -866,9 +989,13 @@ document.addEventListener('drop',event=>{
   const lane=event.target.closest('.pipeline-lane[data-locked="false"]');
   const active=draggedCard;
   clearDropLane();
+  if(leadHandoffTarget(event.target,active)) {
+    event.preventDefault();
+    return run(()=>handoffLead(active.key));
+  }
   if (!active||!lane||lane.dataset.pipeline!==active.type||!canDrop(active.type,get(active.type,active.key),lane.dataset.stage)) return;
   event.preventDefault();
-  run(async()=>{await move(active.type,active.key,lane.dataset.stage);await saved('Карточка перенесена');});
+  run(()=>move(active.type,active.key,lane.dataset.stage));
 });
 function currentPage() {
   const key=new URLSearchParams(location.search).get('view')||location.pathname.split('/')[2];

@@ -1,5 +1,5 @@
 const stages={draft:'Черновик',published:'Выпущен',signed:'Подписи проверены',retired:'В архиве'};
-const status=row=>row.retired_at?stages.retired:row.signed_at?stages.signed:row.published_version?stages.published:stages.draft;
+const status=row=>row.retired_at||row.archived_at?stages.retired:row.signed_at?stages.signed:row.published_version?stages.published:stages.draft;
 const groups=[['contract','Договоры'],['invoice','Счета на оплату'],['act','Акты'],['other','Брифы и другие документы']];
 const groupFor=kind=>groups.some(([value])=>value===kind.split('_')[0])?kind.split('_')[0]:'other';
 
@@ -20,11 +20,24 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       <div><b>${esc(row.title)}</b><small>${esc(row.number)} · ${status(row)}</small></div>
       ${btn('Открыть','flowDetail:'+row.id,'sm soft')}</div>`).join(''):'<p class="muted">Документов пока нет.</p>';
   }
+  function archiveActions(row) {
+    return (row.retired_at&&row.published_version?'':btn('Восстановить','flowRestore:'+row.id,'soft sm'))+
+      (!row.published_version?btn('Удалить черновик','flowDelete:'+row.id,'danger sm'):'');
+  }
+  function archivePanel() {
+    return `<section class="card doc-archive" data-document-archive><h2 class="card-title">Документы</h2>
+      <p class="muted">Выпущенные документы хранятся вместе с договорами, оплатами и подписями. Удалить можно только черновик.</p>
+      ${S.archiveDocuments.length?S.archiveDocuments.map(row=>`<div class="list-item"><div><b>${esc(row.title)}</b>
+        <small>${esc(row.number)} · ${esc(row.archived_at?.slice(0,10))}</small></div>
+        <div class="form-actions">${btn('Открыть','flowDetail:'+row.id,'soft sm')}${archiveActions(row)}</div></div>`).join(''):
+        '<p class="muted">Архив документов пуст.</p>'}</section>`;
+  }
   function register() {
     if(!S.docflowAvailable)return ui.clientPortal?'':'<div class="notice">Генерация документов в этой версии CRM недоступна. Подключите комплект шаблонов на сервере.</div>';
     return `<section class="card"><div class="card-head"><div><h2 class="card-title">Реестр</h2>
       <p class="card-sub">Основные договоры, дополнительные соглашения и документы по заказам.</p></div>
-      ${ui.clientPortal?'':btn('Создать документ','flowStart','primary')+btn('Шаблоны','flowTemplates','soft sm')}</div>
+      ${ui.clientPortal?'':btn('Создать договор или счёт','flowStart','primary')+btn('Шаблоны','flowTemplates','soft sm')+btn('Архив','go:archive','soft sm')}</div>
+      ${!ui.clientPortal&&!S.docflowPdf?'<p class="muted">Формирование Word доступно. Для выпуска нужен PDF-конвертер на сервере.</p>':''}
       <div class="filter-row"><label class="field">Поиск по номеру или типу<input class="input" name="flow-search" type="search"></label>
       <label class="field">Вид документа<select class="select" name="flow-filter"><option value="">Все</option><option value="contract">Основные договоры</option>
       <option value="addendum">Дополнительные соглашения</option><option value="invoice">Счета на оплату</option>
@@ -93,7 +106,8 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
   async function open(id) {
     detail=await api(id);
     const {document:row,template,values,history,signed,schemes,payment,invoice,paymentOptions,sources,contractSetup}=detail;
-    const immutable=row.published_version||row.retired_at||ui.clientPortal;
+    const archived=row.archived_at||row.retired_at;
+    const immutable=row.published_version||archived||ui.clientPortal;
     const version=history.find(v=>v.version===row.current_version);
     const latestLink=links({...row,version:row.current_version});
     const pdf=(version?.pdf_hash&&!row.published_version)?'<a class="btn soft sm" target="_blank" rel="noopener" href="/api/os5/document-flow/'+
@@ -105,12 +119,12 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const signedLink=signed?download('document-flow/'+id+'/signed/'+row.published_version,'Подписанный экземпляр'):'';
     const signAllowed=row.kind.startsWith('contract_')||row.kind.startsWith('addendum_')||row.kind.startsWith('act_')||row.kind.startsWith('termination_');
     const controls=`<div class="form-actions">${latestLink}${pdf}${signedLink}
-      ${!ui.clientPortal&&row.published_version&&!row.retired_at?btn('Ссылка для клиента','flowMakeShare:'+id,'primary'):''}
+      ${!ui.clientPortal&&row.published_version&&!archived?btn('Ссылка для клиента','flowMakeShare:'+id,'primary'):''}
       ${!ui.clientPortal&&row.published_version?btn('Ссылки и материалы клиента','flowShares:'+id,'soft'):''}
       ${row.kind==='brief'&&row.published_version?btn(ui.clientPortal?'Заполнить бриф':'Ответы заказчика','flowBriefResponse:'+id,'soft'):''}
       ${S.user.role==='admin'&&!immutable&&version?.pdf_hash?btn('Выпустить','flowPublish:'+id,'primary'):''}
-      ${S.user.role==='admin'&&row.published_version&&!signed&&!row.retired_at&&signAllowed?btn('Загрузить подписанный PDF','flowSign:'+id,'primary'):''}
-      ${S.user.role==='admin'&&!row.retired_at?btn('В архив','flowArchive:'+id,'soft sm'):''}</div>`;
+      ${S.user.role==='admin'&&row.published_version&&!signed&&!archived&&signAllowed?btn('Загрузить подписанный PDF','flowSign:'+id,'primary'):''}
+      ${S.user.role==='admin'?(archived?archiveActions(row):btn('В архив','flowArchive:'+id,'soft sm')):''}</div>`;
     const contract=row.kind.startsWith('contract_');
     const isInvoice=row.kind.startsWith('invoice_');
     const paymentFields=contract&&!immutable?selection('Схема оплаты','paymentScheme',[['','Выберите схему'],...(schemes||[]).map(s=>[s.id,s.label])],payment?.scheme||'','required')+
@@ -130,7 +144,7 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const reuse=editable.length&&sources?.length?`<div class="full doc-reuse">${selection('Данные из выпущенного документа','reuseSource',
       [['','Выберите документ'],...sources.map(source=>[source.id,source.title+' · '+source.number])])}
       ${btn('Заполнить пустые поля','flowReuse:'+id,'soft')}</div>`:'';
-    const setup=contractSetup?`<section class="card"><h3>Подготовка договора</h3>
+    const setup=contractSetup&&!archived?`<section class="card"><h3>Подготовка договора</h3>
       <p class="muted">${contractSetup.dealId?'Привяжите согласованную смету, чтобы подставить стоимость и сформировать договор.'
         :'Черновик сохранён в лиде. Переведите лид в сделку, согласуйте смету и откройте этот же договор.'}</p>
       ${contractSetup.quotes.length?wrapper('flowAttachQuote',quoteChoice(contractSetup.quotes),id).replace('Сохранить изменения','Привязать смету'):
@@ -259,7 +273,14 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       '<div class="field"><label for="flow-signed">Подписанный PDF</label><input id="flow-signed" name="pdf" class="input" type="file" accept=".pdf,application/pdf" required></div>'+
       textarea('Основание проверки','basis')+check('Проверены подписи на выпущенной версии','reviewed'),{key:type,label:'Сохранить подтверждение'});
     if(verb==='flowArchive')return form(verb,'Архивировать документ',textarea('Основание архивирования','basis'),
-      {key:type,label:'В архив'});
+      {key:type,label:'В архив',desc:'Документ исчезнет из рабочего реестра. Выпущенный экземпляр останется у клиента.'});
+    if(verb==='flowRestore') {
+      await api(type+'/restore','POST',{});
+      await view.navigate('archive');
+      return notify('Документ восстановлен в рабочем реестре');
+    }
+    if(verb==='flowDelete')return form(verb,'Удалить черновик из архива',
+      check('Подтверждаю удаление черновика и его версий','reviewed'),{key:type,label:'Удалить навсегда'});
   }
   async function submit(type,key,data) {
     if(type==='flowMakeShare') {
@@ -334,8 +355,14 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     }
     if(type==='flowArchive') {
       await api(key+'/archive','POST',data);
-      await updateRegister();
-      notify('Документ архивирован');
+      await view.navigate('archive');
+      return notify('Документ перенесён в архив');
+    }
+    if(type==='flowDelete') {
+      if(data.reviewed!=='on')return;
+      await api(key,'DELETE',{});
+      await view.navigate('archive');
+      return notify('Черновик удалён');
     }
     return open(key);
   }
@@ -357,5 +384,5 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       block.querySelector('input').required=!block.hidden;
     }
   }
-  return {register,action,dispatch,submit,changed};
+  return {register,archivePanel,action,dispatch,submit,changed};
 }

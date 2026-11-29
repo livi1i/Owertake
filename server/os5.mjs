@@ -20,6 +20,11 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     user.id, entity, key, event, JSON.stringify(detail), os5Stamp(),
   );
   const staff = () => { if (!owner) fail('Требуются права владельца',403); };
+  const leadOwnerNames=new Set(['илья','иван','ваня']);
+  const canOwnLead=person=>person?.role==='admin'&&leadOwnerNames.has(person.name.trim().toLowerCase().split(/\s+/)[0]);
+  const siteLead=alias=>`EXISTS(SELECT 1 FROM content c WHERE c.id='consent:'||${alias}.id
+    AND CASE WHEN json_valid(c.data) THEN json_extract(c.data,'$.purpose')='inquiry'
+    AND COALESCE(json_extract(c.data,'$.source'),'website')='website' ELSE 0 END)`;
   const required = (value,label,max=200) => {
     const safe=text(value,max+1);
     if (!safe || safe.length>max) fail('Проверьте поле «'+label+'»');
@@ -261,12 +266,14 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     }});
   }
   if ((owner||manager) && method==='GET' && !id && section==='staff') {
-    return json({items:await all("SELECT id,name FROM users WHERE role IN ('admin','manager') ORDER BY name,id")});
+    const items=await all("SELECT id,name,role FROM users WHERE role IN ('admin','manager') ORDER BY name,id");
+    return json({items:items.map(person=>({...person,can_own_lead:canOwnLead(person)}))});
   }
   if ((owner||manager) && method==='GET' && !id && section==='requests') {
     return json({items:await all(`SELECT l.id,l.user_id,l.name,l.contact,l.service,l.description,l.status,l.created,
       d.id AS deal_id,COALESCE(d.client_id,lc.client_id) AS client_id,p.name AS partner_name,w.stage,w.responsible_id,u.name AS responsible_name,COALESCE(w.version,0) AS version,
-      consent.id IS NOT NULL AS consent_recorded, CASE WHEN json_valid(consent.data) THEN json_extract(consent.data,'$.source') END AS consent_source
+      consent.id IS NOT NULL AS consent_recorded, CASE WHEN json_valid(consent.data) THEN json_extract(consent.data,'$.source') END AS consent_source,
+      ${siteLead('l')} AS site_responsible
       FROM leads l LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id LEFT JOIN users u ON u.id=w.responsible_id
       LEFT JOIN os5_deals d ON d.request_id=l.id LEFT JOIN os5_lead_customer lc ON lc.lead_id=l.id LEFT JOIN os5_referrals r ON r.request_id=l.id
       LEFT JOIN os5_partners p ON p.id=r.partner_id LEFT JOIN content consent ON consent.id='consent:'||l.id
@@ -310,15 +317,17 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     }
   }
   if ((owner||manager) && method==='POST' && section==='requests' && id && ['assign','stage'].includes(action)) {
-    await get('leads',id);
+    const lead=await one(`SELECT l.id,${siteLead('l')} AS site_responsible FROM leads l WHERE l.id=?`,id);
+    if(!lead)os5NotFound();
     const state=await one('SELECT * FROM os5_lead_workflow WHERE lead_id=?',id);
     const responsible=state?.responsible_id??null;
     if (!owner&&responsible!==user.id) os5NotFound();
     const assigning=action==='assign';
+    if(assigning&&lead.site_responsible) fail('У заявок с сайта ответственный «Сайт» закреплён',409);
     const stage=assigning?(state?.stage||'new'):options(body.stageId,['new','contact','qualified','closed']);
     const target=assigning?required(body.userId,'Ответственный'):responsible;
-    if (assigning&&!await one("SELECT 1 FROM users WHERE id=? AND role IN ('admin','manager')",target))
-      fail('Выберите сотрудника',400);
+    if (assigning&&!canOwnLead(await one('SELECT name,role FROM users WHERE id=?',target)))
+      fail('Выберите Илью или Ивана из аккаунтов владельцев',400);
     if (!assigning&&await one('SELECT 1 FROM os5_deals WHERE request_id=?',id))
       fail('Лид уже переведён в сделку',409);
     const version=state?.version??0;
@@ -356,8 +365,9 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     return json({ok:true});
   }
   if ((owner||manager)&&section==='requests' && !action && (method==='POST'&&!id || method==='PUT'&&id)) {
+    if (!id) staff();
     const args=[required(body.name,'Имя',80),required(body.contact,'Контакт',200),
-      required(body.service,'Услуга',100),required(body.description,'Описание',5000)];
+      text(body.service,100)||'Направление не указано',text(body.description,5000)];
     const savedClient=owner&&body.clientId?await get('os5_clients',body.clientId):null;
     if(savedClient?.archived_at)fail('Выберите действующую карточку клиента',409);
     if (id) {
@@ -385,7 +395,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     await mutate(command('INSERT INTO leads(id,name,contact,service,description,created) VALUES (?,?,?,?,?,?)',key,...args,created),
       command('INSERT INTO content(id,data) VALUES (?,?)','consent:'+key,JSON.stringify(consent)),
       ...(savedClient?[command('INSERT INTO os5_lead_customer VALUES (?,?)',key,savedClient.id)]:[]),
-      ...(manager?[command("INSERT INTO os5_lead_workflow VALUES (?,?,'new',1)",key,user.id)]:[]),commandAudit('request',key,'created'));
+      ...(canOwnLead(user)?[command("INSERT INTO os5_lead_workflow VALUES (?,?,'new',1)",key,user.id)]:[]),commandAudit('request',key,'created'));
     return json({id:key},201);
   }
   if (!(manager && method==='POST' && section==='deals' && id && action==='assign')) staff();
@@ -417,12 +427,42 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     };
     if (section==='org') return json({organization:JSON.parse((await one('SELECT data FROM os5_org WHERE id=1'))?.data||'null')});
     if (section==='prices') return json({items:Object.values(prices)});
-    if (section==='overview' || section==='analytics') return json({counts:await one(`SELECT
+    if (section==='overview' || section==='analytics') {
+      const counts=await one(`SELECT
       (SELECT COUNT(*) FROM leads) AS requests,(SELECT COUNT(*) FROM os5_clients WHERE archived_at IS NULL) AS clients,
       (SELECT COUNT(*) FROM os5_deals WHERE archived_at IS NULL AND stage_id NOT IN ('won','lost')) AS deals,
       (SELECT COUNT(*) FROM os5_projects) AS projects,(SELECT COUNT(*) FROM os5_tasks WHERE done_at IS NULL) AS open_tasks,
-      (SELECT COALESCE(SUM(total),0) FROM os5_invoices WHERE issued_at IS NOT NULL AND revoked_at IS NULL) AS billed,
-      (SELECT COALESCE(SUM(amount),0) FROM os5_payments WHERE verified_at IS NOT NULL) AS received`),attribution:'unconfigured'});
+      ((SELECT COALESCE(SUM(i.total),0) FROM os5_invoices i WHERE i.issued_at IS NOT NULL AND i.revoked_at IS NULL
+        AND NOT EXISTS(SELECT 1 FROM os5_document_finance f WHERE f.invoice_id=i.id))+
+       (SELECT COALESCE(SUM(json_extract(v.snapshot,'$.invoice.total')),0) FROM os5_documents d JOIN os5_document_versions v
+        ON v.document_id=d.id AND v.version=d.published_version WHERE d.kind IN ('invoice_b2b','invoice_b2c') AND d.retired_at IS NULL)) AS billed,
+      (SELECT COALESCE(SUM(amount),0) FROM os5_payments WHERE verified_at IS NOT NULL) AS received`);
+      if(section==='overview') return json({counts,attribution:'unconfigured'});
+      const [days,leadStages,dealStages,projectStages,services,partners,origins]=await Promise.all([
+        all(`WITH RECURSIVE dates(day) AS (
+          SELECT date('now','+3 hours','-29 days') UNION ALL SELECT date(day,'+1 day') FROM dates WHERE day<date('now','+3 hours')
+        ), activity(day,leads,deals,projects,received) AS (
+          SELECT date(created,'+3 hours'),1,0,0,0 FROM leads WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,1,0,0 FROM os5_deals WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,0,1,0 FROM os5_projects WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT occurred_on,0,0,0,amount FROM os5_payments WHERE verified_at IS NOT NULL AND occurred_on>=date('now','-31 days')
+        ) SELECT dates.day,COALESCE(SUM(leads),0) leads,COALESCE(SUM(deals),0) deals,
+          COALESCE(SUM(projects),0) projects,COALESCE(SUM(received),0) received FROM dates
+          LEFT JOIN activity ON activity.day=dates.day GROUP BY dates.day ORDER BY dates.day`),
+        all(`SELECT CASE WHEN d.id IS NOT NULL THEN 'converted' ELSE COALESCE(w.stage,'new') END AS id,COUNT(*) AS value
+          FROM leads l LEFT JOIN os5_deals d ON d.request_id=l.id LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id GROUP BY 1`),
+        all(`SELECT s.id,s.title AS label,COUNT(d.id) AS value FROM os5_stages s
+          LEFT JOIN os5_deals d ON d.stage_id=s.id AND d.archived_at IS NULL GROUP BY s.id ORDER BY s.position,s.id`),
+        all(`SELECT COALESCE(b.status,CASE WHEN (SELECT COUNT(*) FROM os5_milestones m WHERE m.project_id=p.id AND m.approved_at IS NOT NULL)=6
+          THEN 'done' ELSE 'active' END) AS id, COUNT(*) AS value FROM os5_projects p LEFT JOIN os5_project_board b ON b.project_id=p.id GROUP BY 1`),
+        all(`SELECT service AS label,COUNT(*) AS value FROM leads GROUP BY service ORDER BY value DESC,service LIMIT 8`),
+        all(`SELECT p.name AS label,COUNT(r.request_id) AS value FROM os5_partners p LEFT JOIN os5_referrals r ON r.partner_id=p.id
+          GROUP BY p.id ORDER BY value DESC,p.name LIMIT 8`),
+        all(`SELECT CASE WHEN r.request_id IS NOT NULL THEN 'partner' WHEN ${siteLead('l')} THEN 'site' ELSE 'staff' END AS id,
+          COUNT(*) AS value FROM leads l LEFT JOIN os5_referrals r ON r.request_id=l.id GROUP BY 1`),
+      ]);
+      return json({counts,days,leadStages,dealStages,projectStages,services,partners,origins,attribution:'unconfigured'});
+    }
     if (section==="notifications") return json({items:await all(lists.notifications,user.id)});
     if (Object.hasOwn(lists,section)) return json({items:await all(lists[section])});
   }
@@ -562,15 +602,41 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     const previous=source&&await one('SELECT id FROM os5_deals WHERE request_id=?',source.id);
     if (previous) return json({id:previous.id,existing:true});
     const savedClient=source?await one('SELECT client_id FROM os5_lead_customer WHERE lead_id=?',source.id):null;
-    const client=await get('os5_clients',required(body.clientId||savedClient?.client_id,'Клиент'));
+    const auto=source&&body.auto===true;
+    if(auto&&!await one("SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND stage='qualified'",requestId))
+      fail('Сначала квалифицируйте лид',409);
+    let clientId=body.clientId||savedClient?.client_id;
+    if(auto&&!clientId) {
+      const email=source.contact.match(/[^\s·,;<>]+@[^\s·,;<>]+\.[^\s·,;<>]+/)?.[0].toLowerCase()||null;
+      const telephone=source.contact.split(/[·,;\n]/).find(value=>/^\+?[\d()\s-]+$/.test(value.trim()));
+      const digits=telephone?.replace(/\D/g,'')||'';
+      const phone=digits.length===11&&/^[78]/.test(digits)?'7'+digits.slice(1):digits.length>=10&&digits.length<=15?digits:null;
+      if(!email&&!phone) return json({needsClient:true},409);
+      const where='SELECT id,archived_at FROM os5_clients WHERE email=? OR phone=?';
+      let matches=await all(where,email,phone);
+      if(!matches.length) {
+        const key=os5Id();
+        await mutate(command(`INSERT INTO os5_clients(id,kind,name,email,phone,details,created)
+          VALUES (?,'person',?,?,?,'{}',?) ON CONFLICT DO NOTHING`,key,source.name,email,phone,os5Stamp()),
+          command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+            SELECT ?,'client',?,'created',?,? WHERE changes()=1`,user.id,key,JSON.stringify({leadId:requestId}),os5Stamp()));
+        matches=await all(where,email,phone);
+      }
+      if(matches.length!==1||matches[0].archived_at) return json({needsClient:true},409);
+      clientId=matches[0].id;
+    }
+    const client=await get('os5_clients',required(clientId,'Клиент'));
+    if(auto&&client.archived_at) return json({needsClient:true},409);
     if (client.archived_at) fail('Восстановите клиента перед созданием сделки',409);
-    const title=required(body.title||source?.service,'Название сделки'),key=os5Id();
+    const title=required(body.title||(source?.service==='Направление не указано'?source.name:source?.service),'Название сделки'),key=os5Id();
     await mutate(command(`INSERT INTO os5_deals(id,request_id,client_id,owner_id,stage_id,title,created)
-        VALUES (?,?,?,COALESCE((SELECT responsible_id FROM os5_lead_workflow WHERE lead_id=?),?),'new',?,?)
-        ON CONFLICT(request_id) DO NOTHING`,key,requestId,client.id,requestId,user.id,title,os5Stamp()),
+        SELECT ?,?,?,COALESCE((SELECT responsible_id FROM os5_lead_workflow WHERE lead_id=?),?),?,?,?
+        WHERE (?=0 OR EXISTS(SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND stage='qualified'))
+        ON CONFLICT(request_id) DO NOTHING`,key,requestId,client.id,requestId,user.id,auto?'contact':'new',title,os5Stamp(),Number(Boolean(auto)),requestId),
       command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,created) SELECT ?,'deal',id,'created',?
         FROM os5_deals WHERE id=?`,user.id,os5Stamp(),key));
     const deal=requestId?await one('SELECT id FROM os5_deals WHERE request_id=?',requestId):{id:key};
+    if(!deal)fail('Лид изменился. Обновите воронку',409);
     return json({id:deal.id,existing:deal.id!==key},deal.id===key?201:200);
   }
   if (method==='POST' && section==='stages' && !id) {
@@ -728,34 +794,45 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       key,invoice.id,reference,refund?-value:value,refund,proof,date(body.occurredOn),os5Stamp()),commandAudit('payment',key,'recorded'));
     return json({id:key},201);
   }
-  if (method==='POST' && section==='payments' && id && action==='verify') {
-    const payment=await get('os5_payments',id);
-    if (payment.verified_at) return json({ok:true,existing:true});
-    const basis=required(body.basis,'Основание сверки',1800);
-    await mutate(command('UPDATE os5_payments SET verified_at=?,verified_by=? WHERE id=? AND verified_at IS NULL',os5Stamp(),user.id,id),
-      command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
-        SELECT ?,'payment',?,'verified',?,? WHERE changes()=1`,user.id,id,JSON.stringify({basis}),os5Stamp()));
-    return json({ok:true});
-  }
-  if (method==='POST' && section==='deals' && id && action==='project') {
-    const old=await one('SELECT id FROM os5_projects WHERE deal_id=?',id);
-    if (old) return json({id:old.id,existing:true});
-    const deal=await get('os5_deals',id);
+  const startProject=async dealId=>{
+    const old=await one('SELECT id FROM os5_projects WHERE deal_id=?',dealId);
+    if (old) return {id:old.id,existing:true};
+    const deal=await get('os5_deals',dealId);
+    if(deal.archived_at||deal.stage_id==='lost') return {reason:'Верните сделку в работу перед запуском проекта'};
     const invoice=await one(`SELECT i.id,i.pdf_hash,i.start_min,f.document_id,f.version,f.advance_minor FROM os5_invoices i
-      LEFT JOIN os5_document_finance f ON f.invoice_id=i.id WHERE i.deal_id=? AND i.issued_at IS NOT NULL AND i.revoked_at IS NULL`,id);
-    if (!invoice) fail('Выпустите действующий договор',409);
+      LEFT JOIN os5_document_finance f ON f.invoice_id=i.id WHERE i.deal_id=? AND i.issued_at IS NOT NULL AND i.revoked_at IS NULL`,dealId);
+    if (!invoice) return {reason:'Выпустите действующий договор'};
     const signature=invoice.document_id
       ?await one(`SELECT 1 FROM os5_document_signatures s JOIN os5_documents d ON d.id=s.document_id
         WHERE s.document_id=? AND s.version=? AND d.published_version=s.version AND d.retired_at IS NULL`,invoice.document_id,invoice.version)
       :await one('SELECT 1 FROM os5_signatures WHERE invoice_id=? AND source_hash=? AND reviewed_at IS NOT NULL',invoice.id,invoice.pdf_hash);
-    if (!signature) fail('Требуется проверка двусторонней подписи',409);
+    if (!signature) return {reason:'Требуется проверка двусторонней подписи'};
     const net=await one('SELECT COALESCE(SUM(amount),0) paid FROM os5_payments WHERE invoice_id=? AND verified_at IS NOT NULL',invoice.id);
-    if (net.paid<(invoice.advance_minor??invoice.start_min)) fail('Сумма подтверждённых поступлений пока недостаточна',409);
+    if (net.paid<(invoice.advance_minor??invoice.start_min)) return {reason:'Сумма подтверждённых поступлений пока недостаточна'};
     const key=os5Id();
     await mutate(command(`INSERT INTO os5_projects SELECT ?,d.id,d.client_id,?,d.owner_id,?,d.title,? FROM os5_deals d
       WHERE d.id=? AND NOT EXISTS(SELECT 1 FROM os5_projects WHERE deal_id=?)`,key,invoice.id,user.id,os5Stamp(),deal.id,deal.id));
-    const result=await one('SELECT id FROM os5_projects WHERE deal_id=?',id);
-    return json({id:result.id,existing:result.id!==key},result.id===key?201:200);
+    const result=await one('SELECT id FROM os5_projects WHERE deal_id=?',dealId);
+    return {id:result.id,existing:result.id!==key};
+  };
+  if (method==='POST' && section==='payments' && id && action==='verify') {
+    const payment=await get('os5_payments',id);
+    if (!payment.verified_at) {
+      const basis=required(body.basis,'Основание сверки',1800);
+      await mutate(command('UPDATE os5_payments SET verified_at=?,verified_by=? WHERE id=? AND verified_at IS NULL',os5Stamp(),user.id,id),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,'payment',?,'verified',?,? WHERE changes()=1`,user.id,id,JSON.stringify({basis}),os5Stamp()));
+    }
+    if(body.startProject===true&&payment.amount>0) {
+      const invoice=await get('os5_invoices',payment.invoice_id);
+      return json({ok:true,project:await startProject(invoice.deal_id)});
+    }
+    return json({ok:true,existing:Boolean(payment.verified_at)});
+  }
+  if (method==='POST' && section==='deals' && id && action==='project') {
+    const project=await startProject(id);
+    if(project.reason)fail(project.reason,409);
+    return json(project,project.existing?200:201);
   }
   if (method==='POST' && section==='tasks' && !id) {
     const deal=await get('os5_deals',required(body.dealId,'Сделка'));
