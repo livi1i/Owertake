@@ -30,6 +30,74 @@ const flowBriefFields={
 };
 const flowBytes=value=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
 const flowContract=kind=>kind==='contract_b2b'||kind==='contract_b2c';
+const flowSignable=kind=>/^(contract|addendum|act|termination)_b2[bc]$/.test(kind);
+const flowSecret=length=>Array.from(crypto.getRandomValues(new Uint8Array(length)),part=>part.toString(16).padStart(2,'0')).join('');
+const flowDigest=async(value,hex)=>hex(await crypto.subtle.digest('SHA-256',typeof value==='string'?new TextEncoder().encode(value):value));
+function flowCheckPdf(value,fail) {
+  if(typeof value!=='string'||value.length>1398104||value.length%4!==0||!/^JVBERi0[A-Za-z0-9+/]+={0,2}$/.test(value))
+    fail('Приложите PDF размером до 1 МБ');
+  const data=atob(value);
+  if(btoa(data)!==value||data.length>1048576||!data.trimEnd().endsWith('%%EOF'))fail('Некорректный PDF');
+  return flowBytes(value);
+}
+
+export async function receiveDocumentShare({request,body,db,fail,json,hex}) {
+  if(request.method!=='POST')return json({error:'Метод не поддерживается'},405);
+  const token=body?.token,code=typeof body?.code==='string'?body.code.trim().toUpperCase():'';
+  const unavailable=()=>fail('Ссылка недоступна или код введён неверно',404);
+  if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token)||!(/^[A-F0-9]{12}$/).test(code))unavailable();
+  const stamp=new Date().toISOString();
+  const tokenHash=await flowDigest(token,hex);
+  const codeHash=await flowDigest(token+' '+code,hex);
+  const one=(sql,...args)=>db.prepare(sql).bind(...args).first();
+  const run=(sql,...args)=>db.prepare(sql).bind(...args).run();
+  const valid=`s.token_hash=? AND s.code_hash=? AND s.revoked_at IS NULL AND s.expires_at>?
+    AND d.published_version=s.version AND d.retired_at IS NULL`;
+  const link=await one(`SELECT s.id,s.version,s.expires_at,d.number,d.title,d.kind,v.pdf_hash,
+    EXISTS(SELECT 1 FROM os5_document_signatures x WHERE x.document_id=d.id AND x.version=s.version) AS signed
+    FROM os5_document_shares s JOIN os5_documents d ON d.id=s.document_id
+    JOIN os5_document_versions v ON v.document_id=d.id AND v.version=s.version WHERE `+valid,tokenHash,codeHash,stamp);
+  if(!link)unavailable();
+  if(body.action==='open') {
+    await run('UPDATE os5_document_shares SET opened_at=COALESCE(opened_at,?) WHERE id=?',stamp,link.id);
+    return json({title:link.title,number:link.number,version:link.version,expiresAt:link.expires_at,
+      canUpload:flowSignable(link.kind)&&!link.signed,fields:link.kind==='brief'?flowBriefFields:null});
+  }
+  if(body.action==='download') {
+    const saved=await one('SELECT v.pdf FROM os5_document_shares s JOIN os5_documents d ON d.id=s.document_id JOIN os5_document_versions v ON v.document_id=d.id AND v.version=s.version WHERE '+valid,tokenHash,codeHash,stamp);
+    if(!saved?.pdf)unavailable();
+    return new Response(flowBytes(saved.pdf),{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+link.number+'.pdf"',
+      'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+  }
+  if(body.action==='signed'||body.action==='brief') {
+    const kind=body.action;
+    if(kind==='signed'&&(!flowSignable(link.kind)||link.signed)||kind==='brief'&&link.kind!=='brief')fail('Действие недоступно для этого документа',409);
+    let content,digest;
+    if(kind==='signed') {
+      digest=await flowDigest(flowCheckPdf(body.pdf,fail),hex);
+      if(digest===link.pdf_hash)fail('Приложите подписанный экземпляр');
+      content=body.pdf;
+    } else {
+      const answers={};
+      for(const name of Object.keys(flowBriefFields)) {
+        const answer=body.answers?.[name]??'';
+        if(typeof answer!=='string'||answer.length>2500)fail('Проверьте длину ответа');
+        answers[name]=answer.trim();
+      }
+      if(!answers.project_goal)fail('Укажите цель проекта');
+      content=JSON.stringify(answers);digest=await flowDigest(content,hex);
+    }
+    const received=await run(`INSERT OR IGNORE INTO os5_document_inbox
+      SELECT ?,s.id,?,?,?,? FROM os5_document_shares s JOIN os5_documents d ON d.id=s.document_id WHERE `+valid+`
+      AND NOT EXISTS(SELECT 1 FROM os5_document_signatures x WHERE x.document_id=d.id AND x.version=s.version AND ?='signed')
+      AND (SELECT COUNT(*) FROM os5_document_inbox i WHERE i.share_id=s.id)<5`,
+      crypto.randomUUID(),kind,content,digest,stamp,tokenHash,codeHash,stamp,kind);
+    if(!(received.meta?.changes??received.changes)&&!await one('SELECT 1 FROM os5_document_inbox WHERE share_id=? AND kind=? AND digest=?',link.id,kind,digest))
+      fail('Ссылка больше не принимает материалы',409);
+    return json({ok:true},201);
+  }
+  fail('Действие не поддерживается');
+}
 const flowInvoice=kind=>kind==='invoice_b2b'||kind==='invoice_b2c';
 const flowNeedsParent=(kind,template)=>Boolean(template.parent||flowInvoice(kind)||kind.startsWith('termination_'));
 function flowAmountWords(minor) {
@@ -259,6 +327,44 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
   }
   if(!key(id))notFound();
   const doc=await docWithAccess(id);
+  if(action==='shares') {
+    requireStaff();
+    if(method==='GET') {
+      const shares=await all('SELECT id,created,expires_at,revoked_at,opened_at FROM os5_document_shares WHERE document_id=? ORDER BY created DESC LIMIT 30',id);
+      const inbox=await all(`SELECT i.id,i.kind,i.received_at,s.version,CASE WHEN i.kind='brief' THEN i.content END AS answers
+        FROM os5_document_inbox i JOIN os5_document_shares s ON s.id=i.share_id WHERE s.document_id=? ORDER BY i.received_at DESC LIMIT 50`,id);
+      return json({shares,inbox});
+    }
+    if(method==='POST'&&sub) {
+      await db.batch([command('UPDATE os5_document_shares SET revoked_at=? WHERE id=? AND document_id=? AND revoked_at IS NULL',at(),sub,id),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,?,?,?,?,? WHERE changes()=1`,user.id,'document-flow',id,'share-revoked',JSON.stringify({shareId:sub}),at())]);
+      return json({ok:true});
+    }
+    if(method==='POST') {
+      if(!doc.published_version||doc.retired_at||!await one('SELECT 1 FROM os5_document_versions WHERE document_id=? AND version=? AND pdf IS NOT NULL',id,doc.published_version))
+        fail('Ссылка доступна после выпуска PDF',409);
+      const duration=body.days;
+      if(![1,3,7,14].includes(duration))fail('Выберите срок действия ссылки');
+      const token=flowSecret(32),code=flowSecret(6).toUpperCase(),shareId=crypto.randomUUID(),created=at();
+      const expiresAt=new Date(Date.now()+duration*86400000).toISOString();
+      const inserted=await db.batch([command(`INSERT INTO os5_document_shares(id,document_id,version,token_hash,code_hash,created_by,created,expires_at)
+        SELECT ?,id,published_version,?,?,?,?,? FROM os5_documents WHERE id=? AND published_version=? AND retired_at IS NULL
+          AND (SELECT COUNT(*) FROM os5_document_shares WHERE document_id=? AND revoked_at IS NULL AND expires_at>?)<10`,
+        shareId,await flowDigest(token,hex),await flowDigest(token+' '+code,hex),user.id,created,expiresAt,id,doc.published_version,id,created),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,?,?,?,?,? WHERE changes()=1`,user.id,'document-flow',id,'share-created',JSON.stringify({shareId,expiresAt}),created)]);
+      if(!(inserted[0].meta?.changes??inserted[0].changes))fail('Достигнут лимит активных ссылок или документ изменился',409);
+      return json({token,code,expiresAt},201);
+    }
+  }
+  if(action==='inbox'&&sub&&method==='GET') {
+    requireStaff();
+    const row=await one(`SELECT i.content FROM os5_document_inbox i JOIN os5_document_shares s ON s.id=i.share_id
+      WHERE i.id=? AND s.document_id=? AND i.kind='signed'`,sub,id);
+    if(!row)notFound();
+    return file(row.content,'application/octet-stream',doc.number+'-received','pdf');
+  }
   if(action==='brief-response'&&doc.kind==='brief'&&doc.published_version) {
     if(method==='GET') {
       const previous=await all(`SELECT submitted_at,answers FROM os5_document_brief_responses
@@ -418,12 +524,13 @@ export async function documentFlow({request,id,action,sub,user,body,runtime,db,f
   if(action==='signed'&&method==='POST') {
     requireOwner();
     if(!doc.published_version||doc.retired_at||body.version!==doc.published_version||body.reviewed!==true)fail('Подтвердите подписи на действующей выпущенной версии',409);
-    if(!/^(contract|addendum|act|termination)_b2[bc]$/.test(doc.kind))fail('Подписание не предусмотрено для этого типа документа');
-    const pdf=body.pdf,basis=validText(body.basis??'',1800);
-    if(typeof pdf!=='string'||pdf.length>699052||pdf.length%4!==0||!/^JVBERi0[A-Za-z0-9+/]+={0,2}$/.test(pdf)||!basis)fail('Приложите подписанный PDF и укажите основание проверки');
-    const decoded=atob(pdf);
-    if(btoa(decoded)!==pdf||decoded.length>524288||!decoded.trimEnd().endsWith('%%EOF'))fail('Некорректный PDF');
-    const pdfHash=await hash(pdf);
+    if(!flowSignable(doc.kind))fail('Подписание не предусмотрено для этого типа документа');
+    const received=body.inboxId&&await one(`SELECT i.content FROM os5_document_inbox i JOIN os5_document_shares s ON s.id=i.share_id
+      WHERE i.id=? AND i.kind='signed' AND s.document_id=? AND s.version=?`,body.inboxId,id,doc.published_version);
+    if(body.inboxId&&!received)notFound();
+    const pdf=received?.content??body.pdf,basis=validText(body.basis??'',1800);
+    if(!basis)fail('Укажите основание проверки');
+    const pdfHash=await flowDigest(flowCheckPdf(pdf,fail),hex);
     if(pdfHash===(await one('SELECT pdf_hash FROM os5_document_versions WHERE document_id=? AND version=?',id,doc.published_version)).pdf_hash)
       fail('Приложите подписанный экземпляр, отличный от выпущенного файла');
     await db.batch([command(`INSERT OR IGNORE INTO os5_document_signatures

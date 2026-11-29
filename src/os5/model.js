@@ -17,10 +17,10 @@ export const S = {
   organization:{}, notify:{}, clients:[], requests:[], deals:[], dealStages:[], projects:[], staff:[],
   projectStages, briefs:[], quotes:[], docs:[], payments:[], partners:[], accounts:[],
   sessions:[], loginHistory:[], notifications:[], tasks:[], services:[], mail:[], support:[],
-  infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,flowDocuments:[],
+  infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,flowDocuments:[],portalHasProjects:false,portalLeads:[],
 };
 export const ui = {page:'overview',tab:'',pop:'',modal:'',clientPortal:false,activeProject:'',leadFilter:'all'};
-export const clientPages=['client-portal','client-maintenance','client-requests','client-support','client-documents','client-infra','client-settings'];
+export const clientPages=['client-portal','client-intake','client-maintenance','client-requests','client-support','client-documents','client-infra','client-settings'];
 
 export const id = value => /^[a-zA-Z0-9_-]{1,120}$/.test(value ?? '') ? value : '';
 const iso = value => /^\d{4}-\d{2}-\d{2}/.test(value ?? '') ? value.slice(0,10) : '';
@@ -49,8 +49,9 @@ export const os = (path,method,body) => request('os5/'+path,method,body);
 export const get = (group,key) => S[group]?.find(record=>record.id===key);
 
 const portalCollection = {
-  'client-portal':['projects'],'client-maintenance':['maintenance'],'client-support':['projects'],'client-requests':['projects'],
-  'client-documents':['projects'],'client-infra':['projects'],'client-settings':['preferences'],
+  'client-portal':['projects'],'client-intake':['projects'],'client-maintenance':['maintenance','projects'],
+  'client-support':['projects'],'client-requests':['projects'],
+  'client-documents':['projects'],'client-infra':['projects'],'client-settings':['preferences','projects'],
 };
 const ownerCollection = {
   overview:['overview','requests','tasks','audit','stages','deals'],
@@ -74,8 +75,10 @@ export async function pageData(page) {
   const role=S.user.role;
   const collection=(role==='admin'?ownerCollection:role==='manager'?managerCollection:portalCollection)[page]||[];
   const results=Object.fromEntries(await Promise.all(collection.map(async key=>[key,await os(key)])));
-  if (S.docflowAvailable&&['documents','client-documents'].includes(page)) results.documentFlow=await os('document-flow');
-  if (results.projects && (role==='client'||page==='projects')) {
+  if(role==='client'&&(page==='client-intake'||page==='client-portal'&&!results.projects.projects.length))results.portalLeads=(await request('leads')).leads;
+  if (S.docflowAvailable&&(['documents','client-documents'].includes(page)||
+    role==='client'&&page==='client-portal'&&!results.projects.projects.length)) results.documentFlow=await os('document-flow');
+  if (results.projects && (page==='projects'||['client-portal','client-support','client-requests','client-documents','client-infra'].includes(page))) {
     const listed=results.projects.projects;
     const selected=listed.find(row=>row.id===ui.activeProject)||listed[0];
     results.selectedProject=selected?.id||'';
@@ -99,6 +102,8 @@ function infraRow(row) {
 export function applyData(result) {
   const data=key=>result[key]?.items;
   if(result.documentFlow) S.flowDocuments=result.documentFlow.items;
+  if(result.portalLeads)S.portalLeads=result.portalLeads;
+  if(result.projects&&S.user?.role==='client')S.portalHasProjects=result.projects.projects.length>0;
   if (result.preferences?.preferences) {
     const {density,...prefs}=result.preferences.preferences;
     S.appearance={...prefs,density:density==='compact'?'compact':'comfort'};
@@ -118,7 +123,7 @@ export function applyData(result) {
     created:iso(row.created),amount:null,
   }));
   if (data('requests')) S.requests=data('requests').map(row=>({
-    id:id(row.id),name:row.name,contact:row.contact,description:row.description,service:row.service,
+    id:id(row.id),userId:id(row.user_id),name:row.name,contact:row.contact,description:row.description,service:row.service,
     source:row.partner_name?'Партнёр · '+row.partner_name:'Форма заявки',
     stage:row.deal_id?'converted':row.stage||'new',
     status:leadStages.find(stage=>stage.id===(row.deal_id?'converted':row.stage||'new'))?.label,

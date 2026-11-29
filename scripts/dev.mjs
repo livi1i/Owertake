@@ -44,7 +44,7 @@ const server = await createServer({
             const chunks = [];
             for await (const chunk of req) {
               chunks.push(chunk);
-              if (chunks.reduce((n, c) => n + c.length, 0) > ((/^\/api\/os5\/(invoices|document-flow)\/[^/]+\/(issue|signed|render)$/.test(req.url)||/^\/api\/leads\/[\w-]+\/attachments$/.test(req.url)) && req.method === "POST" ? 710000 : 21000)) {
+              if (chunks.reduce((n, c) => n + c.length, 0) > ((req.url==='/api/document-share'||/^\/api\/os5\/(invoices|document-flow)\/[^/]+\/(issue|signed|render)$/.test(req.url)||/^\/api\/leads\/[\w-]+\/attachments$/.test(req.url)) && req.method === "POST" ? 1_415_000 : 21000)) {
                 res.writeHead(413);
                 res.end();
                 return;

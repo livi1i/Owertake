@@ -45,7 +45,7 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
   };
   const validDocx=Buffer.from('504b030415000000','hex').toString('base64');
   const runtime={catalog,pdfAvailable:true,render:async()=>({docx:validDocx,pdf:pdf('unsigned generated version')})};
-  const {account,db}=await fixture(t,runtime);
+  const {account,db,call}=await fixture(t,runtime);
   const {os}=await account('doc-owner@example.test','admin');
   const clientAccount=await account('doc-client@example.test');
   const unrelated=await account('doc-unrelated@example.test');
@@ -71,7 +71,31 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
     assert.equal((await os(path+'/publish','POST',{reviewed:true,version:1})).status,200);
     assert.equal((await os(path+'/render','POST',{version:1,hash:templateHash})).status,409);
     assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
-    assert.equal((await os(path+'/signed','POST',{version:1,reviewed:true,basis:'Original reviewed',pdf:pdf('signed original')})).status,200);
+    if(scheme==='postpay_100') {
+      const shared=await os(path+'/shares','POST',{days:3});
+      assert.equal(shared.status,201);
+      const {token,code}=shared.data;
+      const guest=(action,extra={})=>call('document-share','POST',{token,code,action,...extra});
+      assert.equal((await guest('open',{code:'123456789012'})).status,404);
+      assert.equal((await guest('open')).data.canUpload,true);
+      assert.equal((await guest('download')).status,200);
+      assert.equal((await guest('signed',{pdf:pdf('unsigned generated version')})).status,400);
+      assert.equal((await guest('signed',{pdf:pdf('signed original')})).status,201);
+      assert.equal((await guest('signed',{pdf:pdf('signed original')})).status,201);
+      const {shares,inbox}=(await os(path+'/shares')).data;
+      assert.equal(inbox.length,1);
+      assert.equal(typeof shares[0].opened_at,'string');
+      assert.equal(shares[0].token_hash,undefined);
+      assert.equal((await unrelated.os(path+'/inbox/'+inbox[0].id)).status,404);
+      assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
+      assert.equal((await os(path+'/signed','POST',{version:1,reviewed:true,basis:'Original reviewed',inboxId:inbox[0].id})).status,200);
+      assert.equal((await guest('signed',{pdf:pdf('another signed file')})).status,409);
+      assert.equal((await os(path+'/shares/'+shares[0].id,'POST',{})).status,200);
+      assert.equal((await guest('download')).status,404);
+      const expired=(await os(path+'/shares','POST',{days:1})).data;
+      db.sqlite.prepare("UPDATE os5_document_shares SET expires_at='2000-01-01' WHERE document_id=?").run(id);
+      assert.equal((await guest('open',expired)).status,404);
+    } else assert.equal((await os(path+'/signed','POST',{version:1,reviewed:true,basis:'Original reviewed',pdf:pdf('signed original')})).status,200);
     assert.equal((await os(path+'/signed','POST',{version:1,reviewed:true,basis:'Replacement attempt',pdf:pdf('another signed file')})).status,409);
     const finance=db.sqlite.prepare('SELECT invoice_id,advance_minor FROM os5_document_finance WHERE document_id=?').get(id);
     if(scheme==='postpay_100')assert.equal(finance.advance_minor,0);
@@ -96,7 +120,7 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
 test('OS5 migration is additive, repeatable and preserves public content and original records',()=>{
   const db=database();
   db.sqlite.exec("INSERT INTO content VALUES ('public','{}'); INSERT INTO leads(id,name,contact,service,description,created) VALUES('legacy','Name','Contact','Site','Description','2026-11-25')");
-  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql']
+  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql']
     .map(name=>readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8')).join('\n');
   db.sqlite.exec(migration);
   db.sqlite.exec(migration);
@@ -105,6 +129,38 @@ test('OS5 migration is additive, repeatable and preserves public content and ori
   assert.equal(db.sqlite.prepare("SELECT data FROM content WHERE id='public'").get().data,'{}');
   assert.deepEqual(db.sqlite.prepare('PRAGMA foreign_key_check').all(),[]);
   db.sqlite.close();
+});
+
+test('assigned lead edits, attachments, links and timeline stay scoped to the assigned team',async t=>{
+  const {account,call}=await fixture(t);
+  const admin=await account('lead-owner@example.test','admin');
+  const manager=await account('lead-agent@example.test','manager');
+  const another=await account('lead-other@example.test','manager');
+  const client=await account('lead-customer@example.test');
+  const initial={name:'Lead customer',contact:'lead-customer@example.test',service:'Landing',description:'Private material example',consent:true};
+  const lead=(await call('leads','POST',initial,client.cookie)).data.id;
+  assert.equal((await admin.os('requests/'+lead+'/assign','POST',{userId:manager.id,version:0})).status,200);
+  const material='requests/'+lead+'/materials';
+  assert.equal((await another.os(material)).status,404);
+  assert.equal((await client.os(material)).status,403);
+  assert.equal((await manager.os('requests/'+lead,'PUT',{...initial,description:'New internal notes',version:1})).status,200);
+  assert.equal((await manager.os('requests/'+lead,'PUT',{...initial,version:1})).status,409);
+  assert.equal((await manager.os(material,'POST',{title:'Unsafe URL',url:'javascript:alert(1)'})).status,400);
+  const link=await manager.os(material,'POST',{title:'References',url:'https://example.com/spec'});
+  assert.equal(link.status,201);
+  const attachment=await call('leads/'+lead+'/attachments','POST',{filename:'private.pdf',base64:pdf('internal file'),internal:true},manager.cookie);
+  assert.equal(attachment.status,201);
+  const id=attachment.data.attachment.id;
+  assert.equal((await call('attachments/'+id,'GET',undefined,client.cookie)).status,404);
+  assert.equal((await call('leads/'+lead+'/attachments','GET',undefined,client.cookie)).data.attachments.length,0);
+  assert.equal((await call('attachments/'+id,'GET',undefined,manager.cookie)).status,200);
+  const data=(await manager.os(material)).data;
+  assert.equal(data.links[0].url,'https://example.com/spec');
+  assert.deepEqual(data.events.map(event=>event.action),['link-added','updated','assigned']);
+  assert.equal((await another.os(material+'/'+link.data.id,'PUT',{})).status,404);
+  assert.equal((await manager.os(material+'/'+link.data.id,'PUT',{})).status,200);
+  assert.equal((await manager.os(material)).data.links.length,0);
+  assert.equal((await manager.os('requests','POST',initial)).status,201);
 });
 
 test('OS5 lead stages and handover observe ownership and optimistic versions',async t=>{

@@ -36,7 +36,7 @@ async function collect(dir, base = "") {
 await collect("dist/client");
 await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
-const api = (await readFile("server/api.mjs", "utf8")).replace(/^import \{os5[^\n]+\n/,"");
+const api = (await readFile("server/api.mjs", "utf8")).replace(/^import \{(?:os5|receiveDocumentShare)[^\n]+\n/gm,"");
 const os5 = (await readFile("server/os5.mjs", "utf8")).replace(/^import \{documentFlow\}[^\n]+\n/,"");
 const docflow = await readFile("server/document-flow.mjs", "utf8");
 const os5Prices=pricebook().flatMap(group=>group.offers).map(({amount,...item})=>({...item,minor:Math.round(amount*100)}));

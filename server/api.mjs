@@ -1,4 +1,5 @@
 import {os5,os5Error,os5Request} from "./os5.mjs";
+import {receiveDocumentShare} from "./document-flow.mjs";
 const enc = new TextEncoder();
 const json = (body, status = 200, headers = {}) =>
   Response.json(body, {
@@ -9,6 +10,30 @@ const hex = (b) =>
   Array.from(new Uint8Array(b), (v) => v.toString(16).padStart(2, "0")).join(
     "",
   );
+function validLeadDocx(bytes) {
+  if(bytes.length<22||bytes[0]!==80||bytes[1]!==75)return false;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  const length=bytes.length;
+  let end=length-22;
+  while(end>=Math.max(0,length-65557)&&(view.getUint32(end,true)!==0x06054b50||end+22+view.getUint16(end+20,true)!==length))end--;
+  if(end<Math.max(0,length-65557)||view.getUint32(end+4,true)!==0)return false;
+  const count=view.getUint16(end+10,true),start=view.getUint32(end+16,true);
+  if(!count||count>300||view.getUint16(end+8,true)!==count||start+view.getUint32(end+12,true)!==end)return false;
+  const names=new Set();
+  let cursor=start,expanded=0;
+  for(let index=0;index<count;index++){
+    if(cursor+46>end||view.getUint32(cursor,true)!==0x02014b50||(view.getUint16(cursor+8,true)&1))return false;
+    expanded+=view.getUint32(cursor+24,true);
+    const size=view.getUint16(cursor+28,true);
+    const next=cursor+46+size+view.getUint16(cursor+30,true)+view.getUint16(cursor+32,true);
+    if(!size||next>end||expanded>12_000_000)return false;
+    const name=new TextDecoder().decode(bytes.slice(cursor+46,cursor+46+size));
+    if(/[\\:\x00-\x1f]/.test(name)||name.startsWith('/')||name.split('/').includes('..')||
+      /(?:vbaproject|activex|embeddings\/)/i.test(name)||names.has(name))return false;
+    names.add(name);cursor=next;
+  }
+  return cursor===end&&names.has('[Content_Types].xml')&&names.has('_rels/.rels')&&names.has('word/document.xml');
+}
 const hash = async (s) =>
   hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 async function password(value, salt) {
@@ -70,7 +95,9 @@ export async function api(req, env) {
         .all()
     ).results;
   try {
-    const requestLimit = ((os5Request.test(path) && /\/(issue|signed|render)$/.test(path)) || /^\/api\/leads\/[\w-]+\/attachments$/.test(path)) && req.method === "POST" ? 710000 : 20000;
+    const requestLimit = req.method!=='POST'?20000:
+      path==='/api/document-share'||/^\/api\/leads\/[\w-]+\/attachments$/.test(path)||/^\/api\/os5\/document-flow\/[\w-]+\/signed$/.test(path)?1_410_000:
+      os5Request.test(path)&&/\/(issue|signed|render)$/.test(path)?710000:20000;
     if (!["GET", "HEAD"].includes(req.method)) {
       if (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
         fail("Недопустимый источник запроса", 403);
@@ -100,6 +127,10 @@ export async function api(req, env) {
       }
     }
     if (path==="/api/os5/status" && req.method==="GET") return json({enabled:Boolean(env.OS5_PRICES)});
+    if(path==='/api/document-share') {
+      if(!env.OS5_PRICES)return json({error:'Ссылки недоступны'},404);
+      return await receiveDocumentShare({request:req,body,db,fail,json,hex});
+    }
     if (os5Request.test(path)) {
       if (!env.OS5_PRICES) return json({error:'CRM 5.0 ещё не включена'},503);
       const settings=await one("SELECT data FROM content WHERE id='public'");
@@ -196,28 +227,39 @@ export async function api(req, env) {
       requireUser();const leadRoute=path.startsWith('/api/leads/');const id=path.split('/')[3];let row=null,attachment=null;
       if(!leadRoute){row=await one('SELECT data FROM content WHERE id=?','attachment:'+id);if(!row)fail('Файл не найден',404);attachment=JSON.parse(row.data);}
       const lead=await one('SELECT id,user_id FROM leads WHERE id=?',leadRoute?id:attachment.leadId);
-      if(!lead||(user.role!=='admin'&&lead.user_id!==user.id))fail('Проект или файл не найден',404);
+      const assigned=lead&&env.OS5_PRICES&&user.role==='manager'&&Boolean(await one(
+        'SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND responsible_id=?',lead.id,user.id));
+      const staff=user.role==='admin'||assigned;
+      if(!lead||(!staff&&(attachment?.internal||lead.user_id!==user.id)))fail('Проект или файл не найден',404);
       const meta=a=>{const {base64,...rest}=a;return {...rest,canArchive:user.role==='admin'||a.uploadedBy===user.id};};
-      if(leadRoute&&req.method==='GET')return json({attachments:(await all("SELECT data FROM content WHERE id LIKE 'attachment:%' AND json_extract(data,'$.leadId')=?",lead.id)).map(r=>meta(JSON.parse(r.data)))});
+      if(leadRoute&&req.method==='GET')return json({attachments:(await all(`SELECT data FROM content WHERE id LIKE 'attachment:%'
+        AND json_extract(data,'$.leadId')=? AND (?=1 OR COALESCE(json_extract(data,'$.internal'),0)=0)
+        ORDER BY json_extract(data,'$.created') DESC`,lead.id,Number(staff))).map(r=>meta(JSON.parse(r.data)))});
       if(leadRoute&&req.method==='POST'){
         await rate('attachments',25);const filename=body.filename;
+        const internal=staff&&body.internal===true,max=internal?1048576:524288;
         if(typeof filename!=='string'||filename.length>120||!filename.trim()||/[\/\\\x00-\x1f\x7f]/.test(filename))fail('Укажите корректное имя файла');
-        if(typeof body.base64!=='string'||body.base64.length>699052||body.base64.length%4||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.base64))fail('Некорректные данные файла');
-        if(btoa(atob(body.base64))!==body.base64)fail('Некорректные данные файла');const bytes=Uint8Array.from(atob(body.base64),c=>c.charCodeAt(0));if(!bytes.length||bytes.length>524288)fail('Размер файла — от 1 байта до 512 КБ');
+        if(typeof body.base64!=='string'||body.base64.length>4*Math.ceil(max/3)||body.base64.length%4||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.base64))fail('Некорректные данные файла');
+        if(btoa(atob(body.base64))!==body.base64)fail('Некорректные данные файла');const bytes=Uint8Array.from(atob(body.base64),c=>c.charCodeAt(0));if(!bytes.length||bytes.length>max)fail('Проверьте размер файла');
         const ext=filename.split('.').at(-1).toLowerCase();const prefix=String.fromCharCode(...bytes.slice(0,12));let valid=false;
         if(ext==='pdf')valid=prefix.startsWith('%PDF-');
         if(ext==='png')valid=[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
         if(['jpg','jpeg'].includes(ext))valid=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
         if(ext==='webp')valid=prefix.startsWith('RIFF')&&prefix.slice(8,12)==='WEBP';
         if(ext==='txt'){try{const decoded=new TextDecoder('utf-8',{fatal:true}).decode(bytes);valid=!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(decoded);}catch{valid=false;}}
-        if(!valid)fail('Допустимы PDF, PNG, JPG, WebP и TXT в UTF-8 с соответствующим содержимым');
-        const item={id:crypto.randomUUID(),leadId:lead.id,filename:filename.trim(),size:bytes.length,uploadedBy:user.id,created:new Date().toISOString(),archived:false,base64:body.base64};
+        if(internal&&ext==='docx')valid=validLeadDocx(bytes);
+        if(!valid)fail(internal?'Допустимы PDF, DOCX, PNG, JPG, WebP и TXT':'Допустимы PDF, PNG, JPG, WebP и TXT в UTF-8 с соответствующим содержимым');
+        const item={id:crypto.randomUUID(),leadId:lead.id,filename:filename.trim(),size:bytes.length,uploadedBy:user.id,created:new Date().toISOString(),
+          archived:false,...(internal?{internal:true}:{}),base64:body.base64};
         const inserted=await run("INSERT INTO content(id,data) SELECT ?,? WHERE (SELECT COUNT(*) FROM content WHERE id LIKE 'attachment:%' AND json_extract(data,'$.leadId')=?)<10 AND (SELECT COUNT(*) FROM content WHERE id LIKE 'attachment:%' AND json_extract(data,'$.uploadedBy')=?)<100",'attachment:'+item.id,JSON.stringify(item),lead.id,user.id);
         if(inserted.meta?.changes===0||inserted.changes===0)fail('Лимит: 10 файлов на проект и 100 загрузок на пользователя, включая архив',409);return json({attachment:meta(item)},201);
       }
       if(!leadRoute&&req.method==='GET'){
         if(attachment.archived)fail('Файл в архиве. Сначала восстановите его',404);
-        const bytes=Uint8Array.from(atob(attachment.base64),c=>c.charCodeAt(0));return new Response(bytes,{headers:{'Content-Type':'application/octet-stream','Content-Disposition':"attachment; filename=download.bin; filename*=UTF-8''"+encodeURIComponent(attachment.filename).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase()),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':'sandbox'}});
+        const types={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'};
+        const ext=attachment.filename.split('.').at(-1).toLowerCase();
+        const image=url.searchParams.get('preview')==='image'&&Object.hasOwn(types,ext)?types[ext]:null;
+        const bytes=Uint8Array.from(atob(attachment.base64),c=>c.charCodeAt(0));return new Response(bytes,{headers:{'Content-Type':image||'application/octet-stream','Content-Disposition':image?'inline':"attachment; filename=download.bin; filename*=UTF-8''"+encodeURIComponent(attachment.filename).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase()),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':'sandbox'}});
       }
       if(!leadRoute&&req.method==='PUT'){
         if(user.role!=='admin'&&attachment.uploadedBy!==user.id)fail('Менять архив может автор файла или команда',403);
@@ -381,6 +423,15 @@ export async function api(req, env) {
     }
     if (path === "/api/leads" && req.method === "GET") {
       requireUser();
+      if(env.OS5_PRICES&&user.role==='client')return json({leads:await all(`SELECT l.*,
+        CASE WHEN m.user_id IS NOT NULL THEN 'Проект подключён' WHEN p.id IS NOT NULL THEN 'Проект готовится к подключению'
+          WHEN d.id IS NOT NULL THEN 'Согласовываем условия'
+          WHEN w.stage='qualified' THEN 'Уточнили задачу' WHEN w.stage='contact' THEN 'На связи'
+          WHEN w.stage='closed' THEN 'Обращение закрыто' ELSE l.status END AS pipelineStatus
+        FROM leads l LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id
+        LEFT JOIN os5_deals d ON d.request_id=l.id AND d.archived_at IS NULL
+        LEFT JOIN os5_projects p ON p.deal_id=d.id
+        LEFT JOIN os5_memberships m ON m.project_id=p.id AND m.user_id=l.user_id WHERE l.user_id=? ORDER BY l.created DESC`,user.id)});
       return json({
         leads:
           user.role === "admin"
@@ -395,7 +446,9 @@ export async function api(req, env) {
     if (match) {
       requireUser();
       const lead = await one("SELECT * FROM leads WHERE id=?", match[1]);
-      if (!lead || (user.role !== "admin" && lead.user_id !== user.id))
+      const assigned=lead&&match[2]&&env.OS5_PRICES&&user.role==='manager'&&await one(
+        'SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND responsible_id=?',lead.id,user.id);
+      if (!lead || (user.role !== "admin" && lead.user_id !== user.id&&!assigned))
         fail("Проект не найден", 404);
       if (match[2]) {
         if (req.method === "GET")

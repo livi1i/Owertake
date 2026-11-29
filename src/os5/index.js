@@ -3,6 +3,7 @@ import {S,ui,clientPages,defaultAppearance,applyData,pageData,os,request,get,id,
 import {playEntrance,refreshBrand,toggleMotion} from './brand.js';
 import {mayAssignLead,pipelineView} from './pipeline.js';
 import {documentWorkspace} from './document-flow.js';
+import {showSharedDocument} from './shared-document.js';
 
 const managerPages=['overview','requests','deals','projects','client-service','service-requests','support','infrastructure','settings'];
 const owner=()=>S.user?.role==='admin';
@@ -14,8 +15,8 @@ const supported=action=>{
   if (verb==='go') return allowedPages().includes(type);
   if (verb==='stageEditor') return owner()&&type==='deals';
   if (verb==='archive') return owner()&&['clients','deals'].includes(type);
-  if (verb==='add') return type==='support'||(owner()&&!(type==='doc'&&S.docflowAvailable)&&['request','client','deal','partner','brief','task','infra','doc','payment','mail','membership'].includes(type));
-  if (verb==='edit') return owner()&&['task','request','deal','client','brief','infra','mail','user'].includes(type);
+  if (verb==='add') return type==='support'||(type==='request'&&S.user.role==='manager')||(owner()&&!(type==='doc'&&S.docflowAvailable)&&['request','client','deal','partner','brief','task','infra','doc','payment','mail','membership'].includes(type));
+  if (verb==='edit') return (type==='request'&&S.user.role==='manager')||(owner()&&['task','request','deal','client','brief','infra','mail','user'].includes(type));
   if (verb==='taskDone') return owner();
   return !['purge','sessionRevoke','security'].includes(verb);
 };
@@ -171,7 +172,7 @@ function accountForm(create, email='', created=false) {
 }
 
 function add(type,preset='') {
-  if (type==='request') return form(type,'Новая заявка',field('Имя заказчика','name','','text','required')+
+  if (type==='request') return form(type,'Новый лид',field('Имя заказчика','name','','text','required maxlength="80"')+
     field('Контакт','contact','','text','required')+field('Услуга или название задачи','service','','text','required')+textarea('Описание','description')+
     check('Клиент дал согласие на обработку данных для ответа на заявку','consent'));
   if (type==='doc') return form(type,'Новый счёт-договор',choice('Подтверждённая смета','quoteId',S.quotes.map(row=>({...row,label:row.title+' · '+money(row.total)+' · v'+row.revision})),'','label')+
@@ -210,12 +211,37 @@ async function detail(type,key) {
   if (type==='request') {
     const row=get('requests',key);
     if (!row) return;
-    return opened('Лид','',display([['Имя',row.name],['Контакт',row.contact],['Услуга',row.service],
-      ['Описание',row.description],['Источник',row.source],['Этап',row.status],['Ответственный',row.ownerName||'Без ответственного']])+
+    const [{links,archivedLinks,events},{attachments},{messages}]=await Promise.all([os('requests/'+key+'/materials'),request('leads/'+key+'/attachments'),
+      request('leads/'+key+'/messages')]);
+    const date=value=>new Date(value).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Moscow'});
+    const eventNames={created:'Лид создан',updated:'Карточка обновлена',assigned:'Ответственный изменён',
+      stage:'Этап изменён',converted:'Лид переведён в сделку','link-added':'Ссылка добавлена','link-archived':'Ссылка в архиве','link-restored':'Ссылка восстановлена'};
+    const linksList=links.map(link=>`<li><div><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.title)}</a>
+      <small>${esc(new URL(link.url).hostname)}</small></div>${btn('В архив','leadArchiveLink:'+key+':'+link.id,'sm soft')}</li>`).join('');
+    const files=attachments.filter(file=>!file.archived).map(file=>{
+      const path='/api/attachments/'+id(file.id);
+      const preview=/\.(png|webp|jpe?g)$/i.test(file.filename)?`<img class="lead-file-preview" src="${path}?preview=image" alt="" loading="lazy" width="54" height="48">`:icon('doc');
+      return `<li>${preview}<div><a href="${path}">${esc(file.filename)}</a><small>${Math.ceil(file.size/1024)} КБ · ${file.internal?'Для команды':'Клиентский файл'}</small></div>
+        ${file.canArchive?btn('В архив','leadArchiveFile:'+key+':'+file.id,'sm soft'):''}</li>`;
+    }).join('');
+    const activity=events.map(event=>`<li><div><b>${esc(eventNames[event.action]||event.action)}</b>
+      <small>${esc(date(event.created))}${event.author?' · '+esc(event.author):''}</small></div></li>`).join('');
+    const archived=archivedLinks.map(link=>`<li><div>${esc(link.title)}</div>${btn('Восстановить','leadRestoreLink:'+key+':'+link.id,'soft sm')}</li>`).join('')+
+      attachments.filter(file=>file.archived).map(file=>`<li><div>${esc(file.filename)}</div>${file.canArchive?btn('Восстановить','leadRestoreFile:'+key+':'+file.id,'soft sm'):''}</li>`).join('');
+    return opened(row.name,'Карточка лида · '+row.status,
       actions(owner()||get('deals',row.dealId)?btn(row.dealId?'Открыть сделку':'В сделку','requestToDeal:'+key,'primary'):'',
         row.dealId?'':btn('Перенести','chooseStage:requests:'+key,'soft'),
         mayAssignLead(row)?btn(row.ownerId?'Сменить ответственного':'Назначить ответственного','assignLead:'+key,'soft'):'',
-        btn('Изменить','edit:request:'+key,'soft'),flow.action('lead',key)));
+        btn('Редактировать','edit:request:'+key,'soft'),flow.action('lead',key))+
+      `<div class="lead-detail-grid"><section class="card"><h3>Данные лида</h3>${display([['Контакт',row.contact],['Услуга',row.service],
+        ['Описание',row.description],['Источник',row.source],['Ответственный',row.ownerName||'Без ответственного']])}</section>
+        <section class="card"><h3>История изменений</h3>${activity?'<ul class="lead-material-list">'+activity+'</ul>':'<p class="muted">История пока пуста.</p>'}</section></div>
+        <div class="lead-detail-grid"><section class="card"><div class="card-head"><h3>Файлы</h3>${btn('Добавить файл','leadFile:'+key,'soft sm')}</div>
+          ${files?'<ul class="lead-material-list">'+files+'</ul>':'<p class="muted">Приложите файл, изображение или PDF.</p>'}</section>
+        <section class="card"><div class="card-head"><h3>Ссылки</h3>${btn('Добавить ссылку','leadLink:'+key,'soft sm')}</div>
+          ${linksList?'<ul class="lead-material-list">'+linksList+'</ul>':'<p class="muted">Добавьте ссылку на материалы или референсы.</p>'}</section></div>`+
+      (archived?`<details class="card"><summary>Архив материалов</summary><ul class="lead-material-list">${archived}</ul></details>`:'')+
+      (row.userId?`<section class="card"><h3>Переписка с клиентом</h3>${leadMessages(messages)}${btn('Написать','leadMessage:'+key,'soft')}</section>`:''));
   }
   if (type==='client') {
     const row=get('clients',key);
@@ -313,8 +339,8 @@ function newQuote(dealId) {
   return form('quote','Смета',selection('Согласованный бриф','briefId',options,selected||'','required')+
     quoteFields(0)+'<div class="full"></div><div class="full">'+btn('Добавить строку','quoteLine','soft sm')+'</div>',{label:'Создать смету'});
 }
-const pdfData=file=>new Promise((resolve,reject)=>{
-  if (!file?.size||file.size>524288) return reject(Error('Выберите PDF не больше 512 КБ'));
+const pdfData=(file,limit=524288)=>new Promise((resolve,reject)=>{
+  if (!file?.size||file.size>limit) return reject(Error(limit>524288?'Выберите PDF не больше 1 МБ':'Выберите PDF не больше 512 КБ'));
   const reader=new FileReader();
   reader.addEventListener('load',()=>resolve(reader.result.split(',')[1]),{once:true});
   reader.addEventListener('error',()=>reject(Error('Файл не удалось прочитать')),{once:true});
@@ -341,6 +367,30 @@ function edit(type,key) {
 async function onAction(el) {
   const [verb,type,key,sub]=el.dataset.action.split(':');
   if(verb.startsWith('flow')) return flow.dispatch(verb,type,key);
+  if(verb==='leadLink')return form(verb,'Ссылка в карточке лида',field('Название','title','','text','required maxlength="140"')+
+    field('Адрес HTTPS','url','','url','required maxlength="1800"'),{key:type,label:'Добавить ссылку'});
+  if(verb==='leadFile')return form(verb,'Файл в карточке лида',
+    '<div class="field full"><label for="lead-upload">Выберите файл</label><input class="input" id="lead-upload" name="file" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.txt" required></div>',
+    {key:type,label:'Загрузить файл',desc:'PDF, DOCX, PNG, JPG, WebP или TXT до 1 МБ. Файл виден только команде.'});
+  if(verb==='leadRestoreLink'||verb==='leadRestoreFile') {
+    if(verb==='leadRestoreLink')await os('requests/'+type+'/materials/'+id(key),'PUT',{archived:false});
+    else await request('attachments/'+id(key),'PUT',{archived:false});
+    return saved('Материал восстановлен',()=>detail('request',type));
+  }
+  if(verb==='leadArchiveLink'||verb==='leadArchiveFile')return form(verb,'Перенести в архив',
+    '<input type="hidden" name="item" value="'+esc(key)+'">'+check('Убрать материал из активной карточки','confirmed'),{key:type,label:'В архив'});
+  if(verb==='clientIntakeForm'&&ui.clientPortal)return form(verb,'Обсудить проект',
+    field('Имя','name',S.profile.name,'text','required maxlength="80"')+
+    field('Телефон или почта','contact',S.profile.email,'text','required maxlength="200"')+
+    field('Что нужно','service','','text','required maxlength="100"')+textarea('Опишите задачу','description')+
+    check('Согласен на <a href="/personal-data-consent" target="_blank" rel="noopener">обработку персональных данных</a> для ответа на заявку','consent'),
+    {label:'Отправить заявку'});
+  if(verb==='portalRefresh'&&ui.clientPortal) {
+    await refresh();
+    return notify(S.portalHasProjects?'Доступ к проекту открыт':'Проект пока не подключён');
+  }
+  if(verb==='clientLead'&&ui.clientPortal)return clientLead(type);
+  if(verb==='leadMessage')return form(verb,'Сообщение',textarea('Ваше сообщение','text'),{key:type,label:'Отправить'});
   if (verb==='togglePassword') {
     const input=el.parentElement.querySelector('input');
     const visible=input.type==='password';
@@ -497,6 +547,17 @@ async function onAction(el) {
   if (verb==='accountSwitch'||verb==='accountCreate') return accountForm(verb==='accountCreate');
   if (verb==='accountLogout') {await request('logout','POST',{});return location.assign('/');}
 }
+function leadMessages(messages) {
+  return messages.length?'<ul class="lead-material-list">'+messages.map(item=>'<li><div><b>'+
+    esc(item.name)+'</b><p>'+esc(item.text)+'</p></div></li>').join('')+'</ul>':'<p class="muted">Сообщений пока нет.</p>';
+}
+async function clientLead(key) {
+  const row=S.portalLeads.find(lead=>lead.id===key);
+  if(!row)return;
+  const {messages}=await request('leads/'+key+'/messages');
+  return opened(row.service,row.pipelineStatus||row.status,display([['Задача',row.description]])+
+    '<section class="card"><h3>Переписка</h3>'+leadMessages(messages)+btn('Написать','leadMessage:'+key,'soft')+'</section>');
+}
 async function maintenanceDetail(key) {
   const plan=get('maintenance',key);
   if (!plan) return;
@@ -522,6 +583,36 @@ async function submit(element) {
   const data=Object.fromEntries(new FormData(element));
   const type=element.dataset.form,key=element.dataset.id;
   if(type.startsWith('flow')) return flow.submit(type,key,data);
+  if(type==='clientIntakeForm'&&ui.clientPortal) {
+    await request('leads','POST',{...data,consent:data.consent==='on',consentVersion:'2026-11-16.1'});
+    return saved('Заявка отправлена');
+  }
+  if(type==='leadMessage') {
+    await request('leads/'+key+'/messages','POST',data);
+    return saved('Сообщение отправлено',()=>ui.clientPortal?clientLead(key):detail('request',key));
+  }
+  if(type==='leadLink') {
+    await os('requests/'+key+'/materials','POST',data);
+    return saved('Ссылка добавлена',()=>detail('request',key));
+  }
+  if(type==='leadFile') {
+    const file=data.file;
+    if(!file?.size||file.size>1048576)throw Error('Выберите файл размером до 1 МБ');
+    const base64=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result.split(',')[1]);
+      reader.onerror=()=>reject(Error('Не удалось прочитать файл'));
+      reader.readAsDataURL(file);
+    });
+    await request('leads/'+key+'/attachments','POST',{filename:file.name,base64,internal:true});
+    return saved('Файл добавлен',()=>detail('request',key));
+  }
+  if(type==='leadArchiveLink'||type==='leadArchiveFile') {
+    if(data.confirmed!=='on')return;
+    if(type==='leadArchiveLink')await os('requests/'+key+'/materials/'+id(data.item),'PUT',{});
+    else await request('attachments/'+id(data.item),'PUT',{archived:true});
+    return saved('Материал в архиве',()=>detail('request',key));
+  }
   if (type==='login'||type==='accountSwitch') {
     await request('login','POST',{email:data.email,password:data.password});
     return type==='accountSwitch'?location.assign('/cabinet'):location.reload();
@@ -555,7 +646,10 @@ async function submit(element) {
       choice('Карточка существующего клиента','clientId',S.clients,result.id,'name'),{key:draft.requestId,label:'Создать сделку'});
     return view.formOpen('deal','',draft);
   }
-  if (type==='request') await os('requests','POST',{...data,consent:data.consent==='on'});
+  if (type==='request') {
+    const {id}=await os('requests','POST',{...data,consent:data.consent==='on'});
+    return saved('Лид создан',()=>detail('request',id));
+  }
   else if (type==='deal'||type==='convertRequest') {
     const route=type==='deal'?'deals':'requests/'+key+'/convert';
     await os(route,'POST',{clientId:data.clientId,title:data.title});
@@ -574,7 +668,10 @@ async function submit(element) {
   else if (type==='membership') await os('projects/'+id(data.projectId)+'/memberships','POST',{userId:data.userId,basis:data.basis});
   else if (type==='mail') await os(key?'mail/'+key:'mail',key?'PUT':'POST',{recipient:data.to,subject:data.subject,body:data.body});
   else if (type==='reply') {await os('support/'+key+'/messages','POST',{body:data.body});return saved('Ответ добавлен',()=>detail('support',key));}
-  else if (type==='editrequest') await os('requests/'+key,'PUT',data);
+  else if (type==='editrequest') {
+    await os('requests/'+key,'PUT',{...data,version:get('requests',key)?.version});
+    return saved('Лид обновлён',()=>detail('request',key));
+  }
   else if (type==='editdeal') await os('deals/'+key,'PUT',{title:data.title,version:get('deals',key).version});
   else if (type==='edittask') await os('tasks/'+key,'PUT',{title:data.title,dueOn:data.due});
   else if (type==='editinfra') await os('infrastructure/'+key,'PUT',{renewedUntil:data.until});
@@ -714,6 +811,11 @@ window.addEventListener('popstate',()=>{
 });
 
 async function start() {
+  if(location.pathname==='/cabinet/share') {
+    document.body.className='theme-light';
+    showSharedDocument({pdfData});
+    return;
+  }
   const {user}=await request('me');
   if (!user) {
     document.getElementById('app').innerHTML=`<main id="content" class="workspace workspace-login" tabindex="-1">

@@ -19,7 +19,7 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
   }
   function register() {
     if(!S.docflowAvailable)return '';
-    return `<section class="card"><div class="card-head"><div><h2 class="card-title">Договоры и документы</h2>
+    return `<section class="card"><div class="card-head"><div><h2 class="card-title">Реестр</h2>
       <p class="card-sub">Основные договоры, дополнительные соглашения и документы по заказам.</p></div>
       ${ui.clientPortal?'':btn('Шаблоны','flowTemplates','soft sm')+(S.deals.length?btn('Новый договор','flowSelectDeal','primary sm'):'')}</div>
       <div class="filter-row"><label class="field">Поиск по номеру или типу<input class="input" name="flow-search" type="search"></label>
@@ -89,6 +89,7 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     const signedLink=signed?download('document-flow/'+id+'/signed/'+row.published_version,'Подписанный экземпляр'):'';
     const signAllowed=row.kind.startsWith('contract_')||row.kind.startsWith('addendum_')||row.kind.startsWith('act_')||row.kind.startsWith('termination_');
     const controls=`<div class="form-actions">${latestLink}${pdf}${signedLink}
+      ${!ui.clientPortal&&row.published_version?btn('Ссылки и материалы клиента','flowShares:'+id,'soft'):''}
       ${row.kind==='brief'&&row.published_version?btn(ui.clientPortal?'Заполнить бриф':'Ответы заказчика','flowBriefResponse:'+id,'soft'):''}
       ${S.user.role==='admin'&&!immutable&&version?.pdf_hash?btn('Выпустить','flowPublish:'+id,'primary'):''}
       ${S.user.role==='admin'&&row.published_version&&!signed&&!row.retired_at&&signAllowed?btn('Загрузить подписанный PDF','flowSign:'+id,'primary'):''}
@@ -118,11 +119,49 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       ${S.user.role==='admin'&&t.paymentQr&&!t.qrApproved?btn('Проверить получателя QR','flowQr:'+t.kind+':'+t.hash,'sm soft'):''}
       </div>`).join('')}</div>`,'wide');
   }
+  async function shares(id) {
+    const {shares,inbox}=await api(id+'/shares');
+    const alive=share=>!share.revoked_at&&Date.parse(share.expires_at)>Date.now();
+    const date=value=>new Date(value).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'});
+    const shareList=shares.map(share=>`<div class="list-item"><div>
+      <b>${share.revoked_at?'Отозвана':alive(share)?'Активна':'Срок истёк'}</b>
+      <small>До ${esc(date(share.expires_at))} · ${share.opened_at?'Открыта '+esc(date(share.opened_at)):'Ещё не открывали'}</small></div>
+      ${alive(share)?btn('Отозвать','flowRevokeShare:'+id+':'+share.id,'soft sm'):''}</div>`).join('');
+    const inboxList=inbox.map(item=>{
+      const answers=item.kind==='brief'?Object.values(JSON.parse(item.answers)).filter(Boolean):[];
+      return `<div class="list-item"><div><b>${item.kind==='signed'?'Получен PDF':'Получены ответы на бриф'}</b>
+        <small>Версия ${item.version} · ${esc(date(item.received_at))}</small>
+        ${answers.length?`<details><summary>Просмотреть ответы</summary>${answers.map(answer=>'<p>'+esc(answer)+'</p>').join('')}</details>`:''}</div>
+        ${item.kind==='signed'?download('document-flow/'+id+'/inbox/'+item.id,'Скачать PDF'):''}
+        ${item.kind==='signed'&&S.user.role==='admin'&&!detail.signed&&!detail.document.retired_at?btn('Проверить подпись','flowReviewShare:'+id+':'+item.id,'soft sm'):''}</div>`;
+    }).join('');
+    openModal('Ссылки и материалы клиента','Ссылка открывает только выпущенную версию документа. Передайте код отдельно.',
+      `<div class="form-actions">${detail.document.retired_at?'':btn('Создать ссылку','flowMakeShare:'+id,'primary')}</div>
+      <section class="card"><h3>Ссылки</h3>${shareList||'<p class="muted">Ссылок пока нет.</p>'}</section>
+      <section class="card"><h3>Полученные материалы</h3>${inboxList||'<p class="muted">Материалов пока нет.</p>'}</section>`,'wide');
+  }
   async function dispatch(verb,type,key) {
     if(verb==='flowContext')return contextList(type,key);
     if(verb==='flowPrepare')return prepare(type,key);
     if(verb==='flowDetail')return open(type);
     if(verb==='flowTemplates')return templates();
+    if(verb==='flowShares')return shares(type);
+    if(verb==='flowMakeShare')return form(verb,'Защищённая ссылка',selection('Срок действия','days',[
+      ['1','1 день'],['3','3 дня'],['7','7 дней'],['14','14 дней'],
+    ],'7','required'),{key:type,label:'Создать ссылку'});
+    if(verb==='flowRevokeShare')return form(verb,'Отозвать ссылку',
+      '<input type="hidden" name="share" value="'+esc(key)+'">'+check('Закрыть доступ по этой ссылке','reviewed'),{key:type,label:'Отозвать'});
+    if(verb==='flowReviewShare')return form(verb,'Проверка подписанного экземпляра',
+      '<input type="hidden" name="inboxId" value="'+esc(key)+'">'+
+      `<div class="full">${download('document-flow/'+type+'/inbox/'+key,'Скачать полученный PDF')}</div>`+
+      textarea('Основание проверки','basis')+check('Проверены все необходимые подписи и соответствие выпущенной версии','reviewed'),
+      {key:type,label:'Подтвердить подписи'});
+    if(verb==='flowCopy') {
+      const input=document.getElementById(key);
+      try {await navigator.clipboard.writeText(input.value);notify('Скопировано');}
+      catch {input.focus();input.select();}
+      return;
+    }
     if(verb==='flowBriefResponse') {
       const {fields,previous}=await api(type+'/brief-response');
       if(ui.clientPortal)return form(verb,'Бриф заказчика',Object.entries(fields).map(([name,label])=>
@@ -157,6 +196,29 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
       {key:type,label:'В архив'});
   }
   async function submit(type,key,data) {
+    if(type==='flowMakeShare') {
+      const result=await api(key+'/shares','POST',{days:Number(data.days)});
+      const url=location.origin+'/cabinet/share#'+result.token;
+      const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+      openModal('Ссылка создана',local?'Ссылка работает на этом компьютере. Для отправки клиенту нужен опубликованный кабинет.':
+        'Скопируйте ссылку и код сейчас. Код отправьте отдельно.',
+        `<div class="form-grid">${field('Ссылка','shareUrl',url,'text','readonly')}${field('Код доступа','shareCode',result.code,'text','readonly')}</div>
+        <div class="form-actions">${btn('Копировать ссылку','flowCopy:field:f-shareUrl','primary')}
+        ${btn('Копировать код','flowCopy:field:f-shareCode','soft')}${btn('К списку ссылок','flowShares:'+key,'soft')}</div>`,'wide');
+      return;
+    }
+    if(type==='flowRevokeShare') {
+      if(data.reviewed!=='on')return;
+      await api(key+'/shares/'+data.share,'POST',{});
+      return shares(key);
+    }
+    if(type==='flowReviewShare') {
+      await api(key+'/signed','POST',{version:detail.document.published_version,basis:data.basis,
+        reviewed:data.reviewed==='on',inboxId:data.inboxId});
+      notify('Подписи подтверждены');
+      await updateRegister();
+      return open(key);
+    }
     if(type==='flowSelectDeal')return prepare('deal',data.dealId,true);
     if(type==='flowBriefResponse') {
       await api(key+'/brief-response','POST',{answers:data});
@@ -197,7 +259,7 @@ export function documentWorkspace({S,ui,os,view,form,choice,check,download,pdfDa
     }
     if(type==='flowSign') {
       await api(key+'/signed','POST',{version:detail.document.published_version,basis:data.basis,
-        reviewed:data.reviewed==='on',pdf:await pdfData(data.pdf)});
+        reviewed:data.reviewed==='on',pdf:await pdfData(data.pdf,1048576)});
       await updateRegister();
       notify('Подписанный экземпляр сохранён');
     }

@@ -250,6 +250,43 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       LEFT JOIN os5_partners p ON p.id=r.partner_id
       WHERE ?=1 OR w.responsible_id=? ORDER BY l.created DESC`,Number(owner),user.id)});
   }
+  if ((owner||manager)&&section==='requests'&&id&&action==='materials') {
+    await get('leads',id);
+    if(!owner&&!await one('SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND responsible_id=?',id,user.id))os5NotFound();
+    const allowed='(?=1 OR EXISTS(SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND responsible_id=?))';
+    if(method==='GET')return json({
+      links:await all('SELECT id,title,url,created FROM os5_lead_links WHERE lead_id=? AND archived_at IS NULL ORDER BY created DESC',id),
+      archivedLinks:await all('SELECT id,title,created FROM os5_lead_links WHERE lead_id=? AND archived_at IS NOT NULL ORDER BY created DESC LIMIT 60',id),
+      events:await all(`SELECT a.action,a.created,u.name AS author FROM os5_audit a LEFT JOIN users u ON u.id=a.actor_id
+        WHERE a.entity='request' AND a.entity_id=? ORDER BY a.seq DESC LIMIT 30`,id),
+    });
+    if(method==='POST'&&!sub) {
+      const title=required(body.title,'Название ссылки',140);
+      const raw=required(body.url,'Ссылка',1800);
+      let url;
+      try {url=new URL(raw);}catch{fail('Укажите полную ссылку HTTPS');}
+      if(url.protocol!=='https:'||!url.hostname||url.username||url.password)fail('Используйте ссылку HTTPS без пароля');
+      const key=os5Id();
+      const result=await mutate(command(`INSERT INTO os5_lead_links(id,lead_id,title,url,created_by,created)
+        SELECT ?,?,?,?,?,? WHERE `+allowed+` AND (SELECT COUNT(*) FROM os5_lead_links WHERE lead_id=? AND archived_at IS NULL)<60`,
+        key,id,title,url.href,user.id,os5Stamp(),Number(owner),id,user.id,id),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,'request',?,?,?,? WHERE changes()=1`,user.id,id,'link-added',JSON.stringify({id:key}),os5Stamp()));
+      if(!(result[0].meta?.changes??result[0].changes))fail('Лид недоступен или достигнут лимит ссылок',409);
+      return json({id:key},201);
+    }
+    if(method==='PUT'&&sub) {
+      const archived=body.archived!==false;
+      const updated=await mutate(command(`UPDATE os5_lead_links SET archived_at=? WHERE id=? AND lead_id=?
+        AND (archived_at IS NULL)=? AND `+allowed+
+        (archived?'':' AND (SELECT COUNT(*) FROM os5_lead_links WHERE lead_id=? AND archived_at IS NULL)<60'),
+        archived?os5Stamp():null,sub,id,Number(archived),Number(owner),id,user.id,...(archived?[]:[id])),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,'request',?,?,?,? WHERE changes()=1`,user.id,id,archived?'link-archived':'link-restored',JSON.stringify({id:sub}),os5Stamp()));
+      if(!(updated[0].meta?.changes??updated[0].changes))fail('Материал изменился или достигнут лимит ссылок',409);
+      return json({ok:true});
+    }
+  }
   if ((owner||manager) && method==='POST' && section==='requests' && id && ['assign','stage'].includes(action)) {
     await get('leads',id);
     const state=await one('SELECT * FROM os5_lead_workflow WHERE lead_id=?',id);
@@ -298,22 +335,34 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     if (!(result[0].meta?.changes ?? result[0].changes)) fail('Сделка уже изменилась',409);
     return json({ok:true});
   }
-  if (!(manager && method==='POST' && section==='deals' && id && action==='assign')) staff();
-  if (section==='requests' && !action && (method==='POST'&&!id || method==='PUT'&&id)) {
+  if ((owner||manager)&&section==='requests' && !action && (method==='POST'&&!id || method==='PUT'&&id)) {
     const args=[required(body.name,'Имя',80),required(body.contact,'Контакт',200),
       required(body.service,'Услуга',100),required(body.description,'Описание',5000)];
     if (id) {
       await get('leads',id);
-      await mutate(command('UPDATE leads SET name=?,contact=?,service=?,description=? WHERE id=?',...args,id),commandAudit('request',id,'updated'));
+      const current=await one('SELECT version,responsible_id FROM os5_lead_workflow WHERE lead_id=?',id);
+      if(!owner&&current?.responsible_id!==user.id)os5NotFound();
+      const version=current?.version??0;
+      if((body.version!==undefined||manager)&&body.version!==version)fail('Карточка уже изменилась. Откройте её снова',409);
+      const changed=await mutate(command(`INSERT INTO os5_lead_workflow(lead_id,responsible_id,stage,version)
+        SELECT ?,NULL,'new',1 WHERE ?=1 OR EXISTS(SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND responsible_id=?)
+        ON CONFLICT(lead_id) DO UPDATE SET version=os5_lead_workflow.version+1 WHERE os5_lead_workflow.version=?`,
+        id,Number(owner),id,user.id,version),
+        command('UPDATE leads SET name=?,contact=?,service=?,description=? WHERE id=? AND changes()=1',...args,id),
+        command(`INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created)
+          SELECT ?,'request',?,?,?,? WHERE changes()=1`,user.id,id,'updated','{}',os5Stamp()));
+      if(!(changed[0].meta?.changes??changed[0].changes))fail('Карточка уже изменилась. Откройте её снова',409);
       return json({ok:true});
     }
     if (body.consent!==true) fail('Подтвердите согласие клиента на обработку данных');
     const key=os5Id(),created=os5Stamp();
     const consent={recordId:key,purpose:'inquiry',version:'2026-11-16.1',accepted:true,created,source:'staff-recorded',actor:user.id};
     await mutate(command('INSERT INTO leads(id,name,contact,service,description,created) VALUES (?,?,?,?,?,?)',key,...args,created),
-      command('INSERT INTO content(id,data) VALUES (?,?)','consent:'+key,JSON.stringify(consent)),commandAudit('request',key,'created'));
+      command('INSERT INTO content(id,data) VALUES (?,?)','consent:'+key,JSON.stringify(consent)),
+      ...(manager?[command("INSERT INTO os5_lead_workflow VALUES (?,?,'new',1)",key,user.id)]:[]),commandAudit('request',key,'created'));
     return json({id:key},201);
   }
+  if (!(manager && method==='POST' && section==='deals' && id && action==='assign')) staff();
   if (method==='GET' && !id) {
     const lists={
       clients:'SELECT * FROM os5_clients WHERE archived_at IS NULL ORDER BY created DESC',
