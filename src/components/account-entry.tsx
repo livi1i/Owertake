@@ -45,6 +45,10 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
     <section className="account-stage" aria-labelledby="account-page-title">
       <div className="account-inner">
         <div className="account-stage-grid">
+          <section className="account-form-frame">
+            <h1 id="account-page-title">{register?'Создайте аккаунт':'Войдите в свой кабинет'}</h1>
+            {children}
+          </section>
           <section className="account-demo" aria-label="Демонстрационный кабинет клиента">
             <div className="demo-toolbar"><span className="demo-badge">Демо-кабинет</span><button type="button" className="demo-alert" aria-label="Открыть сообщения" onClick={()=>navigate('messages')}><Bell size={17}/></button><span className="demo-profile"><UserRound size={16}/> Демо-клиент</span></div>
             <div className="demo-layout">
@@ -70,10 +74,6 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
                 </div>
               </div>
             </div>
-          </section>
-          <section className="account-form-frame">
-            <h1 id="account-page-title">{register?'Создайте аккаунт':<>Войдите в свой<br/>кабинет</>}</h1>
-            {children}
           </section>
         </div>
       </div>

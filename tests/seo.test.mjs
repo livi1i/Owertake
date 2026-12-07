@@ -21,6 +21,9 @@ test('metadata and structured data are escaped and local preview remains noindex
  const data=await seoContent(null,defaults);data.overrides['/services']={title:'Title </title><script>alert(1)</script>',description:'Quote " & text'};const page=seoResolve('/service',data);const source='<!doctype html><head><title>Old</title><meta name="description" content="Old"></head><div id="root"></div>';
  const html=seoHtml(source,'/service',page,'http://127.0.0.1:5178');assert.ok(!html.includes('<script>alert(1)</script>'));assert.match(html,/&lt;\/title&gt;/);assert.match(html,/noindex,nofollow/);assert.match(html,/application\/ld\+json/);assert.match(html,/Telegram-боты/);assert.match(html,/canonical/);assert.equal((html.match(/<title>/g)||[]).length,1);
  assert.match(seoHtml(source,'/service',page,seoPublicOrigin),/index,follow/);assert.match(seoHtml(source,'/privacy',seoResolve('/privacy',data),seoPublicOrigin),/noindex,nofollow/);
+ const unknownProject='/portfolio/does-not-exist';
+ assert.match(seoHtml(source,unknownProject,seoResolve(unknownProject,data),seoPublicOrigin),/data-http-status="404"/);
+ assert.doesNotMatch(html,/data-http-status/);
 });
 test('only admins can edit bounded metadata for public routes',async()=>{
  const db=database();const call=(path,body,cookie='',method)=>api(new Request('https://test.local/api/'+path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json',cookie},body:body?JSON.stringify(body):undefined}),{DB:db});

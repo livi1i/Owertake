@@ -1,0 +1,58 @@
+.missing-page {
+  display:grid;
+  align-items:center;
+  min-height:min(760px,100svh);
+  padding-block:calc(var(--integrated-nav-space,110px) + 35px) clamp(36px,6vw,92px);
+  background:radial-gradient(ellipse at 74% 58%,#066486b8,transparent 58%),linear-gradient(125deg,#021b3e,#03476c);
+  color:#f1fcff;
+}
+.missing-inner {
+  width:var(--site-content-width);
+  margin-inline:auto;
+  display:grid;
+  grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+  align-items:center;
+  gap:clamp(18px,4vw,70px);
+}
+.missing-copy h1 {
+  max-width:12ch;
+  color:inherit;
+  font:800 clamp(40px,6vw,90px)/1.02 "Archive Montserrat",Onest,sans-serif;
+  letter-spacing:-.05em;
+  margin:0;
+}
+.missing-copy p {max-width:37ch;margin:18px 0 0;color:#ddf4ff;font-size:clamp(1rem,1.45vw,1.25rem);line-height:1.55}
+.missing-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:clamp(22px,3vw,38px)}
+.missing-actions :is(a,.interior-primary) {min-height:48px;padding:8px clamp(17px,2.1vw,30px);justify-content:center;text-align:center;font-size:.95rem;font-weight:700}
+.missing-catalog {
+  display:inline-flex;
+  align-items:center;
+  border:1px solid #9ed5e5a1;
+  border-radius:999px;
+  color:#f1fcff;
+  font-weight:700;
+  transition:background-color .2s;
+}
+.missing-catalog:hover {background:#155a76}
+.missing-page a:focus-visible {outline:2px solid #a6ffdf;outline-offset:4px}
+.missing-art {
+  display:block;
+  width:100%;
+  height:auto;
+  filter:drop-shadow(0 18px 24px #00182b7a);
+  animation:missing-art-enter .55s cubic-bezier(.16,.78,.3,1) both;
+}
+@keyframes missing-art-enter {from {opacity:0;translate:0 10px} to {opacity:1;translate:0 0}}
+@media (max-width:780px) {
+  .missing-page {min-height:min(720px,100svh);padding-block:calc(var(--integrated-nav-space,115px) + 25px) 36px}
+  .missing-inner {grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(23px,6vw,45px);text-align:center}
+  .missing-copy h1,.missing-copy p {margin-inline:auto}
+  .missing-actions {justify-content:center}
+  .missing-art {grid-row:1;width:min(100%,470px)}
+}
+@media (max-width:400px) {
+  .missing-copy h1 {font-size:clamp(32px,9vw,40px)}
+  .missing-actions {gap:8px}
+}
+@media (prefers-reduced-motion:reduce) {.missing-art,.missing-catalog {animation:none;transition:none}}
+.effects-paused .missing-art {animation:none}

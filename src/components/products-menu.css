@@ -244,6 +244,19 @@ html[data-theme] .header.archive-nav .service-menu:not([open]) > summary:hover {
 }
 .archive-home-link .logo {white-space:nowrap}
 .service-menu-scroll {position:relative;z-index:1}
+@media (max-width:780px) {
+  html[data-theme] .header.archive-nav .product-nav {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  html[data-theme] .header.archive-nav .nav > a {padding-inline:4px;min-height:39px}
+  html[data-theme] .header.archive-nav .product-nav > a {height:39px;padding-inline:3px 0;font-size:clamp(11px,3vw,14px);white-space:nowrap}
+  html[data-theme] .header.archive-nav .product-nav .service-menu > summary {width:29px;height:39px}
+  html[data-theme] .header.archive-nav .nav > a {font-size:clamp(11px,3vw,14px)}
+}
+@media (max-width:410px) {
+  html[data-theme] .header.archive-nav .header-actions {gap:5px}
+  html[data-theme] .header.archive-nav .login-link {width:44px;min-width:44px;padding:0}
+  html[data-theme] .header.archive-nav .login-link .login-label {display:none}
+  html[data-theme] .header.archive-nav .login-link svg {display:block}
+}
 @media (prefers-reduced-motion:reduce) {
   html[data-theme] .header.archive-nav :is(.login-link,.archive-header-contact) {transition:none}
 }
