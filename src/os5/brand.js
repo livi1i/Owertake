@@ -5,7 +5,7 @@ import {ArchiveBackground} from '../components/archive-background';
 import {Logo} from '../components/logo';
 import './workspace-brand.css';
 
-function makeLogo() {
+export function makeLogo() {
   const node=document.createElement('span');
   node.className='workspace-logo';
   node.translate=false;
@@ -48,7 +48,7 @@ export function toggleMotion() {
   syncMotion();
 }
 
-export function refreshBrand(page, theme) {
+export function refreshBrand(page) {
   document.querySelectorAll('[data-workspace-logo]').forEach((slot,index)=>slot.replaceChildren(logos[index]));
   const surface=document.querySelector('[data-workspace-background]');
   if (surface) {
@@ -59,8 +59,8 @@ export function refreshBrand(page, theme) {
     }
     surface.prepend(artwork);
   }
-  document.documentElement.style.colorScheme=theme==='dark'?'dark':'light';
-  document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#021b3e':'#e7edf7';
+  document.documentElement.style.colorScheme='light';
+  document.querySelector('meta[name="theme-color"]').content='#e7edf7';
   syncMotion();
   if (screen===page) return;
   screen=page;

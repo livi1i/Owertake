@@ -166,7 +166,7 @@ export async function api(req, env) {
       if (a.count > limit)
         fail("Слишком много попыток. Попробуйте через 15 минут", 429);
     };
-    const recordConsent = async (id, purpose) => run("INSERT INTO content(id,data) VALUES (?,?)", "consent:" + id, JSON.stringify({recordId:id,purpose,version:body.consentVersion === '2026-11-16.1' ? body.consentVersion : 'legacy-unspecified',accepted:true,created:new Date().toISOString()}));
+    const recordConsent = async (id, purpose) => run("INSERT INTO content(id,data) VALUES (?,?)", "consent:" + id, JSON.stringify({recordId:id,purpose,version:['2026-11-16.1','2026-12-04.1','2026-12-08.1'].includes(body.consentVersion) ? body.consentVersion : 'legacy-unspecified',accepted:true,created:new Date().toISOString()}));
     if (path === '/api/admin/consents' && req.method === 'GET') { requireAdmin(); return json({consents:(await all("SELECT data FROM content WHERE id LIKE 'consent:%' ORDER BY id")).map(r=>JSON.parse(r.data))}); }
     if ((path === '/api/services' || path === '/api/admin/services') && req.method === 'GET') {
       if(path.includes('/admin/'))requireAdmin();
@@ -272,7 +272,7 @@ export async function api(req, env) {
     if(path==='/api/admin/seo'){
       requireAdmin();if(req.method==='GET')return json({pages:(await all("SELECT data FROM content WHERE id LIKE 'seo:%'")).map(r=>JSON.parse(r.data))});
       if(req.method==='PUT'){
-        if(typeof body.path!=='string'||body.path.length>120||!/^\/(?:services(?:\/[a-z0-9-]+)?|portfolio(?:\/[a-z0-9-]+)?|about|contacts|faq)?$/.test(body.path)||typeof body.title!=='string'||body.title.length>160||typeof body.description!=='string'||body.description.length>320)fail('Проверьте адрес, заголовок (до 160) и описание (до 320 символов)');
+        if(typeof body.path!=='string'||body.path.length>120||!/^\/(?:home|services?(?:\/[a-z0-9-]+)?|portfolio(?:\/[a-z0-9-]+)?|about|contacts|faq)?$/.test(body.path)||typeof body.title!=='string'||body.title.length>160||typeof body.description!=='string'||body.description.length>320)fail('Проверьте адрес, заголовок (до 160) и описание (до 320 символов)');
         const item={path:body.path,title:body.title.trim(),description:body.description.trim()};await run('INSERT INTO content(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data','seo:'+item.path,JSON.stringify(item));return json({ok:true});
       }
     }
@@ -410,7 +410,7 @@ export async function api(req, env) {
       const sql="INSERT INTO leads(id,user_id,name,contact,service,description,created) VALUES (?,?,?,?,?,?,?)";
       const args=[id,user?.id||null,name,contact,service,description,created];
       if (env.OS5_PRICES) {
-        const consent={recordId:id,purpose:'inquiry',version:body.consentVersion==='2026-11-16.1'?body.consentVersion:'legacy-unspecified',accepted:true,created};
+        const consent={recordId:id,purpose:'inquiry',version:['2026-11-16.1','2026-12-04.1','2026-12-08.1'].includes(body.consentVersion)?body.consentVersion:'legacy-unspecified',accepted:true,created};
         const mutations=[db.prepare(sql).bind(...args),db.prepare('INSERT INTO content(id,data) VALUES (?,?)').bind('consent:'+id,JSON.stringify(consent))];
         if (typeof body.referral==='string' && /^[a-z0-9][a-z0-9-]{2,39}$/.test(body.referral)) {
           mutations.push(db.prepare('INSERT INTO os5_referrals(request_id,partner_id,created) SELECT ?,id,? FROM os5_partners WHERE active=1 AND code=?')

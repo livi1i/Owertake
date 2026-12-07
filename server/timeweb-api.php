@@ -9,13 +9,26 @@ function stamp():string{return gmdate('Y-m-d\TH:i:s.000\Z');}
 function query(string $sql,array $p=[]):PDOStatement{global $db;$s=$db->prepare($sql);$s->execute($p);return $s;}
 function one(string $sql,array $p=[]){return query($sql,$p)->fetch(PDO::FETCH_ASSOC)?:null;}
 function many(string $sql,array $p=[]):array{return query($sql,$p)->fetchAll(PDO::FETCH_ASSOC);}
-function record_consent(string $id,string $purpose):void{global $body;query('INSERT INTO content(id,data) VALUES (?,?)',['consent:'.$id,json_encode(['recordId'=>$id,'purpose'=>$purpose,'version'=>($body['consentVersion']??'')==='2026-11-16.1'?'2026-11-16.1':'legacy-unspecified','accepted'=>true,'created'=>stamp()],JSON_UNESCAPED_UNICODE)]);}
+function record_consent(string $id,string $purpose):void{global $body;query('INSERT INTO content(id,data) VALUES (?,?)',['consent:'.$id,json_encode(['recordId'=>$id,'purpose'=>$purpose,'version'=>in_array($body['consentVersion']??'',['2026-11-16.1','2026-12-04.1','2026-12-08.1'],true)?$body['consentVersion']:'legacy-unspecified','accepted'=>true,'created'=>stamp()],JSON_UNESCAPED_UNICODE)]);}
 function signedin():void{global $user;if(!$user)bad('Войдите в аккаунт',401);}
 function admin():void{global $user;signedin();if($user['role']!=='admin')bad('Доступ только для команды',403);}
 function rate(string $type,int $limit):void{$key=$type.':'.($_SERVER['REMOTE_ADDR']??'local');$t=nowms();query('INSERT INTO attempts(key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END, expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',[$key,$t+900000,$t,$t]);if(one('SELECT count FROM attempts WHERE key=?',[$key])['count']>$limit)bad('Слишком много попыток. Попробуйте через 15 минут',429);}
+$publicOnly=defined('ENOWAVE_PUBLIC_ONLY')&&ENOWAVE_PUBLIC_ONLY;
+if($publicOnly){
+ $publicPath=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
+ $publicMethod=$_SERVER['REQUEST_METHOD'];
+ header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'");
+ if(str_starts_with($publicPath,'/api/')&&(!in_array($publicMethod,['GET','HEAD'],true)||!in_array($publicPath,['/api/health','/api/content','/api/services','/api/faq'],true))){
+  reply(['error'=>'Маршрут недоступен'],404);
+ }
+ if(preg_match('~^/(account|register|admin|cabinet|brief|personal-data-consent|marketing-consent|cookies)(?:/|$)~D',$publicPath)){
+  http_response_code(404);header('Cache-Control: no-store');exit;
+ }
+}
 try{
  $db=new PDO('sqlite:'.$private.'/data.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_TIMEOUT=>10]);$db->exec('PRAGMA foreign_keys=ON');$db->exec('PRAGMA busy_timeout=10000');
- if(!one("SELECT name FROM sqlite_master WHERE name='users'")){$lock=fopen($private.'/schema.lock','c');flock($lock,LOCK_EX);if(!one("SELECT name FROM sqlite_master WHERE name='users'")){$db->beginTransaction();$db->exec(file_get_contents($private.'/schema.sql'));$db->commit();chmod($private.'/data.sqlite',0600);}flock($lock,LOCK_UN);fclose($lock);}
+ if($publicOnly)$db->exec("PRAGMA query_only=ON");
+ if(!$publicOnly&&!one("SELECT name FROM sqlite_master WHERE name='users'")){$lock=fopen($private.'/schema.lock','c');flock($lock,LOCK_EX);if(!one("SELECT name FROM sqlite_master WHERE name='users'")){$db->beginTransaction();$db->exec(file_get_contents($private.'/schema.sql'));$db->commit();chmod($private.'/data.sqlite',0600);}flock($lock,LOCK_UN);fclose($lock);}
  $method=$_SERVER['REQUEST_METHOD'];$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$body=[];
  if(!str_starts_with($path,'/api/')){
   if(!in_array($method,['GET','HEAD'],true))reply(['error'=>'Метод не поддерживается'],405);
@@ -30,10 +43,12 @@ try{
  }
  if(!in_array($method,['GET','HEAD'],true)){
   if(!str_contains($_SERVER['CONTENT_TYPE']??'','application/json'))bad('Ожидается JSON',415);
-  $origin=$_SERVER['HTTP_ORIGIN']??'';if($origin&&$origin!==$config['origin'])bad('Недопустимый источник запроса',403);
+  $origin=$_SERVER['HTTP_ORIGIN']??'';
+  $enowaveOrigin=$origin==='https://enowave.ru'&&($_SERVER['HTTP_HOST']??'')==='enowave.ru'&&$config['origin']==='https://helmerzy.tw1.ru';
+  if($origin&&$origin!==$config['origin']&&!$enowaveOrigin)bad('Недопустимый источник запроса',403);
   $requestLimit=$method==='POST'&&preg_match('~^/api/(?:leads/[\w-]+/attachments|os5/invoices/[\w-]+/(?:issue|signed))$~',$path)?710000:20000;$raw=file_get_contents('php://input',false,null,0,$requestLimit+1);if(strlen($raw)>$requestLimit)bad('Запрос слишком большой',413);$body=json_decode($raw,true);if(!is_array($body))bad('Некорректный запрос');
  }
- $cookie=$_COOKIE['ot_session']??'';$user=$cookie?one('SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token=? AND s.expires>?',[hash('sha256',$cookie),nowms()]):null;
+ $cookie=$publicOnly?'':($_COOKIE['ot_session']??'');$user=$cookie?one('SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token=? AND s.expires>?',[hash('sha256',$cookie),nowms()]):null;
  if(preg_match('~^/api/os5(?:/|$)~',$path)){
   if(!function_exists('os5_dispatch'))reply(['enabled'=>false],$path==='/api/os5/status'?200:503);
   try{os5_dispatch($path,$method,$body);}catch(PDOException $error){os5_error($error);}
@@ -78,7 +93,7 @@ try{
   if(!$leadRoute&&$method==='PUT'){if($user['role']!=='admin'&&$attachment['uploadedBy']!==$user['id'])bad('Менять архив может автор файла или команда',403);if(!is_bool($body['archived']??null))bad('Проверьте статус файла');$attachment['archived']=$body['archived'];$updated=query('UPDATE content SET data=? WHERE id=? AND data=?',[json_encode($attachment,JSON_UNESCAPED_UNICODE),'attachment:'.$id,$row['data']]);if(!$updated->rowCount())bad('Файл изменился. Обновите список',409);reply(['attachment'=>$meta($attachment)]);}
   reply(['error'=>'Метод не поддерживается'],405);
  }
- if($path==='/api/admin/seo'){admin();if($method==='GET')reply(['pages'=>array_map(fn($r)=>json_decode($r['data'],true),many("SELECT data FROM content WHERE id LIKE 'seo:%'"))]);if($method==='PUT'){if(!is_string($body['path']??null)||strlen($body['path'])>120||!preg_match('~^/(?:services(?:/[a-z0-9-]+)?|portfolio(?:/[a-z0-9-]+)?|about|contacts|faq)?$~D',$body['path'])||!is_string($body['title']??null)||mb_strlen($body['title'])>160||!is_string($body['description']??null)||mb_strlen($body['description'])>320)bad('Проверьте адрес, заголовок и описание');$item=['path'=>$body['path'],'title'=>trim($body['title']),'description'=>trim($body['description'])];query('INSERT INTO content(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',['seo:'.$item['path'],json_encode($item,JSON_UNESCAPED_UNICODE)]);reply(['ok'=>true]);}}
+ if($path==='/api/admin/seo'){admin();if($method==='GET')reply(['pages'=>array_map(fn($r)=>json_decode($r['data'],true),many("SELECT data FROM content WHERE id LIKE 'seo:%'"))]);if($method==='PUT'){if(!is_string($body['path']??null)||strlen($body['path'])>120||!preg_match('~^/(?:home|services?(?:/[a-z0-9-]+)?|portfolio(?:/[a-z0-9-]+)?|about|contacts|faq)?$~D',$body['path'])||!is_string($body['title']??null)||mb_strlen($body['title'])>160||!is_string($body['description']??null)||mb_strlen($body['description'])>320)bad('Проверьте адрес, заголовок и описание');$item=['path'=>$body['path'],'title'=>trim($body['title']),'description'=>trim($body['description'])];query('INSERT INTO content(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',['seo:'.$item['path'],json_encode($item,JSON_UNESCAPED_UNICODE)]);reply(['ok'=>true]);}}
  if($path==='/api/me')reply(['user'=>$user]);
  if($path==='/api/health')reply(['ok'=>true,'storage'=>'sqlite','release'=>basename($release)]);
  if($path==='/api/admin/claim'&&$method==='POST'){signedin();rate('admin',5);if(!is_string($body['key']??null)||!hash_equals($config['admin_key'],$body['key']))bad('Неверный ключ настройки',403);$db->beginTransaction();if(one("SELECT id FROM users WHERE role='admin' LIMIT 1"))bad('Администратор уже назначен',409);query("UPDATE users SET role='admin' WHERE id=?",[$user['id']]);$db->commit();reply(['ok'=>true]);}

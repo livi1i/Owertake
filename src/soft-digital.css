@@ -77,8 +77,6 @@ html[data-theme] .header .btn.dark,html[data-theme] .btn.purple,html[data-theme]
 }
 html[data-theme] .header :is(.nav a,.service-menu summary,.login-link,.theme-picker summary) { color: var(--ink); }
 html[data-theme] .header :is(.nav a:hover,.service-menu summary:hover,.service-menu[open] summary,.theme-picker summary:hover) { background: var(--ui-soft); color: var(--purple); }
-html[data-theme] .header .logo-mark i { background: #397bfc; }
-html[data-theme] .header .logo-mark i:last-child { background: #1749e8; }
 html[data-theme] .header .login-link {
   background: var(--soft-card);
   border: 1px solid var(--line);

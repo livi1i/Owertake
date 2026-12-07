@@ -585,13 +585,13 @@ function Estimate({ notify }: { notify: (s: string) => void }) {
           <button
             className="btn dark"
             onClick={() => {
-              const text = `OVERTAKE — коммерческое предложение\n${title}\nПредварительная стоимость: ${money(total)}\nСостав работ и сроки согласуются отдельно.\n`;
+              const text = `ENOWAVE — коммерческое предложение\n${title}\nПредварительная стоимость: ${money(total)}\nСостав работ и сроки согласуются отдельно.\n`;
               const u = URL.createObjectURL(
                 new Blob([text], { type: "text/plain;charset=utf-8" }),
               );
               const a = document.createElement("a");
               a.href = u;
-              a.download = "OVERTAKE-предложение.txt";
+              a.download = "ENOWAVE-предложение.txt";
               a.click();
               setTimeout(() => URL.revokeObjectURL(u), 1000);
             }}

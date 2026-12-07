@@ -8,7 +8,7 @@ import holodilka from '../assets/hero-holodilka.webp?inline';
 import './hero-showcase.css';
 
 const windows = [
-  {layer:'back',title:'OVERTAKE · Калькулятор',src:calculator,width:900,height:361},
+  {layer:'back',title:'ENOWAVE · Калькулятор',src:calculator,width:900,height:361},
   {layer:'middle',title:'AMORETERNO',src:amoreterno,width:940,height:653},
   {layer:'front',title:'Холодилка',src:holodilka,width:940,height:529},
 ] as const;
@@ -57,7 +57,7 @@ export function HeroShowcase({paused}:{paused:boolean}) {
   }
 
   return <div ref={root} className="hero-showcase" role="img"
-    aria-label="Превью проектов «Холодилка», AMORETERNO и калькулятора OVERTAKE с демонстрационными уведомлениями."
+    aria-label="Превью проектов «Холодилка», AMORETERNO и калькулятора ENOWAVE с демонстрационными уведомлениями."
     onPointerMove={aim} onPointerLeave={reset} onPointerCancel={reset}>
     <div className="showcase-halo" aria-hidden="true"/>
     <div className="showcase-space" aria-hidden="true">

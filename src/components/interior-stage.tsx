@@ -2,10 +2,14 @@ import type {ReactNode} from 'react';
 import {ArrowRight} from 'lucide-react';
 import {Reveal} from './reveal';
 
-export function InteriorHero({label,title,description,action,art,className=''}:{
-  label?:string;title:string;description:ReactNode;action?:ReactNode;art:ReactNode;className?:string;
+export function HeroDiscussLink() {
+  return <a className="archive-action archive-mint site-hero-discuss" href="#request">Обсудить проект</a>;
+}
+
+export function InteriorHero({label,title,description,action,art,className='',discuss=false}:{
+  label?:string;title:string;description:ReactNode;action?:ReactNode;art:ReactNode;className?:string;discuss?:boolean;
 }) {
-  return <header className={`interior-hero ${className}`}>
+  return <header className={`interior-hero ${className}${discuss?' site-hero-with-discuss':''}`}>
     <div className="interior-hero-grid">
       <div className="interior-hero-copy">
         {label&&<p className="interior-kicker">{label}</p>}
@@ -14,6 +18,7 @@ export function InteriorHero({label,title,description,action,art,className=''}:{
         {action}
       </div>
       <div className="interior-hero-art">{art}</div>
+      {discuss&&<HeroDiscussLink/>}
     </div>
   </header>;
 }

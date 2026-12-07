@@ -3,7 +3,7 @@ import {ArrowLeft,Bolt,Check} from 'lucide-react';
 import {mergeServices,serviceCategories,servicesRequest,type AgencyService} from '../lib/services';
 import {offerCode,offerPrice,formatPrice,type PriceOverrides} from '../lib/public-prices';
 import {buildProjectQuote,designLevels,urgentRate,projectPresets,type DesignLevel} from '../lib/project-quote';
-import {LeadSection,type LeadPrefill} from './lead-section';
+import {ProjectContact,type LeadPrefill} from './lead-section';
 import {CalculatorArt} from './calculator-art';
 import {StudioSelect} from './studio-select';
 import './project-calculator.css';
@@ -71,7 +71,7 @@ export function ProjectCalculator({prices,contacts,embedded=false,onRequest}:{pr
   const Container=embedded?"div":"main";
   return <Container id={embedded?undefined:"main"} className="project-calculator">
     {embedded ? <p className="embedded-calculator-intro">Выберите параметры проекта. Предварительная сумма обновится сразу.</p> : <>
-      <a className="catalog-back" href="/services#calculator"><ArrowLeft size={17}/> Продукты и решения</a>
+      <a className="catalog-back" href="/service#calculator"><ArrowLeft size={17}/> Продукты и решения</a>
       <header className="page-banner config-heading" data-enter><div><h1>Сколько стоит<br/>ваш проект?</h1><p>Выберите задачу и функции. Расчёт обновится сразу и перейдёт в заявку вместе с составом работ.</p></div><CalculatorArt/></header>
     </>}
     {loading ? <p role="status" className="config-empty">Загружаем прайс…</p> : error ? <div role="alert" className="config-empty"><p>{error}</p><button className="btn purple" onClick={load}>Повторить</button></div> : <div className="config-layout">
@@ -108,6 +108,6 @@ export function ProjectCalculator({prices,contacts,embedded=false,onRequest}:{pr
         <button className="btn purple full" onClick={requestQuote}>Получить расчёт</button>
       </aside>
     </div>}
-    {!embedded && <div ref={formAnchor} className="request-anchor"><LeadSection contacts={contacts} prefill={prefill} heading="Отправить расчёт команде"/></div>}
+    {!embedded && <div ref={formAnchor} className="request-anchor"><ProjectContact contacts={contacts} prefill={prefill}/></div>}
   </Container>;
 }

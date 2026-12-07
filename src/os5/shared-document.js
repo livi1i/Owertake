@@ -1,3 +1,5 @@
+import {makeLogo} from './brand.js';
+
 const safe=value=>String(value??'').replace(/[&<>"']/g,character=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
 })[character]);
@@ -9,17 +11,20 @@ export function showSharedDocument({pdfData}) {
   let loading=false;
   let opened;
   const wrap=(title,body)=>`<main class="workspace share-workspace"><section class="card" aria-labelledby="share-title">
-    <a href="/" class="share-brand">OVERTAKE</a><h1 id="share-title">${safe(title)}</h1>${body}
+    <a href="/home" class="share-brand" aria-label="ENOWAVE — главная"></a><h1 id="share-title">${safe(title)}</h1>${body}
     <p class="share-status" role="status"></p></section></main>`;
   const status=message=>{root.querySelector('.share-status').textContent=message;};
   const valid=/^[a-f0-9]{64}$/.test(token);
-  root.innerHTML=wrap('Документ от OVERTAKE',valid?
+  root.innerHTML=wrap('Документ от ENOWAVE',valid?
     `<p class="muted">Введите код, который вам передал менеджер отдельным сообщением.</p>
     <form class="share-form" data-share="open"><label for="share-code">Код доступа</label>
     <input id="share-code" name="code" class="input" required autocomplete="off" spellcheck="false"
       autocapitalize="characters" pattern="[A-Fa-f0-9]{12}" maxlength="12">
     <button class="btn primary" type="submit">Открыть документ</button></form>`:
     '<p class="muted">Откройте полную ссылку из сообщения менеджера.</p>');
+
+  const logo=makeLogo();
+  root.querySelector('.share-brand').append(logo);
 
   async function call(action, data={}) {
     const response=await fetch('/api/document-share',{method:'POST',credentials:'omit',cache:'no-store',
@@ -40,6 +45,7 @@ export function showSharedDocument({pdfData}) {
     root.innerHTML=wrap(data.title,`<p class="muted">${safe(data.number)} · версия ${Number(data.version)}</p>
       <button class="btn soft" type="button" data-share-download>Скачать PDF</button>
       <p class="muted">Ссылка действует до ${safe(expires)} по Москве.</p>${upload}${brief}`);
+    root.querySelector('.share-brand').append(logo);
     root.querySelector('h1').tabIndex=-1;
     root.querySelector('h1').focus();
   }

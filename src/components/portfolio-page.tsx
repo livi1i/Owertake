@@ -1,13 +1,17 @@
 import {useEffect,useState} from 'react';
 import {PointerArtwork} from './pointer-artwork';
-import {ArrowLeft,ArrowRight,ChartNoAxesColumnIncreasing,Check,Layers,Target} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Check,Layers,Monitor,Send} from 'lucide-react';
 import {portfolioItems,projectSlug,type PortfolioProject} from '../lib/portfolio';
 import {ProjectSiteLink} from './live-projects';
 import {projectUrl} from '../lib/project-url';
-import {LeadSection} from './lead-section';
+import {ProjectContact} from './lead-section';
 import {Reveal} from './reveal';
 import {CaseReview} from './case-review';
 import {InteriorCTA,InteriorHero} from './interior-stage';
+import {PortfolioDevice,portfolioFrames} from './portfolio-device';
+import {useArchivePause} from './archive-home-details';
+import {useStageCycle} from './use-stage-cycle';
+import ideaArt from '../assets/portfolio-showcase/idea-pencil.webp';
 import './portfolio-showcase.css';
 import amoreterno from '../assets/interior-v2/amoreterno.webp';
 import holodilka from '../assets/interior-v2/holodilka.webp';
@@ -17,14 +21,10 @@ import amoreternoCover from '../assets/portfolio-showcase/amoreterno.webp';
 import holodilkaCover from '../assets/portfolio-showcase/holodilka.webp';
 import wheelCover from '../assets/portfolio-showcase/wheel.webp';
 import xploreCover from '../assets/portfolio-showcase/xplore.webp';
-import glassPanels from '../assets/portfolio-showcase/glass.webp';
-import arrowArt from '../assets/portfolio-showcase/arrow.webp';
+import glassPanels from '../assets/portfolio-showcase/browser-glass.webp';
+import arrowArt from '../assets/portfolio-showcase/cta-glass-arrow.webp';
+import designArt from '../assets/portfolio-showcase/process-glass.webp';
 
-const features=[
-  {Icon:Layers,title:'Разные направления',text:'Сайты, Mini Apps, CRM и интеграции.'},
-  {Icon:Target,title:'Реальные задачи',text:'Каталоги, заявки и автоматизация работы.'},
-  {Icon:ChartNoAxesColumnIncreasing,title:'Готовые продукты',text:'Откройте кейс и попробуйте сайт или приложение.'},
-];
 const featured:Record<string,{theme:string;image:string;summary:string}> = {
   amoreterno:{theme:'amoreterno',image:amoreterno,summary:'Сайт студии свадебных приглашений'},
   holodilka:{theme:'holodilka',image:holodilka,summary:'Каталог холодильного оборудования и комплектующих'},
@@ -51,7 +51,7 @@ function categoryName(project:PortfolioProject) {
 function PortfolioGlass() {
   return <PointerArtwork className="portfolio-glass-target">
     <img className="portfolio-glass-image" src={glassPanels} alt="" decoding="async" fetchPriority="high"
-      width={1100} height={733} draggable={false}/>
+      width={1576} height={998} draggable={false}/>
   </PointerArtwork>;
 }
 function CaseMedia({project,hero=false}:{project:PortfolioProject;hero?:boolean}) {
@@ -67,22 +67,43 @@ function CaseTile({project}:{project:PortfolioProject}) {
   const slug=projectSlug(project);
   const tile=featured[slug];
   return <a className="interior-case-tile" href={'/portfolio/'+slug} data-case-theme={tile?.theme||'default'}>
-    <div className="interior-case-copy"><h2>{slug==='randweelore'&&project.title==='Крутика! · RANDWEELORE'
-      ? <>Крутика!<br/><span className="portfolio-wheel-name">RANDWEELORE</span></>:project.title}</h2>
+    <div className="interior-case-copy"><span className="portfolio-case-tag">{categoryName(project)==='Mini Apps'?<Send size={17} aria-hidden="true"/>:<Monitor size={17} aria-hidden="true"/>}{categoryName(project)}</span>
+      <h3>{slug==='randweelore'&&project.title==='Крутика! · RANDWEELORE'
+      ? <>Крутика! ·<br/><span className="portfolio-wheel-name">RANDWEELORE</span></>:project.title}</h3>
       <p>{tile?.summary??project.description}</p><span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span></div>
     <div className="interior-case-art" aria-hidden="true"><CaseMedia project={project}/></div>
   </a>;
 }
 
-export function PortfolioPage({contacts}:{contacts:Record<string,string>}) {
+function PortfolioProcess({effectsPaused}:{effectsPaused:boolean}) {
+  const stages=[
+    {title:'Идея',text:'Обсуждаем задачу и определяем, каким должен быть результат',visual:<img src={ideaArt} alt="" loading="lazy" decoding="async"/>},
+    {title:'Концепция',text:'Анализ задачи, структура и прототипы',visual:<div className="portfolio-wireframe"><i/><i/><i/><span><Monitor size={42}/></span><b/><b/><b/></div>},
+    {title:'Дизайн',text:'Визуальная концепция и проработка интерфейса',visual:<img src={designArt} alt="" loading="lazy" decoding="async"/>},
+    {title:'Готовый продукт',text:'Разработка, настройка и запуск проекта',visual:<img src={amoreternoCover} alt="" loading="lazy" decoding="async"/>},
+  ];
+  const paused=useArchivePause(effectsPaused);
+  const {track,active}=useStageCycle(stages.length,paused);
+  return <section className="interior-wrap portfolio-process" aria-labelledby="portfolio-process-heading">
+    <div className="portfolio-process-heading"><h2 id="portfolio-process-heading">От идеи до результата</h2><p>Превращаем задачу в готовый цифровой продукт — поэтапно и с вниманием к деталям.</p></div>
+    <ol ref={track} data-playing={!paused}>{stages.map(({title,text,visual},index)=><li key={title}
+      data-current={!paused&&active===index} data-complete={paused||active>=index}>
+      <div className="portfolio-process-art" aria-hidden="true">{visual}{index<stages.length-1&&<span className="portfolio-process-arrow"><ArrowRight size={19}/></span>}</div>
+      <h3><span>0{index+1}</span> {title}</h3><p>{text}</p>
+    </li>)}</ol>
+  </section>;
+}
+
+export function PortfolioPage({contacts,effectsPaused=false}:{contacts:Record<string,string>;effectsPaused?:boolean}) {
   const [items,setItems]=useState<PortfolioProject[]>([]);
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Все проекты');
   const slug=location.pathname.split('/')[2];
   const project=items.find(item=>projectSlug(item)===slug);
+  const heroFrame=portfolioFrames.findIndex(item=>item.slug===slug);
   const real=items.filter(item=>!item.concept).sort((left,right)=>caseOrder(left)-caseOrder(right));
-  const categories=[...new Set(['Все проекты','Сайты','Mini Apps','CRM',...real.map(categoryName)])];
+  const categories=['Все проекты',...[...new Set(real.map(categoryName))].sort((a,b)=>a==='Сайты'?-1:b==='Сайты'?1:a.localeCompare(b,'ru'))];
   const filtered=category==='Все проекты'?real:real.filter(item=>categoryName(item)===category);
   const botAddress=projectUrl(project?.url);
   const wheel=botAddress?.hostname==='t.me'&&botAddress.pathname==='/randweelore_bot';
@@ -102,34 +123,37 @@ export function PortfolioPage({contacts}:{contacts:Record<string,string>}) {
     {!slug&&<>
       <InteriorHero title="Портфолио"
         description={<p>Реальные проекты для бизнеса: сайты, Mini Apps, CRM и интеграции, которые решают задачи и помогают достигать бизнес-целей.</p>}
-        action={<a href="/contacts#request" className="interior-primary">Обсудить проект <ArrowRight size={18} aria-hidden="true"/></a>}
+        discuss
         art={<PortfolioGlass/>}/>
-      <div className="interior-wrap portfolio-features">
-        {features.map(({Icon,title,text},index)=><Reveal key={title} delay={index*65}>
-          <span className="interior-icon"><Icon size={22} aria-hidden="true"/></span><div><strong>{title}</strong><p>{text}</p></div>
-        </Reveal>)}
-      </div>
-      <section className="interior-wrap portfolio-projects" id="portfolio-cases" aria-label="Проекты OVERTAKE">
-        {feedback||<>
+      <section className="interior-wrap portfolio-projects" id="portfolio-cases" aria-labelledby="portfolio-cases-heading">
+        <div className="portfolio-projects-head"><h2 id="portfolio-cases-heading">Все проекты</h2>
+        {!feedback&&
           <div className="portfolio-filter" aria-label="Категории портфолио">
             {categories.map(item=><button key={item} type="button" aria-pressed={category===item} onClick={()=>setCategory(item)}>{item}</button>)}
-          </div>
+          </div>}</div>
+        {feedback||<>
           {filtered.length?<div className="interior-case-grid" data-filtered={category!=='Все проекты'}>
             {filtered.map((item,index)=><Reveal className="interior-case-reveal" key={projectSlug(item)} delay={Math.min(index,3)*75}><CaseTile project={item}/></Reveal>)}
           </div>:<p>В этой категории пока нет опубликованных проектов.</p>}
         </>}
       </section>
-      <InteriorCTA title="Есть задача?" description="Расскажите о своём проекте. Подберём решение и оценим сроки."
-        href="/contacts#request" art={<PointerArtwork className="portfolio-cta-arrow">
-          <img src={arrowArt} alt="" width={900} height={602} loading="lazy" decoding="async" draggable={false}/>
-        </PointerArtwork>}/>
+      <PortfolioProcess effectsPaused={effectsPaused}/>
+      <section className="interior-wrap portfolio-project-cta" aria-labelledby="portfolio-cta-heading">
+        <div className="portfolio-cta-copy"><h2 id="portfolio-cta-heading">Ваш проект<br/>следующий</h2>
+        <p>Так давайте же добавим его в наше портфолио.</p>
+        <a className="interior-primary" href="#request">Обсудить проект <ArrowRight size={18}/></a></div>
+        <PointerArtwork className="portfolio-cta-arrow">
+          <img src={arrowArt} alt="" loading="lazy" decoding="async" draggable={false}/>
+        </PointerArtwork>
+      </section>
+      <ProjectContact contacts={contacts}/>
     </>}
     {slug&&(feedback?<div className="interior-wrap interior-case-status">{feedback}</div>:project?<>
       <div className="interior-wrap case-detail-top"><a className="interior-back" href="/portfolio"><ArrowLeft size={18} aria-hidden="true"/>Все проекты</a></div>
       <div className="case-detail-stage" data-case-theme={featured[slug]?.theme||'default'}>
         <InteriorHero label={project.concept?'Дизайн-концепция':categoryName(project)} title={wheel?project.title.split(' · ')[0]:project.title}
           description={<p>{project.description}</p>} action={!project.concept?<ProjectSiteLink project={project} full/>:undefined}
-          art={<CaseMedia project={project} hero/>}/>
+          art={heroFrame>=0?<PortfolioDevice index={heroFrame} eager/>:<CaseMedia project={project} hero/>}/>
       </div>
       <div className="interior-wrap case-detail-body">
         {!project.concept&&<CaseReview url={project.url}/>}
@@ -140,7 +164,7 @@ export function PortfolioPage({contacts}:{contacts:Record<string,string>}) {
         </div>}
       </div>
       <InteriorCTA title="Есть похожая задача?" description="Расскажите, какую задачу должен решить ваш продукт."/>
-      <div className="interior-wrap"><LeadSection contacts={contacts} heading="Обсудим ваш проект"/></div>
+      <ProjectContact contacts={contacts}/>
     </>:<div className="interior-wrap interior-case-status"><h1>Проект не найден</h1><a className="interior-primary" href="/portfolio">Открыть портфолио</a></div>)}
   </main>;
 }

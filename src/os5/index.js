@@ -4,6 +4,7 @@ import {playEntrance,refreshBrand,toggleMotion} from './brand.js';
 import {mayAssignLead,pipelineView,boardStage,canDrop} from './pipeline.js';
 import {documentWorkspace} from './document-flow.js';
 import {showSharedDocument} from './shared-document.js';
+import {LEGAL_VERSION} from '../lib/consent-version.ts';
 
 const managerPages=['overview','guide','requests','deals','projects','client-service','service-requests','support','infrastructure','settings'];
 const owner=()=>S.user?.role==='admin';
@@ -596,7 +597,7 @@ async function onAction(el) {
   }
   if (verb==='appearance'||verb==='resetAppearance') {
     const next=verb==='resetAppearance'?defaultAppearance:{...S.appearance,[type]:key};
-    viewResult(await os('preferences','PUT',{...next,density:next.density==='comfort'?'comfortable':next.density}));
+    viewResult(await os('preferences','PUT',{...next,theme:'light',density:next.density==='comfort'?'comfortable':next.density}));
     ui.pop='';
     return view.render();
   }
@@ -605,7 +606,7 @@ async function onAction(el) {
     return view.render();
   }
   if (verb==='briefTemplate') return view.formOpen('brief','',{template:type});
-  if (verb==='mailTpl') return add('mail','OVERTAKE · '+type);
+  if (verb==='mailTpl') return add('mail','ENOWAVE · '+type);
   if (verb==='maintenanceAdd'&&owner()) return form(verb,'Добавить обслуживание',
     choice('Проект','projectId',S.projects,'','title')+
     field('Название услуги','title','','text','required maxlength="200"')+
@@ -621,7 +622,7 @@ async function onAction(el) {
     return saved('Статус обслуживания обновлён',()=>maintenanceDetail(type));
   }
   if (verb==='accountSwitch'||verb==='accountCreate') return accountForm(verb==='accountCreate');
-  if (verb==='accountLogout') {await request('logout','POST',{});return location.assign('/');}
+  if (verb==='accountLogout') {await request('logout','POST',{});return location.assign('/home');}
 }
 function leadMessages(messages) {
   return messages.length?'<ul class="lead-material-list">'+messages.map(item=>'<li><div><b>'+
@@ -660,7 +661,7 @@ async function submit(element) {
   const type=element.dataset.form,key=element.dataset.id;
   if(type.startsWith('flow')) return flow.submit(type,key,data);
   if(type==='clientIntakeForm'&&ui.clientPortal) {
-    await request('leads','POST',{...data,consent:data.consent==='on',consentVersion:'2026-11-16.1'});
+    await request('leads','POST',{...data,consent:data.consent==='on',consentVersion:LEGAL_VERSION});
     return saved('Заявка отправлена');
   }
   if(type==='leadMessage') {
@@ -1035,6 +1036,6 @@ async function start() {
 }
 start().catch(error=>{
   const root=document.getElementById('app');
-  root.innerHTML='<main class="workspace"><h1>Не удалось открыть OVERTAKE</h1><p></p><a class="btn" href="/cabinet">Повторить</a> <a class="btn soft" href="/account">Существующий кабинет</a></main>';
+  root.innerHTML='<main class="workspace"><h1>Не удалось открыть ENOWAVE</h1><p></p><a class="btn" href="/cabinet">Повторить</a> <a class="btn soft" href="/account">Существующий кабинет</a></main>';
   root.querySelector('p').textContent=error.message;
 });

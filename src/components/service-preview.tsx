@@ -30,18 +30,18 @@ export function ServicePreview({slug}:{slug:string}){
  const info=illustrations[slug as keyof typeof illustrations];
  return <div ref={ref} className={'service-preview preview-'+slug+(visible?' preview-on':'')} aria-hidden="true"><div className="preview-dot-grid"/><div className="preview-story">
  {slug==='landing'?<div className="sp-window"><div className="sp-chrome">● ● ● <span>your-next.site</span></div><div className="sp-landing"><small>MADE TO STAND OUT</small><b>Большая идея<br/><em>Первый шаг</em></b><span className="sp-pill">Начнём <ArrowUpRight size={11}/></span><i/></div></div>
- :slug==='corporate'?<div className="sp-corporate"><header><b>CO®</b><span>О КОМПАНИИ ↗</span></header><strong>Создаём<br/>будущее вместе</strong><div><i/><i/><i/></div><footer><span>Стратегия</span><span>Команда</span><span>Опыт</span></footer></div>
+ :slug==='corporate'?<div className="sp-corporate"><header><b>CO</b><span>О КОМПАНИИ ↗</span></header><strong>Создаём<br/>будущее вместе</strong><div><i/><i/><i/></div><footer><span>Стратегия</span><span>Команда</span><span>Опыт</span></footer></div>
  :slug==='ecommerce'?<div className="sp-shop"><div><i/><span>OBJECT 01<b>В корзину <Plus size={10}/></b></span></div><div><i/><span>OBJECT 02<b>В корзину <Plus size={10}/></b></span></div><em><ShoppingBag size={13}/> Корзина · 2</em></div>
  :slug==='telegram'?<div className="sp-chat"><span><Bot size={13}/> Pulse / assistant</span><p>Привет! Чем помочь?</p><p>Хочу записаться <Check size={10}/></p><div>Выбрать время <ArrowUpRight size={12}/></div><i/><i/><i/></div>
  :slug==='automation'?<div className="sp-flow"><span>01<br/><b>Заявка</b></span><i/><span>02<br/><b>Обработка</b></span><i/><span>03<br/><b>Результат</b></span><em/></div>
  :slug==='integrations'?<div className="sp-integrations"><span>1С</span><span>API</span><span>CRM</span><span>PAY</span><b><Cable size={28}/></b><i/><i/><i/><i/></div>
  :slug==='ai-assistants'?<div className="sp-ai"><BrainCircuit size={30}/><div>Что важно в этом документе?</div><section><i/><i/><i/><span><Sparkles size={10}/> Ответ по вашей базе знаний</span></section></div>
  :slug==='ui-ux'?<div className="sp-wireframes"><div><i/><i/><i/><i/></div><span>→</span><div><b/><i/><i/><em/></div><Figma size={24}/></div>
- :slug==='branding'?<div className="sp-brand"><strong>O<span>®</span></strong><span>YOUR NEXT IDENTITY</span><div><i/><i/><i/><i/></div><em>OVERTAKE / BRAND SYSTEM</em></div>
+ :slug==='branding'?<div className="sp-brand"><strong>O</strong><span>YOUR NEXT IDENTITY</span><div><i/><i/><i/><i/></div><em>ENOWAVE / BRAND SYSTEM</em></div>
  :slug==='motion'?<div className="sp-motion"><div className="sp-cube"><i/><i/><i/></div><span>FORM / MOTION / FEEL</span><em/></div>
  :slug==='video'?<div className="sp-video"><div><Clapperboard size={22}/><Play size={27}/><span>00:12 / 00:30</span></div><section>{[1,2,3,4,5,6].map(i=><i key={i}/>)}<b/></section></div>
  :slug==='seo'?<div className="sp-seo"><div><SearchCheck size={16}/><span>ваш бизнес</span><i/></div><section><b>Ваш следующий клиент — здесь</b><i/><i/><span>site.ru / решения для бизнеса</span></section><footer>{[20,40,32,65,80,100].map((h,i)=><i key={i} style={{height:h+'%'}}/>)}</footer></div>
- :slug==='smm'?<div className="sp-social"><div><span>O®</span><b>Кажется,<br/>это ваш стиль</b><footer>♡　↗　◌</footer></div><section><i/><MessagesSquare size={22}/><span>Контент, который<br/>хочется заметить</span></section></div>
+ :slug==='smm'?<div className="sp-social"><div><span>O</span><b>Кажется,<br/>это ваш стиль</b><footer>♡　↗　◌</footer></div><section><i/><MessagesSquare size={22}/><span>Контент, который<br/>хочется заметить</span></section></div>
  :slug==='web-apps'?<div className="sp-app"><header><AppWindow size={16}/> Workspace <span>＋</span></header><div><section><i/><i/><i/></section><section><b/><i/><i/><em/></section></div><footer><Check size={11}/> Всё готово к работе</footer></div>
  :slug==='mobile'?<div className="sp-mobile"><div/><header>Доброе утро <span>↗</span></header><b>Всё нужное<br/>в одном месте</b><section><i/><i/><i/><i/></section><footer>⌂　○　☰</footer><em><Check size={11}/> На связи</em></div>
  :slug==='crm'?<div className="sp-kanban">{['Новые','В работе','Готово'].map((s,i)=><section key={s}><span>{s}</span><div/><div/>{i===1&&<em><Check size={10}/> Задача принята</em>}</section>)}<b/></div>

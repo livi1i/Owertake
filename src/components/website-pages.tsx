@@ -46,7 +46,7 @@ export function WebsitePage({ index }: { index: number }) {
         <>
           <div className="design-nav">
             <b>
-              AURA<span>®</span>
+              AURA
             </b>
             <span>ПРОЕКТЫ　 СТУДИЯ　↗</span>
           </div>

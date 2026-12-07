@@ -1,7 +1,7 @@
 .interior-page {
-  --inner-light-art:url('./assets/home-backgrounds/regenerated/02-company.png');
-  --inner-hero-art:url('./assets/home-backgrounds/regenerated/01-hero.png');
-  --inner-banner-art:url('./assets/home-backgrounds/regenerated/04-idea.png');
+  --inner-light-art:none;
+  --inner-hero-art:none;
+  --inner-banner-art:none;
   --inner-ink:#080e23;
   --inner-muted:#243b58;
   --inner-surface:#f4faff;
@@ -20,7 +20,7 @@ html[data-theme="dark"] .interior-page {
   --inner-border:#29627d;
   background:linear-gradient(#021b3ecc,#021b3ef5),#021b3e var(--inner-light-art) center bottom / cover no-repeat;
 }
-.interior-wrap {width:min(100% - clamp(34px,8vw,144px),1370px);margin-inline:auto}
+.interior-wrap {width:var(--site-content-width);margin-inline:auto}
 .interior-page > .interior-wrap {margin-block:clamp(26px,4.2vw,68px)}
 .interior-page :is(h1,h2,h3) {
   font-family:"Golos Text",system-ui,sans-serif;
@@ -50,7 +50,7 @@ html[data-theme] .interior-page > .interior-hero {
 .interior-page > .interior-hero .interior-kicker::before {background:#75eeed}
 .interior-page > .interior-hero :is(a,button):focus-visible {outline-color:#a6ffdf}
 .interior-hero-grid {
-  width:min(100% - clamp(34px,8vw,144px),1370px);margin:auto;
+  width:var(--site-content-width);margin:auto;
   display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.09fr);
   align-items:center;gap:clamp(20px,4vw,60px);min-height:clamp(390px,35vw,570px);padding-block:clamp(30px,5vw,74px);
 }
@@ -134,8 +134,8 @@ html[data-theme="dark"] :is(.company-system,.company-approach,.contact-interior-
 
 /* Portfolio */
 .portfolio-interior {
-  --inner-light-art:url('./assets/home-backgrounds/07-portfolio.png');
-  --inner-hero-art:url('./assets/home-backgrounds/regenerated/08-contact.png');
+  --inner-light-art:none;
+  --inner-hero-art:none;
 }
 .portfolio-interior:has(> .portfolio-features) {
   background-position:left center;
@@ -193,8 +193,8 @@ html[data-theme] .case-detail-stage .interior-hero {
 
 /* Contacts */
 .contact-interior {
-  --inner-light-art:url('./assets/home-backgrounds/regenerated/03-services.png');
-  --inner-hero-art:url('./assets/home-backgrounds/regenerated/06-calculator.png');
+  --inner-light-art:none;
+  --inner-hero-art:none;
 }
 .contact-interior .interior-hero-grid {min-height:clamp(330px,29vw,465px);padding-block:clamp(28px,3.5vw,54px)}
 .contact-interior .contact-pin-art {max-height:370px;animation:contact-land .9s .11s var(--inner-ease) both}
@@ -229,7 +229,7 @@ html[data-theme] .case-detail-stage .interior-hero {
 
 /* Account */
 .account-interior {
-  --inner-light-art:url('./assets/home-backgrounds/regenerated/05-process.png');
+  --inner-light-art:none;
 }
 .account-stage {
   --account-ease:cubic-bezier(.16,.75,.25,1);

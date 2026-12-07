@@ -1,6 +1,6 @@
 import {workbookGroups} from './pricebook-data.ts';
 
-export type PricePeriod = 'once' | 'month' | 'year' | 'hour';
+export type PricePeriod = 'once' | 'month' | 'year' | 'hour' | 'km';
 export type PublicOffer = { code: string; name: string; scope: string; amount: number; period: PricePeriod };
 export type PriceOverrides = Readonly<Record<string, string>>;
 
@@ -24,6 +24,12 @@ const selection: Readonly<Record<string, readonly number[]>> = {
   support:[226,227,228,229,230],
   hosting:[237,238,243],
   domains:[239,240,241],
+  motion:[169],
+  video:[170],
+  'onsite-visit':[252,253,254,255,256,257,258],
+  'onsite-1c':[260,261,262,263,264,265,266,267,268,269,270,271,272],
+  'onsite-equipment':[273,274,275,276,277],
+  'onsite-office':[278,279,280,281,282,283,284,285,286],
 };
 
 export const offerCode = (row:number) => 'P26-'+row;
@@ -55,7 +61,7 @@ export function offersFor(slug:string, prices:PriceOverrides = {}):readonly Publ
 }
 
 const rubles = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
-const periodLabels = {once:'',month:' / мес.',year:' / год',hour:' / ч'};
+const periodLabels = {once:'',month:' / мес.',year:' / год',hour:' / ч',km:' / км'};
 
 export function formatPrice(amount:number, period:PricePeriod = 'once') {
   return rubles.format(amount)+' ₽'+periodLabels[period];

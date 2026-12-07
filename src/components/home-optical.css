@@ -1,0 +1,24 @@
+.archive-home {position:relative;isolation:isolate}
+.archive-home .archive-background,
+.archive-home .archive-hero-orbits {display:none}
+.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact) {isolation:auto}
+.archive-home .archive-hero {background:linear-gradient(125deg,#021b3e,#03476c 73%,#035775)}
+.archive-home :is(.archive-idea,.archive-calculator,.archive-contact) {background:linear-gradient(115deg,#021b3e,#03476c 66%,#035775)}
+.archive-home :is(.archive-company-grid,.archive-ribbons,.archive-services > .archive-container,.archive-idea-copy,.archive-idea-object,.archive-process h2,.archive-step-map,.archive-calculator-inner,.archive-portfolio .archive-container,.archive-contact > .archive-container) {position:relative;z-index:2}
+.archive-home .archive-hero-sculpture {z-index:2}
+.archive-home .archive-hero-front {z-index:4}
+.archive-home .archive-wordmark {position:relative;z-index:3}
+.archive-home .archive-hero-end {z-index:5}
+.home-optical-strip {position:absolute;left:0;width:100%;z-index:1;pointer-events:none}
+.home-optical-strip.is-dark {
+  background:var(--optical-source) var(--optical-position) / var(--optical-size);
+  mix-blend-mode:screen;filter:brightness(var(--optical-brightness));
+}
+.home-optical-strip.is-light {
+  background:linear-gradient(90deg,#7070da,#31a3df,#5682e3);
+  mask-image:var(--optical-source);mask-mode:luminance;mask-position:var(--optical-position);mask-size:var(--optical-size);
+}
+@media(max-width:670px) {
+  .home-optical-strip {filter:opacity(.8)}
+  .home-optical-strip.is-dark {filter:brightness(var(--optical-brightness)) opacity(.8)}
+}

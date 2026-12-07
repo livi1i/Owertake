@@ -1,16 +1,37 @@
-import {useEffect,useLayoutEffect,useRef,useState,type ChangeEvent,type FormEvent,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type ChangeEvent,type FormEvent,type ReactNode,type Ref} from 'react';
 import {CheckCircle2,ClipboardList,MessageSquare,Send,Phone} from 'lucide-react';
 import {api} from '../lib/app-shared';
 import {contactEmail,contactTelegram} from '../lib/contact-links';
+import {publicOnly} from '../lib/public-only';
 import {ConsentLabel,LEGAL_VERSION} from './legal-pages';
 import {StudioSelect} from './studio-select';
+import {Logo} from './logo';
+import './home-layout.css';
 
-const projectTypes = ['Лендинг','Корпоративный сайт','Интернет-магазин','Telegram-бот','CRM и автоматизация','Редизайн и доработки','Хостинг и домены','Индивидуальная задача'];
-const budgets = ['Нужна оценка','До 30 000 ₽','30 000–70 000 ₽','70 000–150 000 ₽','150 000–300 000 ₽','От 300 000 ₽','Бюджет не ограничен'];
+const projectTypes = ['Лендинг','Корпоративный сайт','Интернет-магазин','Telegram-бот','CRM и автоматизация','Редизайн и доработки','Хостинг и домены','Поддержка','Индивидуальная задача'];
 const methods = ['Телефон','Почта','Telegram','ВКонтакте'] as const;
+const projectContacts=[
+  {name:'Илья',phone:'+79517506700',displayPhone:'+7 (951) 750-67-00',telegram:'helmeroff'},
+  {name:'Иван',phone:'+79052950349',displayPhone:'+7 (905) 295-03-49',telegram:'vanyaskaaa'},
+];
 type Method = typeof methods[number];
 export type LeadPrefill = {service:string;description:string};
 export const LEAD_HANDOFF_KEY = 'overtake:lead-handoff';
+
+export function ProjectContact({prefill,containerRef}:{
+  contacts?:Record<string,string>;prefill?:LeadPrefill;containerRef?:Ref<HTMLDivElement>;
+}) {
+  return <div className="archive-contact" id="contacts" ref={containerRef}>
+    <div className="archive-container">
+      {publicOnly?<section id="request" className="lead-section" aria-labelledby="request-title">
+        <div className="lead-intro"><h2 id="request-title">Давайте обсудим ваш проект</h2><p>Свяжитесь с нами напрямую.</p></div>
+        <div className="lead-contact"><ul>{projectContacts.map(({name,phone,displayPhone,telegram})=><li key={name}>
+          <strong>{name}</strong><div><a href={'tel:'+phone}>{displayPhone}</a><a href={'https://t.me/'+telegram} target="_blank" rel="noopener noreferrer">@{telegram}</a></div>
+        </li>)}</ul></div>
+      </section>:<LeadSection layout="home" heading="Давайте обсудим ваш проект" prefill={prefill}/>}
+    </div>
+  </div>;
+}
 
 function validContact(method:Method,value:string) {
   if (method === 'Телефон') return /^[+()\d .-]+$/.test(value) && /^(?:\d{10,15})$/.test(value.replace(/\D/g,''));
@@ -40,12 +61,11 @@ function formatPhoneInput(event:ChangeEvent<HTMLInputElement>) {
   input.setSelectionRange(caret,caret);
 }
 
-export function LeadSection({contacts={},prefill,heading='Обсудим ваш проект',introExtra,id='request',layout='standard'}:{
+export function LeadSection({prefill,heading='Обсудим ваш проект',introExtra,id='request',layout='standard'}:{
   contacts?:Record<string,string>;prefill?:LeadPrefill;heading?:ReactNode;introExtra?:ReactNode;id?:string;layout?:'standard'|'home'|'compact';
 }) {
   const [method,setMethod] = useState<Method>('Телефон');
   const [service,setService] = useState('');
-  const [budget,setBudget] = useState(budgets[0]);
   const [description,setDescription] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -53,7 +73,6 @@ export function LeadSection({contacts={},prefill,heading='Обсудим ваш 
   const sending = useRef(false);
   const lastPrefill = useRef('');
   const status = useRef<HTMLDivElement>(null);
-  const telegram = [contacts.telegram,contacts.telegram2].find(value => value && contactTelegram(value));
 
   useLayoutEffect(() => {
     if (!prefill) return;
@@ -90,7 +109,7 @@ export function LeadSection({contacts={},prefill,heading='Обсудим ваш 
     sending.current = true;
     setBusy(true);
     try {
-      const payload = `Способ связи: ${method}\nБюджет: ${String(data.get('budget'))}\n\n${description.trim()}`;
+      const payload = `Способ связи: ${method}\n\n${description.trim()}`;
       const referral=new URLSearchParams(location.search).get("ref");
       const response = await api('leads',{name,contact,service,description:payload,...(referral&&/^[a-z0-9][a-z0-9-]{2,39}$/.test(referral)?{referral}:{}),consent:data.has('consent'),consentVersion:LEGAL_VERSION});
       setResult(response.id);
@@ -104,14 +123,21 @@ export function LeadSection({contacts={},prefill,heading='Обсудим ваш 
   }
 
   const selectOptions = service && !projectTypes.includes(service) ? [service,...projectTypes] : projectTypes;
-  const contactLinks = <div className="lead-contact"><span>Удобнее позвонить или написать?</span><a href="tel:+79517506700"><Phone size={13} aria-hidden="true"/> +7 (951) 750-67-00</a>
-    {telegram && <a href={contactTelegram(telegram)!} target="_blank" rel="noopener noreferrer"><Send size={13} aria-hidden="true"/> Telegram</a>}
+  const contactLinks = <div className="lead-contact">
+    <p>Удобнее позвонить или написать?</p>
+    <ul>{projectContacts.map(({name,phone,displayPhone,telegram})=><li key={name}>
+      <strong>{name}</strong>
+      <div>
+        <a href={'tel:'+phone} aria-label={'Позвонить · '+name+' · '+displayPhone}><Phone size={15} aria-hidden="true"/> {displayPhone}</a>
+        <a href={'https://t.me/'+telegram} target="_blank" rel="noopener noreferrer" aria-label={'Telegram · '+name+' · @'+telegram}><Send size={15} aria-hidden="true"/> @{telegram}</a>
+      </div>
+    </li>)}</ul>
   </div>;
   return <section className={'lead-section'+(layout==='compact'?' lead-section-compact':'')} id={id} aria-labelledby={id+"-title"}>
     <div className="lead-intro">
-      {layout==='home' && <div className="lead-brand" aria-hidden="true"><Logo/></div>}
+      {layout==='home'&&<div className="lead-brand" aria-hidden="true"><Logo/></div>}
       <h2 id={id+"-title"}>{heading}</h2>
-      <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':'Расскажите, что хотите изменить. Подберём решение и уточним, сколько займёт работа.'}</p>
+      <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':<>Расскажите, что хотите реализовать.<br/>Подберём решение и уточним, сколько займёт работа.</>}</p>
       {layout==='standard' && <ol className="lead-steps">
         <li><MessageSquare size={20}/><div><strong>Уточним задачу</strong><span>Свяжемся удобным для вас способом.</span></div></li>
         <li><ClipboardList size={20}/><div><strong>Подготовим предложение</strong><span>Опишем состав работ, стоимость и сроки.</span></div></li>
@@ -135,18 +161,14 @@ export function LeadSection({contacts={},prefill,heading='Обсудим ваш 
             autoComplete={method === 'Почта' ? 'email' : method === 'Телефон' ? 'tel' : 'off'}
             placeholder={{Телефон:'+7 (___) ___-__-__',Почта:'name@example.ru',Telegram:'@имя',ВКонтакте:'vk.com/id'}[method]}/>
         </label>
-        <div className="lead-fields-grid">
-          <StudioSelect label="Что нужно" value={service} onChange={setService} placeholder="Выберите услугу" groups={[{choices:selectOptions.map(value => ({value,label:value}))}]}/>
-          <StudioSelect label="Ориентир по бюджету" name="budget" value={budget} onChange={setBudget} groups={[{choices:budgets.map(value => ({value,label:value}))}]}/>
-        </div>
+        <StudioSelect label="Что нужно" value={service} onChange={setService} placeholder="Выберите услугу" groups={[{choices:selectOptions.map(value => ({value,label:value}))}]}/>
         <label>Коротко о задаче<textarea name="description" rows={layout==='home' ? (prefill?.description ? 6 : 3) : (prefill ? 7 : 4)} minLength={10} maxLength={4400} value={description}
           onChange={event => setDescription(event.target.value)} placeholder={layout==='home'?'Опишите задачу, цели и важные детали':'Что должно получиться и когда это нужно?'} required/></label>
         <ConsentLabel purpose="для ответа на обращение"/>
         {error && <p role="alert" className="error">{error}</p>}
         <button className="btn purple" type="submit" disabled={busy}>{busy ? 'Отправляем…' : 'Отправить заявку'}</button>
       </form>}
-      {layout==='standard' && contactLinks}
+      {layout!=='home' && contactLinks}
     </div>
   </section>;
 }
-import {Logo} from './logo';

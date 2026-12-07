@@ -1,5 +1,6 @@
 /* Shared site chrome and the visual language carried from the home page. */
 :root[data-theme=light] {
+  color-scheme:light;
   --paper:#edf7fd;
   --ink:#091c33;
   --muted:#36536d;
@@ -30,17 +31,15 @@ html[data-theme] .header.overtake-nav {border-radius:100px;background:color-mix(
 html[data-theme] .header.archive-nav {
   position:absolute;display:flex;justify-content:space-between;align-items:center;
   top:clamp(14px,2.1vw,38px);left:50%;transform:translateX(-50%);margin:0;
-  width:calc(100% - clamp(28px,7vw,114px));max-width:1680px;height:clamp(58px,6.6vw,92px);
-  padding:0;gap:clamp(8px,2.5vw,36px);color:#e5faff;background:none;border:0;box-shadow:none;
+  width:var(--site-content-width);max-width:var(--site-content-max);height:clamp(58px,6.6vw,92px);
+  z-index:110;padding:0;gap:clamp(8px,2.5vw,36px);color:#e5faff;background:none;border:0;box-shadow:none;
   backdrop-filter:none;
 }
 html[data-theme] .archive-nav .logo {font-size:clamp(19px,2.35vw,37px)}
 html[data-theme] :is(.archive-nav,.overtake-footer,.lead-brand) .logo {color:#eefaff}
-html[data-theme] :is(.archive-nav,.overtake-footer,.lead-brand) .logo-mark i {background:#a6f9ee;height:18px;border-radius:2px}
-html[data-theme] :is(.archive-nav,.overtake-footer,.lead-brand) .logo-mark i:last-child {background:#c9c4ff}
 html[data-theme] .archive-nav .nav {
-  display:flex;gap:clamp(3px,.9vw,14px);border:1px solid #a1deef6b;border-radius:100px;padding:3px 8px;
-  background:#084261a3;box-shadow:inset 0 1px 13px #86e8ff40;backdrop-filter:blur(16px);
+  position:absolute;inset:auto;left:50%;transform:translateX(-50%);width:max-content;display:flex;gap:clamp(3px,.9vw,14px);border:1px solid #a1deef6b;border-radius:100px;padding:3px 8px;
+  background:#03283c54;box-shadow:none;
 }
 html[data-theme] .archive-nav .nav > a,html[data-theme] .archive-nav .product-nav > a,
 html[data-theme] .archive-nav .service-menu > summary {
@@ -50,7 +49,6 @@ html[data-theme] .archive-nav .service-menu > summary {
 html[data-theme] .archive-nav .service-menu > summary {padding-inline:7px}
 html[data-theme] .archive-nav .service-menu > summary span {display:none}
 html[data-theme] .archive-nav :is(.nav > a,.product-nav > a,.service-menu > summary):is(:hover,:focus-visible) {background:#4384a269;color:#fff}
-html[data-theme] .archive-nav .nav > .nav-contacts {display:none}
 html[data-theme] .archive-nav .header-actions {gap:clamp(7px,1.4vw,25px)}
 html[data-theme] .header.archive-nav .theme-switch,html[data-theme] .header.archive-nav .login-link {
   min-height:44px;color:#e3f9ff;background:#083a5a9c;border:1px solid #a6d6e5a1;box-shadow:inset 0 0 10px #43bcdf24;
@@ -61,11 +59,22 @@ html[data-theme] .archive-nav .login-link .login-label {display:inline}
 html[data-theme] .archive-nav :is(.login-link,.theme-switch,.menu-toggle):is(:hover,:focus-visible) {color:white;background:#155a76}
 .archive-header-contact {
   display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:clamp(13px,1.7vw,27px);
-  border-radius:100px;border:1px solid #37c6ae65;background:linear-gradient(135deg,#127d77,#056471);
-  color:#f0fffb;font-size:clamp(12px,1.05vw,17px);font-weight:700;white-space:nowrap;
-  box-shadow:inset 0 0 14px #4affc44a;transition:background .2s,transform .15s;
+  border-radius:100px;border:1px solid #a4ffe1;background:linear-gradient(110deg,#a4ffe1,#ceffd6);
+  color:#08293b;font-size:clamp(12px,1.12vw,18px);font-weight:750;white-space:nowrap;
+  box-shadow:none;transition:background .2s,transform .15s;
 }
-.archive-header-contact:hover {background:#116f72;transform:translateY(-1px)}
+.archive-header-contact:hover {background:#ceffd6;transform:translateY(-1px)}
+html[data-theme] .header.archive-nav .nav > a[aria-current=page] {
+  color:#08293b;background:linear-gradient(110deg,#a4ffe1,#b7f4ff);
+}
+@media(min-width:1051px) {
+  html[data-theme] .header.archive-nav {height:clamp(54px,4.55vw,78px);top:clamp(12px,1.3vw,26px)}
+  html[data-theme] .header.archive-nav .nav {padding:0 3px;gap:4px}
+  html[data-theme] .header.archive-nav .logo {font-size:clamp(21px,2.18vw,35px)}
+  html[data-theme] .header.archive-nav .product-nav .service-menu > summary {padding-inline:clamp(12px,1.4vw,25px)}
+  html[data-theme] .header.archive-nav :is(.nav > a,.service-menu > summary,.login-link,.archive-header-contact) {min-height:clamp(44px,3.55vw,59px)}
+  html[data-theme] .header.archive-nav .login-link {padding-inline:clamp(15px,2.1vw,36px);background:#042c43;border-color:#087da9;box-shadow:none}
+}
 html[data-theme] .archive-nav :where(a,button,summary):focus-visible {outline-color:#a6ffdf}
 
 html[data-theme] .overtake-footer {
@@ -77,9 +86,9 @@ html[data-theme] .archive-footer {
   border-radius:0;
   margin:0;
   overflow:clip;padding:0;
-  background:#03476c
+  background:linear-gradient(112deg,#034567,#04566a)
 }
-.overtake-footer .studio-footer-main,.overtake-footer .studio-footer-legal {width:min(100%,1440px);margin-inline:auto}
+.overtake-footer .studio-footer-main,.overtake-footer .studio-footer-legal {width:min(100%,var(--site-content-max));margin-inline:auto}
 .overtake-footer .studio-footer-main {
   display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:clamp(16px,3vw,58px);
   align-items:start;padding-bottom:clamp(30px,5vw,76px)
@@ -96,14 +105,13 @@ html[data-theme] .archive-footer {
 .overtake-footer .footer-brand::after {left:56px}
 .overtake-footer .studio-footer-main .logo {color:#effcff;font-size:clamp(22px,2.5vw,40px)}
 .overtake-footer .studio-footer-main .footer-brand p {color:#d4edf9;font-size:clamp(13px,1.05vw,17px)}
-.overtake-footer .logo-mark i {background:#90fff0}
 .overtake-footer .studio-footer-legal {border-top:1px solid #b8e4ed43;display:flex;align-items:center;gap:4px 17px;padding-top:13px;font-size:12px;color:#dfedf5}
 .overtake-footer .studio-footer-legal::before {display:none}
 .overtake-footer .studio-footer-legal a,.overtake-footer .motion-control {color:#effaff}
 .overtake-footer .motion-control {background:#003e5340;min-height:40px;border-color:#bcf5ec60}
 .overtake-footer :where(a,button):focus-visible {outline-color:#a6ffdf}
 html[data-theme] .archive-footer .studio-footer-main {
-  position:relative;isolation:isolate;width:100%;padding:clamp(40px,6.45vw,100px) clamp(24px,5.55vw,90px);
+  position:relative;isolation:isolate;width:var(--site-content-width);padding:clamp(40px,6.45vw,100px) 0;
   grid-template-columns:1.28fr 1fr 1.07fr 1fr;gap:clamp(18px,3vw,54px)
 }
 .archive-footer .studio-footer-main::before {
@@ -112,7 +120,7 @@ html[data-theme] .archive-footer .studio-footer-main {
 .archive-footer .footer-brand::before,.archive-footer .footer-brand::after {display:none}
 .archive-footer .studio-footer-main h2::before {background:#e2fff7;width:clamp(27px,4.2vw,70px)}
 .archive-footer .studio-footer-legal {
-  width:100%;padding:clamp(12px,1.9vw,28px) clamp(19px,3vw,46px);
+  width:var(--site-content-width);padding:clamp(12px,1.9vw,28px) 0;
   background:transparent;font-size:clamp(10px,.87vw,14px)
 }
 html[data-theme] .archive-footer .motion-control {color:#eafaff;background:none;border-color:transparent}
@@ -196,17 +204,6 @@ html[data-theme] .dashboard-main :is(.project-panel,.project-card,.dashboard-car
 html[data-theme] .cabinet-entry-panel {min-height:clamp(320px,47vh,560px)}
 
 @media (max-width:900px) {
-  html[data-theme] .archive-nav .archive-header-contact {display:none}
-  html[data-theme] .archive-nav .nav.open .nav-contacts {display:inline-flex}
-  html[data-theme] .archive-nav .nav:not(.open) {display:none}
-  html[data-theme] .archive-nav .menu-toggle {display:grid;place-items:center;min-width:44px;min-height:44px;color:#e8fbff;background:#0b456a91;border:1px solid #9ed5e596;border-radius:50%}
-  html[data-theme] .archive-nav .nav.open {
-    position:absolute;left:0;right:0;top:calc(100% + 10px);width:auto;display:grid;gap:5px;
-    background:#08394cf5;border-radius:22px;padding:12px;max-height:70dvh;overflow-y:auto;overscroll-behavior:contain;
-  }
-  html[data-theme] .archive-nav .nav.open > a,html[data-theme] .archive-nav .nav.open :is(.product-nav > a,.service-menu > summary) {justify-content:flex-start}
-  html[data-theme] .archive-nav .service-menu > summary span {display:inline}
-  html[data-theme] .archive-nav .service-menu > summary {gap:7px;padding-inline:12px}
   .overtake-footer .studio-footer-main {grid-template-columns:repeat(2,minmax(0,1fr))}
   html[data-theme] .archive-footer .studio-footer-main {grid-template-columns:repeat(2,minmax(0,1fr))}
   .overtake-footer .footer-brand {align-self:start;margin-top:8px}
@@ -221,7 +218,6 @@ html[data-theme] .cabinet-entry-panel {min-height:clamp(320px,47vh,560px)}
 }
 @media (max-width:350px) {
   html[data-theme] .archive-nav .logo {font-size:16px;gap:5px}
-  html[data-theme] .archive-nav .logo-mark {width:23px}
 }
 @media (prefers-reduced-motion:reduce) {
   .archive-nav :where(a,button,summary),.archive-footer :where(a,button) {transition:none!important;transform:none!important}
@@ -230,10 +226,10 @@ html[data-theme] .cabinet-entry-panel {min-height:clamp(320px,47vh,560px)}
 html[data-theme] .header.archive-nav.interior-nav {
   position:sticky;top:8px;left:auto;transform:none;margin-inline:auto;
 }
-html[data-theme] .header.archive-nav:is(.home-nav,.integrated-nav).nav-scrolled {position:fixed;top:8px}
-html[data-theme] .header.archive-nav.integrated-nav {z-index:90}
+html[data-theme] .header.archive-nav:is(.home-nav,.integrated-nav) {position:fixed}
+html[data-theme] .header.archive-nav:is(.home-nav,.integrated-nav).nav-scrolled {top:8px}
 html[data-theme] .header.archive-nav:is(.interior-nav,.nav-scrolled) {
-  z-index:90;padding-inline:clamp(10px,1.7vw,24px);
+  z-index:110;padding-inline:clamp(10px,1.7vw,24px);
   border-radius:clamp(19px,2.2vw,34px);
   background:linear-gradient(108deg,#021b3ef2,#03476cf5 70%,#035775f2);
   box-shadow:0 8px 26px #021b3e45,inset 0 0 0 1px #75eeed40;
@@ -248,3 +244,87 @@ html[data-theme] .integrated-nav + .account-showcase > .account-stage {
     #03476c00 calc(var(--integrated-nav-space) + 23px));
 }
 html:has(.header.archive-nav) {scroll-padding-top:calc(clamp(58px,6.6vw,92px) + 17px)}
+
+html[data-theme] .header.archive-nav .product-nav {display:block}
+html[data-theme] .header.archive-nav .service-menu {position:static}
+html[data-theme] .header.archive-nav .service-menu > summary span {display:inline}
+html[data-theme] .header.archive-nav .service-menu .service-menu-panel {
+  position:absolute;top:calc(100% + 10px);left:50%;right:auto;transform:translateX(-50%);
+  width:min(740px,calc(100vw - 28px));max-height:65dvh;overflow:auto;overscroll-behavior:contain;
+}
+@media(max-width:780px) {
+  html[data-theme] .header.archive-nav {height:101px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:46px 45px;gap:4px 6px}
+  html[data-theme] .header.archive-nav .nav {grid-column:1/-1;grid-row:2;position:relative;inset:auto;transform:none;justify-self:center;gap:0;padding:0 3px;max-width:100%}
+  html[data-theme] .header.archive-nav .header-actions {grid-column:2;grid-row:1;display:flex}
+  html[data-theme] .header.archive-nav .archive-header-contact {display:inline-flex}
+  html[data-theme] .header.archive-nav .service-menu .service-menu-panel {grid-template-columns:minmax(0,1fr)}
+  .integrated-nav + .interior-page {--integrated-nav-space:125px}
+  html:has(.header.archive-nav) {scroll-padding-top:116px}
+}
+/* Keep the fixed header clearance in sync with its actual desktop and mobile heights. */
+.integrated-nav + .interior-page {
+  --integrated-nav-space:calc(clamp(14px,2.1vw,38px) + clamp(58px,6.6vw,92px));
+}
+html[data-theme] .header.archive-nav.interior-nav + :is(.faq-page,.legal-page,.catalog-page) {
+  padding-top:clamp(16px,2.4vw,32px);
+}
+@media(min-width:1051px) {
+  .integrated-nav + .interior-page {
+    --integrated-nav-space:calc(clamp(12px,1.3vw,26px) + clamp(54px,4.55vw,78px));
+  }
+}
+@media(max-width:780px) {
+  .integrated-nav + .interior-page {--integrated-nav-space:calc(clamp(14px,2.1vw,38px) + 101px)}
+}
+@media(min-width:901px) {
+  .archive-home > .archive-hero {
+    min-height:100svh;
+    padding-block:clamp(87px,10svh,117px) clamp(22px,5svh,52px);
+  }
+  .archive-hero .archive-wordmark .archive-wordmark-name {font-size:min(19.25vw,35svh,288px)}
+  .archive-hero .archive-wordmark-studio {font-size:min(8.7vw,16svh,130px)}
+  .integrated-nav + :is(.products-showcase,.portfolio-showcase,.about-showcase,.contacts-showcase) > .interior-hero > .interior-hero-grid {
+    min-height:calc(100svh - var(--integrated-nav-space));
+    padding-block:clamp(12px,2.2svh,30px) clamp(36px,12svh,126px);
+  }
+  .integrated-nav + :is(.products-showcase,.portfolio-showcase,.about-showcase,.contacts-showcase) > .interior-hero .interior-hero-art img {
+    max-height: min(58svh,580px);
+    object-fit:contain;
+  }
+}
+@media(min-width:901px) and (max-height:740px) {
+  .integrated-nav + :is(.products-showcase,.portfolio-showcase,.about-showcase,.contacts-showcase) > .interior-hero h1 {
+    font-size:clamp(42px,min(7.5vw,12svh),105px);
+  }
+  .integrated-nav + :is(.products-showcase,.portfolio-showcase,.about-showcase,.contacts-showcase) > .interior-hero > .interior-hero-grid {
+    padding-bottom:clamp(18px,7svh,60px);
+  }
+}
+@media(min-width:901px) {
+  .archive-home > .archive-hero {padding-top:clamp(99px,10svh,117px)}
+  body:has(.notice-dock .cookie-banner) .archive-home > .archive-hero {padding-bottom:clamp(84px,11svh,112px)}
+  .integrated-nav + :is(.products-showcase,.portfolio-showcase,.about-showcase,.contacts-showcase) > .interior-hero .interior-hero-copy {
+    align-self:start;
+    padding-top:clamp(15px,6svh,65px);
+  }
+}
+
+.archive-home #request,.interior-page #request,.faq-page #request,
+.products-showcase :is(#service-products,#business-goals,#pricebook,#formats) {
+  scroll-margin-top:12px;
+}
+
+.site-hero-discuss.archive-action {
+  min-width:clamp(190px,19.5vw,314px);min-height:clamp(52px,4.55vw,72px);font-size:clamp(15px,1.43vw,23px);
+  width:max-content;
+}
+.site-hero-with-discuss .interior-hero-grid {position:relative}
+@media(min-width:901px) {
+  .site-hero-with-discuss .site-hero-discuss {position:absolute;z-index:3;inset:auto auto clamp(22px,5svh,52px) 0}
+  .site-hero-with-discuss .interior-hero-copy {padding-bottom:clamp(40px,7svh,65px)}
+  .archive-home > .archive-hero {padding-inline:max(var(--site-gutter),calc((100% - var(--site-content-max))/2))}
+}
+@media(max-width:900px) {
+  .site-hero-with-discuss .site-hero-discuss {grid-column:1/-1;justify-self:start}
+}
+.archive-contact #request {scroll-margin-top:12px}

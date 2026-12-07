@@ -1,14 +1,14 @@
 import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
-import {animate,motion,useInView,useMotionValue,useReducedMotion} from 'framer-motion';
-import {ClipboardCheck,Code2,MessageCircle,Rocket} from 'lucide-react';
-import ideaOriginal from '../assets/idea-original.png';
+import {animate,motion,useInView,useMotionValue,useReducedMotion,type MotionStyle} from 'framer-motion';
+import {ClipboardCheck,Handshake,Layers3,Rocket} from 'lucide-react';
+import ideaOriginal from '../assets/home-backgrounds/idea-chevron.webp';
+import processGlass from '../assets/home-backgrounds/process-glass-ring.webp';
 import {ArchiveBackground} from './archive-background';
 import {PointerArtwork} from './pointer-artwork';
 
 export function ArchiveIdeaObject({paused}:{paused:boolean}) {
   return <PointerArtwork className="archive-idea-object" paused={paused}>
-    <div className="archive-idea-reflection"><img src={ideaOriginal} width="1456" height="1080" alt="" loading="lazy"/></div>
-    <img className="archive-idea-original" src={ideaOriginal} width="1456" height="1080" alt="" loading="lazy"/>
+    <img className="archive-idea-original" src={ideaOriginal} alt="" loading="lazy"/>
   </PointerArtwork>;
 }
 
@@ -57,8 +57,8 @@ export function ArchiveClosingLines() {
   return <ArchiveBackground variant="contact"/>;
 }
 
-const reels=['Сайты　　Telegram-боты　　CRM','Автоматизация　　Интеграции'];
-export function ArchiveRibbons({paused}:{paused:boolean}) {
+export function ArchiveRibbons({paused,serviceTitles}:{paused:boolean;serviceTitles:readonly string[]}) {
+  const reels=[serviceTitles.join("　　"),"Работа по договору　　Поддержка 24/7　　Гарантия на выполнение работ　　Онлайн и офлайн"];
   const ref=useRef<SVGSVGElement>(null);
   const visible=useInView(ref);
   const id=useId();
@@ -112,93 +112,168 @@ export function ArchiveRibbons({paused}:{paused:boolean}) {
   </svg>;
 }
 const process=[
-  {Icon:MessageCircle,title:'Знакомимся',text:'Уточняем цели и задачу.'},
-  {Icon:ClipboardCheck,title:'Договариваемся',text:'Согласуем смету, сроки и договор.'},
-  {Icon:Code2,title:'Создаём',text:'Разрабатываем и показываем результат.'},
-  {Icon:Rocket,title:'Запускаем',text:'Передаём проект и помогаем развивать.'},
+  {Icon:Handshake,title:'Знакомимся',text:'Обсуждаем задачи, цели и ожидания.'},
+  {Icon:ClipboardCheck,title:'Договариваемся',text:'Фиксируем объём работ, сроки и условия.'},
+  {Icon:Layers3,title:'Создаём',text:'Проектируем, разрабатываем и тестируем готовое решение.'},
+  {Icon:Rocket,title:'Запускаем',text:'Передаём продукт в работу и сопровождаем его развитие.'},
 ];
-type Route={d:string;stops:number[];nodeRadius:number};
+type Point={x:number;y:number};
+type Route={d:string;stops:number[]};
+
+function makeProcessRoute(points:Point[],width:number,height:number,desktop:boolean):Route {
+  const [first,,,last]=points;
+  const start=desktop?{x:width*.021,y:height*.98}:{x:first.x,y:first.y-30};
+  const end=desktop?{x:width*.988,y:0}:{x:last.x,y:last.y+64};
+  let previous=start;
+  let d='M'+start.x+','+start.y;
+  let length=0;
+  const stops=[0];
+  const measure=document.createElementNS('http://www.w3.org/2000/svg','path');
+  const anchors=[start,...points,end];
+  anchors.slice(1).forEach((point,index)=>{
+    const dx=point.x-previous.x,dy=point.y-previous.y;
+    let segment='L'+point.x+','+point.y;
+    if(desktop) {
+      const before=anchors[Math.max(0,index-1)];
+      const after=anchors[Math.min(anchors.length-1,index+2)];
+      const slopeStart=(point.y-before.y)/(point.x-before.x);
+      const slopeEnd=(after.y-previous.y)/(after.x-previous.x);
+      const firstX=index===0?previous.x+dx*.08:previous.x+dx*.34;
+      const firstY=index===0?previous.y+dy*.78:previous.y+slopeStart*(firstX-previous.x);
+      const secondX=point.x-dx*(index===4?.12:.34);
+      const secondY=index===4?point.y-dy*.76:point.y+slopeEnd*(secondX-point.x);
+      segment='C'+firstX+','+firstY+' '+secondX+','+secondY+' '+point.x+','+point.y;
+    }
+    measure.setAttribute('d','M'+previous.x+','+previous.y+' '+segment);
+    length+=measure.getTotalLength();
+    stops.push(length);
+    d+=' '+segment;
+    previous=point;
+  });
+  return {d,stops};
+}
+
 export function ArchiveProcess({paused}:{paused:boolean}) {
+  const map=useRef<HTMLDivElement>(null);
   const list=useRef<HTMLOListElement>(null);
   const path=useRef<SVGPathElement>(null);
   const icons=useRef<(HTMLSpanElement|null)[]>([]);
-  const visible=useInView(list,{amount:.4,once:true});
+  const visible=useInView(map,{amount:.32});
   const [route,setRoute]=useState<Route>();
   const [active,setActive]=useState(-1);
   const x=useMotionValue(0);
   const y=useMotionValue(0);
-  const signalOpacity=useMotionValue(0);
-  const finished=useRef(false);
+  const opacity=useMotionValue(0);
+  const completion=useMotionValue(1);
+  const dash=useMotionValue('0 10000');
+  const dashOffset=useMotionValue(0);
+  const aheadX=useMotionValue(0);
+  const aheadY=useMotionValue(0);
+  const rotate=useMotionValue(0);
+  const chevronOpacity=useMotionValue(0);
+
+  const gradient=useId();
+  const light=useId();
+
   useLayoutEffect(()=>{
-    const parent=list.current;
-    if (!parent) return;
-    function measure() {
-      const bounds=parent!.getBoundingClientRect();
+    const parent=map.current;
+    const steps=list.current;
+    if(!parent||!steps)return;
+    const measure=()=>{
+      const bounds=parent.getBoundingClientRect();
       const points=icons.current.flatMap(icon=>{
-        if (!icon) return [];
-        const rect=icon.getBoundingClientRect();
-        return [{x:Math.round(rect.left-bounds.left+rect.width/2),y:Math.round(rect.top-bounds.top+rect.height/2)}];
+        if(!icon)return [];
+        const {left,top,width,height}=icon.getBoundingClientRect();
+        return [{x:Math.round(left-bounds.left+width/2),y:Math.round(top-bounds.top+height/2)}];
       });
-      if (points.length!==4) return;
-      const [a,b,c,d]=points;
-      const desktop=b.x>a.x+10;
-      const nodeRadius=(icons.current[0]?.getBoundingClientRect().width ?? 0)/2;
-      let next:Route;
-      if (desktop) {
-        const radius=(c.y-b.y)/2;
-        const turn=Math.max(b.x,Math.round(bounds.width-radius-4));
-        const first=turn-a.x;
-        const curve=Math.PI*radius;
-        next={d:`M${a.x},${a.y} H${turn} A${radius},${radius} 0 0 1 ${turn},${c.y} H${d.x}`,
-          stops:[0,b.x-a.x,first+curve+turn-c.x,first+curve+turn-d.x],nodeRadius};
-      } else {
-        next={d:`M${a.x},${a.y} V${d.y}`,stops:points.map(p=>p.y-a.y),nodeRadius};
-      }
-      setRoute(previous=>previous?.d===next.d && previous.nodeRadius===next.nodeRadius ? previous : next);
-    }
+      if(points.length!==4)return;
+      const next=makeProcessRoute(points,bounds.width,bounds.height,points[1].x>points[0].x+10);
+      setRoute(previous=>previous?.d===next.d?previous:next);
+    };
     const observer=new ResizeObserver(measure);
     observer.observe(parent);
-    icons.current.forEach(icon=>{if(icon) observer.observe(icon);});
+    observer.observe(steps);
+    icons.current.forEach(icon=>{if(icon)observer.observe(icon);});
     measure();
     return ()=>observer.disconnect();
   },[]);
+
   useEffect(()=>{
     const line=path.current;
-    if (!line || !route || !visible || paused || finished.current) return;
+    if(!line||!route||!visible||paused)return;
     const length=line.getTotalLength();
-    setActive(0);
-    const controls=animate(0,3,{duration:5.7,delay:.22,ease:'linear',onUpdate:progress=>{
-      const leg=Math.min(2,Math.floor(progress));
-      const phase=progress-leg;
-      const from=route.stops[leg];
-      const to=Math.min(length,route.stops[leg+1]);
-      const inset=Math.min((to-from)*.42,route.nodeRadius+3);
-      const traveled=Math.max(0,Math.min(1,(phase-.2)/.62));
-      const point=line.getPointAtLength(from+inset+traveled*(to-from-2*inset));
-      x.set(point.x);
-      y.set(point.y);
-      signalOpacity.set(Math.max(0,Math.min(1,(phase-.2)*28,(.82-phase)*28)));
-      setActive(leg+(phase>=.82?1:0));
-    },onComplete:()=>{finished.current=true;signalOpacity.set(0);setActive(3);}});
-    return ()=>{controls.stop();signalOpacity.set(0);};
-  },[route,visible,paused,x,y,signalOpacity]);
-  return <section className="archive-container archive-process" id="approach">
-    <ArchiveFilaments variant="process" paused={paused}/>
-    <h2>Как мы работаем</h2>
-    <div className="archive-step-map">
-      <svg className="archive-step-route" aria-hidden="true">
-        {route && <path ref={path} d={route.d}/>}
-      </svg>
-      {!paused && <motion.span className="archive-step-signal" style={{x,y,opacity:signalOpacity}} aria-hidden="true"/>}
-      <ol className="archive-steps" ref={list}>{process.map(({Icon,title,text},index)=>
-        <li key={title} data-active={paused||index<=active}>
-          <span className="archive-step-icon" ref={node=>{icons.current[index]=node;}}><Icon size={28} aria-hidden="true"/></span>
-          <h3><span aria-hidden="true">0{index+1} </span>{title}</h3><p>{text}</p>
-        </li>)}</ol>
+    const circles=icons.current.map((icon,index)=>{
+      const center=route.stops[index+1];
+      const radius=(icon?.offsetWidth??0)/2;
+      const rim=(direction:number)=>{
+        const origin=line.getPointAtLength(center);
+        let low=0,high=radius*2;
+        for(let i=0;i<14;i++){
+          const mid=(low+high)/2;
+          const point=line.getPointAtLength(center+direction*mid);
+          if(Math.hypot(point.x-origin.x,point.y-origin.y)<radius)low=mid;
+          else high=mid;
+        }
+        return center+direction*high;
+      };
+      return {in:rim(-1),out:rim(1)};
+    });
+    const legs=[
+      {start:0,end:1.35,from:0,to:circles[0].in},
+      {start:1.84,end:3.5,from:circles[0].out,to:circles[1].in},
+      {start:4,end:5.8,from:circles[1].out,to:circles[2].in},
+      {start:6.3,end:8.1,from:circles[2].out,to:circles[3].in},
+      {start:8.8,end:9.5,from:circles[3].out,to:length},
+    ];
+    let current=-2;
+    const reset=()=>{opacity.set(0);chevronOpacity.set(0);};
+    const controls=animate(0,11.5,{duration:11.5,repeat:Infinity,ease:'linear',onUpdate:time=>{
+      const fade=Math.max(0,Math.min(1,(time-9.5)/1.85));
+      completion.set(1-fade*fade*(3-2*fade));
+      const next=legs.slice(0,4).filter(leg=>time>=leg.end).length-1;
+      if(next!==current){current=next;setActive(next);}
+      const i=legs.findIndex(leg=>time>=leg.start&&time<leg.end);
+      if(i<0){reset();return;}
+      const leg=legs[i];
+      const phase=(time-leg.start)/(leg.end-leg.start);
+      const distance=leg.from+(leg.to-leg.from)*(phase*phase*(3-2*phase));
+      const intensity=Math.max(0,Math.min(1,time/.65,(9.5-time)/.45));
+      const point=line.getPointAtLength(distance);
+      x.set(point.x);y.set(point.y);opacity.set(intensity);
+      const tail=Math.min(66,distance-leg.from);
+      dash.set(tail+' '+(length+1));
+      dashOffset.set(tail-distance);
+      const ahead=Math.min(length,distance+26);
+      const tip=line.getPointAtLength(ahead);
+      const after=line.getPointAtLength(ahead+2);
+      aheadX.set(tip.x);aheadY.set(tip.y);
+      rotate.set(Math.atan2(after.y-tip.y,after.x-tip.x)*180/Math.PI);
+      chevronOpacity.set([1,2,3].includes(i)?intensity*Math.sin(phase*Math.PI)*.68:0);
+    }});
+    const syncVisibility=()=>{if(document.hidden){controls.pause();reset();}else controls.play();};
+    document.addEventListener('visibilitychange',syncVisibility);
+    syncVisibility();
+    return ()=>{controls.stop();reset();document.removeEventListener('visibilitychange',syncVisibility);};
+  },[route,visible,paused,x,y,opacity,completion,dash,dashOffset,aheadX,aheadY,rotate,chevronOpacity]);
+  return <section className="archive-process" id="approach" aria-labelledby="archive-process-title">
+    <div className="archive-container archive-process-inner">
+      <h2 id="archive-process-title">Как мы работаем</h2>
+      <img className="archive-process-glass" src={processGlass} alt="" loading="lazy" decoding="async"/>
+      <div className="archive-step-map" ref={map}>
+        <svg className="archive-step-route" aria-hidden="true">
+          <defs><linearGradient id={gradient}><stop stopColor="#79aaf1"/><stop offset=".48" stopColor="#59d3e2"/><stop offset="1" stopColor="#95e5da"/></linearGradient><motion.radialGradient id={light} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={70}><stop stopColor="#ffffff"/><stop offset=".47" stopColor="#a5f8ee"/><stop offset="1" stopColor="#44cbe8" stopOpacity="0"/></motion.radialGradient></defs>
+          {route&&<><path className="archive-step-halo" d={route.d}/><path ref={path} d={route.d} style={{stroke:'url(#'+gradient+')'}}/>{!paused&&<motion.path className="archive-step-tail" d={route.d} style={{stroke:'url(#'+light+')',strokeDasharray:dash,strokeDashoffset:dashOffset,opacity}}/>}</>}
+        </svg>
+        {!paused&&<><motion.span className="archive-step-signal" style={{x,y,opacity}} aria-hidden="true"/><motion.span className="archive-step-chevron" style={{x:aheadX,y:aheadY,rotate,opacity:chevronOpacity}} aria-hidden="true"><i/><i/></motion.span></>}
+        <motion.ol className="archive-steps" ref={list} style={{'--process-completion':paused?1:completion} as MotionStyle}>{process.map(({Icon,title,text},index)=>
+          <li key={title} data-active={paused||index<=active} data-current={!paused&&index===active}>
+            <span className="archive-step-icon" ref={node=>{icons.current[index]=node;}}><span className="archive-step-done" aria-hidden="true"/><Icon aria-hidden="true"/>{[0,1,2].map(ring=><i key={ring} className="archive-ripple" aria-hidden="true"/>)}</span>
+            <div className="archive-step-copy"><h3><span aria-hidden="true">0{index+1} </span>{title}</h3><p>{text}</p></div>
+          </li>)}</motion.ol>
+      </div>
     </div>
   </section>;
 }
-
 const config=[
   ['const ', 'проект = {'],
   ['  тип: ', '"Сайт для бизнеса",'],

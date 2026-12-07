@@ -10,7 +10,7 @@ export function ProjectVisual({index=0}:{index?:number}) {
  return <div ref={ref} className={'project-scene scene-'+['aura','crm','bot'][kind]+(visible?' is-visible':'')} aria-label={['Превью AURA Studio','Превью Flow CRM','Превью Pulse Bot'][kind]}>
  {kind===0?<div className="scene-frame scene-site">
   <div className="scene-browser"><span>● ● ●</span><span>aura.studio</span><ArrowUpRight size={12}/></div>
-  <div className="scene-site-nav"><b>AURA®</b><span>ПРОЕКТЫ　 СТУДИЯ ↗</span></div>
+  <div className="scene-site-nav"><b>AURA</b><span>ПРОЕКТЫ　 СТУДИЯ ↗</span></div>
   <div className="scene-site-copy"><small>ARCHITECTURE OF TOMORROW</small><strong>За пределами<br/><em>привычного</em></strong></div>
   <div className="scene-architecture"><i/><i/><i/><span/></div>
   <div className="scene-site-bottom"><span>Пространства,<br/>которые меняют взгляд</span><ArrowUpRight size={24}/></div>

@@ -256,9 +256,17 @@ html[data-theme] .studio-faq .faq-all-link { margin-top: 13px; }
 .lead-fields .checkbox input { margin-top: 3px; accent-color: #225ce1; }
 .lead-fields .checkbox a { color: var(--purple); text-decoration: underline; text-underline-offset: 2px; }
 .lead-fields .btn { justify-self: start; min-height: 44px; }
-.lead-contact { display: flex; flex-wrap: wrap; gap: 5px 11px; margin-top: 15px; color: var(--ui-muted); font-size: .79rem; }
-.lead-contact a { display: inline-flex; align-items: center; gap: 4px; color: var(--purple); }
-.lead-contact a:hover { text-decoration: underline; }
+.lead-contact { display:grid;gap:9px;margin-top:18px;color:var(--ink);font-size:.85rem; }
+.lead-contact > p { margin:0; }
+.lead-contact ul { display:grid;gap:10px;list-style:none;margin:0;padding:0; }
+.lead-contact li { display:grid;gap:6px; }
+.lead-contact li > div { display:flex;flex-wrap:wrap;gap:6px 8px; }
+.lead-contact a {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 12px;
+  color:#083957;background:#e6f6ff;border:1px solid #90c8df;border-radius:100px;text-decoration:none;font-weight:680;white-space:nowrap;
+}
+.lead-contact a:hover { background:#c7f9ed;border-color:#62bcae; }
+.lead-contact a svg { flex:none; }
 .lead-success { padding: 16px 0; }
 .lead-success svg { color: var(--purple); }
 .lead-success h3 { margin: 7px 0; font-size: 1.3rem; font-weight: 700; }
@@ -320,8 +328,6 @@ html[data-theme] .studio-faq .faq-all-link { margin-top: 13px; }
 .studio-footer a:hover,.studio-footer button:hover { text-decoration: underline; }
 .studio-footer button { min-height: 35px; color: #c2d4ee; text-align: left; }
 html[data-theme] .studio-footer .logo { color: #fff; }
-html[data-theme] .studio-footer .logo-mark i { background: #72abff; }
-html[data-theme] .studio-footer .logo-mark i:last-child { background: #3e78f7; }
 #formats,#extra-prices,#service-products,#service-packages,#service-extras,#work,#approach,#contacts { scroll-margin-top: 97px; }
 @media (max-width: 1110px) {
   .studio-service-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }

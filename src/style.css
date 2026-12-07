@@ -1,4 +1,7 @@
 :root {
+  --site-content-max: 1440px;
+  --site-gutter: clamp(16px, 4vw, 64px);
+  --site-content-width: min(calc(100% - 2 * var(--site-gutter)), var(--site-content-max));
   font-family: Onest, Arial, sans-serif;
   color: var(--ui-text,#202126);
   background: var(--ui-surface,#f8f9fb);
@@ -126,27 +129,6 @@ a {
   align-items: center;
   gap: 9px;
   white-space: nowrap;
-}
-.logo-dot {
-  font-size: 9px;
-  align-self: flex-start;
-  margin-left: -5px;
-  margin-top: 2px;
-}
-.logo-mark {
-  display: flex;
-  gap: 3px;
-  transform: skew(-22deg);
-  width: 25px;
-  height: 21px;
-}
-.logo-mark i {
-  height: 100%;
-  width: 10px;
-  background: currentColor;
-}
-.logo-mark i:last-child {
-  height: 65%;
 }
 .nav {
   display: flex;
@@ -2453,10 +2435,6 @@ input[type="checkbox"] {
   }
   .logo {
     font-size: 18px;
-  }
-  .logo-mark {
-    width: 23px;
-    height: 19px;
   }
   .header-actions {
     gap: 10px;

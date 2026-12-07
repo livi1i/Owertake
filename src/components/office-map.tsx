@@ -16,6 +16,6 @@ export function OfficeMap({address,compact=false}:{address:string;compact?:boole
       <div><MapPin size={19}/><strong>{place}</strong></div>
       <a className="secondary-panel" href={'https://yandex.ru/maps/?'+params} target="_blank" rel="noopener noreferrer">Открыть в Яндекс Картах </a>
     </div>
-    <iframe title="Офис OVERTAKE на Яндекс Картах" src={'https://yandex.ru/map-widget/v1/?'+params} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"/>
+    <iframe title="Офис ENOWAVE на Яндекс Картах" src={'https://yandex.ru/map-widget/v1/?'+params} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"/>
   </section>;
 }

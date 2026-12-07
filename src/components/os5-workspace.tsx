@@ -1,3 +1,4 @@
+import {Logo} from './logo';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {Archive,Bell,BookOpen,BriefcaseBusiness,CalendarClock,ChartNoAxesColumn,ChevronDown,ClipboardList,FileText,FolderOpen,Globe,House,LayoutList,LogOut,Mail,Menu,MessageSquare,Plus,Search,Settings,Users,Wallet,X} from 'lucide-react';
 import {api,money,type User} from '../lib/app-shared';
@@ -353,7 +354,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
     return <>{active==='mail'&&<p className="os5-empty">Почтовый транспорт не настроен. Черновики можно сохранить и отредактировать.</p>}{renderTable(list)}</>;
   }
   return <main id="main" className="os5-shell" data-theme={prefs.theme} data-accent={prefs.accent} data-layout={prefs.layout} data-density={prefs.density}>
-    <aside className="os5-sidebar"><a className="os5-brand" href="/cabinet"><img src="/assets/overtake-mark-v1.svg" width="31" height="31" alt=""/><span>OVERTAKE<small>WORKSPACE 5.0</small></span></a>
+    <aside className="os5-sidebar"><a className="os5-brand" href="/cabinet"><span><Logo/><small>WORKSPACE 5.0</small></span></a>
       <nav aria-label="Разделы рабочего пространства">{sections.map(([label,key,Icon])=><a href={link(key)} key={key} aria-current={active===key?'page':undefined}><Icon size={18}/>{label}</a>)}</nav>
       <a className="os5-legacy" href={owner?'/admin':'/account'}>Существующий кабинет</a>
     </aside>
@@ -370,7 +371,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
       {displaySearch&&<div className="os5-directory"><label>Разделы<input ref={searchRef} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Найти раздел"/></label>
         <div>{workLinks.map(([label,key,Icon])=><a key={key} href={link(key)}><Icon size={17}/>{label}</a>)}</div></div>}
       {popped&&<aside className="os5-popover" aria-label="Последние уведомления"><strong>Новые обращения</strong>{mailStatus?<p>{mailStatus}</p>:notifications.length?notifications.map(item=><p key={item.id}>{item.service}</p>):<p>Новых обращений нет.</p>}<a href={link('notifications')}>Все уведомления</a></aside>}
-      <div className="os5-content"><header className="os5-title"><div><small>OVERTAKE / {permissions.toUpperCase()}</small><h1>{section?.[0]||(owner?'Обзор':'Мои проекты')}</h1></div>{owner&&mainAction()}</header>
+      <div className="os5-content"><header className="os5-title"><div><small>ENOWAVE / {permissions.toUpperCase()}</small><h1>{section?.[0]||(owner?'Обзор':'Мои проекты')}</h1></div>{owner&&mainAction()}</header>
         {details&&<button onClick={()=>setDetails(null)}>Назад к списку</button>}
         {error&&<p className="os5-error" role="alert">{error}</p>}
         {loading?<p role="status">Загружаем данные…</p>:body()}

@@ -5,10 +5,7 @@ html[data-theme] .page-scrollbar-thumb,
 html[data-theme] *::-webkit-scrollbar-thumb { background-color: color-mix(in srgb,var(--finish-blue) 65%,transparent); }
 html[data-theme] .page-scrollbar-thumb:is(:hover,:focus-visible,:active) { background-color: var(--finish-blue); }
 html[data-theme] .header { background: var(--ui-surface); padding-inline: clamp(10px,2.2vw,27px); }
-html[data-theme] .header > a:first-child,.header .logo-mark { background: transparent; }
-.header .logo-mark { align-items: center; height: 18px; }
-html[data-theme] .header .logo-mark i,.header .logo-mark i:last-child { height: 100%; border-radius: 2px; }
-html[data-theme] .header .logo-mark i:last-child { background: #397bfc; }
+html[data-theme] .header > a:first-child { background: transparent; }
 
 .header .service-menu { position: static; }
 html[data-theme] .header .service-menu-panel {
@@ -635,3 +632,13 @@ html.effects-paused :is(.studio-hero-grid::before,.studio-hero-grid::after) { an
 @media (min-width:1600px) {
   .studio-hero h1 { font-size:3.65rem; }
 }
+
+.site-route-loading {
+  display:grid;align-content:center;justify-items:center;gap:16px;text-align:center;color:#243b58
+}
+.site-route-loading[role=status]::before {
+  content:"";width:34px;aspect-ratio:1;border:3px solid #c8e4ed;border-top-color:#087abb;
+  border-radius:50%;animation:site-loading-spin .8s linear infinite
+}
+@keyframes site-loading-spin {to {transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce) {.site-route-loading[role=status]::before {animation:none}}

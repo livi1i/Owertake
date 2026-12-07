@@ -1,38 +1,101 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowLeft,Calculator,ChevronDown} from 'lucide-react';
+import {ArrowRight,Calculator,ChevronDown,Globe,LayoutGrid,PanelsTopLeft,ShoppingBag} from 'lucide-react';
 import {defaultAgencyServices,filterServices,mergeServices,serviceCategories,serviceCategoryUrl,servicesRequest,type AgencyService} from '../lib/services';
-import {offerPrice,offersFor,type PriceOverrides} from '../lib/public-prices';
-import {ServicePreview,ServiceIcon} from './service-preview';
-import {LeadSection} from './lead-section';
-import {InterfaceArt} from './interface-art';
+import {offerAt,offerPrice,offersFor,type PriceOverrides,type PublicOffer} from '../lib/public-prices';
+import {onsitePriceTerms} from '../lib/pricebook-data';
+import {directions} from './studio-directions';
+import {catalogArt,catalogOfferArt} from './catalog-artwork';
+import {CatalogPager} from './catalog-pager';
+import {ProjectContact,type LeadPrefill} from './lead-section';
+import {BusinessGoals,ProductScenario,SolutionBuilder,SupportGrowth,selectOffer,type Selection} from './solution-flow';
+import './home-layout.css';
 import {ProductPricing} from './pricing-page';
+import './products-reference.css';
+import {Pricebook} from './pricebook';
+import {HeroDiscussLink} from './interior-stage';
+import {PointerArtwork} from './pointer-artwork';
 import {ProductDialog,type ProductDetails} from './product-dialog';
 import './service-catalog.css';
+import './products-showcase.css';
+import './solution-flow.css';
+import heroGlass from '../assets/products/catalog-glass-clear.webp';
+const previewArtwork=import.meta.glob<string>('../assets/products/price-preview-*.webp',{eager:true,query:'?url',import:'default'});
 
 const featuredProducts=['landing','telegram','crm-setup','ai-assistants','ui-ux','web-apps'];
+const catalogLabels:Partial<Record<string,string>>={
+  landing:'Лендинги',corporate:'Корпоративные сайты',ecommerce:'Интернет-магазины',
+  automation:'Автоматизация',integrations:'Интеграции',support:'Техническое обслуживание',
+  'crm-setup':'Внедрение CRM',crm:'Разработка CRM',
+};
+const websiteIcons:Partial<Record<string,typeof Globe>>={landing:PanelsTopLeft,corporate:Globe,ecommerce:ShoppingBag};
+const productFromLocation=(path:string)=>new URLSearchParams(location.search).get('product') || path.split('/')[2] || '';
 const EmbeddedCalculator=React.lazy(()=>import('./project-calculator').then(module=>({default:module.ProjectCalculator})));
 
-export function ServiceCatalog({path,order,prices,contacts}:{
-  path:string;order:(name:string,description?:string)=>void;prices:PriceOverrides;contacts:Record<string,string>;
+export function ServiceCatalog({path,prices,contacts,effectsPaused=false}:{
+  path:string;prices:PriceOverrides;contacts:Record<string,string>;effectsPaused?:boolean;
 }) {
+  return path==='/price' ? <FullPrice prices={prices} contacts={contacts}/> : <Catalog effectsPaused={effectsPaused} path={path} prices={prices} contacts={contacts}/>;
+}
+
+// Set to true to restore the separate calculator panel in the catalog.
+const showStandaloneEstimate=false;
+
+function scrollToCalculator() {
+  const options=document.querySelector<HTMLElement>('#calculator .quote-options');
+  if (!options) return;
+  const bounds=options.getBoundingClientRect();
+  const headerBottom=document.querySelector('.archive-nav')?.getBoundingClientRect().bottom ?? 0;
+  const top=Math.max(headerBottom+16,(innerHeight+headerBottom-bounds.height)/2);
+  window.scrollTo({top:window.scrollY+bounds.top-top,behavior:'instant'});
+}
+
+function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceOverrides;contacts:Record<string,string>;effectsPaused:boolean}) {
   const [items,setItems]=useState(defaultAgencyServices);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [category,setCategory]=useState(()=>{
-    const selected=new URLSearchParams(location.search).get('category');
-    return serviceCategories.find(item=>item===selected) || 'Все';
+    const params=new URLSearchParams(location.search);
+    const slug=productFromLocation(path);
+    return defaultAgencyServices.find(service=>service.slug===slug)?.category ||
+      serviceCategories.find(item=>item===params.get('category')) || 'Все';
   });
-  const [showAll,setShowAll]=useState(false);
+  const [selectedSlug,setSelectedSlug]=useState(()=>productFromLocation(path));
+  const [catalogPage,setCatalogPage]=useState(0);
   const [calculatorOpen,setCalculatorOpen]=useState(location.hash==='#calculator');
+  const [prefill,setPrefill]=useState<LeadPrefill>();
+  const [selection,setSelection]=useState<Selection[]>([]);
+  const form=useRef<HTMLDivElement>(null);
+  function toBuilder(entries:Selection[],replace=false) {
+    setSelection(previous=>replace?entries:[...new Map([...previous,...entries].map(item=>[item.key,item])).values()]);
+    requestAnimationFrame(()=>{
+      scrollToCalculator();
+      document.getElementById('catalog-calculator-title')?.focus({preventScroll:true});
+    });
+  }
+  function order(service:string,description='') {
+    setPrefill({service,description});
+    form.current?.querySelector('#request')?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    form.current?.querySelector('input')?.focus({preventScroll:true});
+  }
   const [product,setProduct]=useState<ProductDetails|null>(null);
   const openedDeepLink=useRef(false);
   const found=filterServices(items,'',category);
   const preview=featuredProducts.flatMap(slug=>found.filter(item=>item.slug===slug));
+  const ordered=[...preview,...found.filter(item=>!featuredProducts.includes(item.slug))];
+  const catalogPages=Math.ceil(ordered.length/6);
+  const activePage=Math.min(catalogPage,Math.max(0,catalogPages-1));
+  const catalogCards=ordered.slice(activePage*6,(activePage+1)*6);
+  const configureOffer=(offer:PublicOffer)=>toBuilder([selectOffer(offer)]);
 
   function selectCategory(next:string) {
     setCategory(next);
-    setShowAll(false);
-    history.replaceState(history.state,'',next==='Все'?'/services':serviceCategoryUrl(next));
+    setCatalogPage(0);
+    history.replaceState(history.state,'',next==='Все'?'/service':serviceCategoryUrl(next));
+  }
+  function selectService(service:AgencyService) {
+    selectCategory(service.category);
+    setSelectedSlug(service.slug);
+    requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.website-catalog-tabs [aria-pressed=true]')?.focus());
   }
   function load() {
     setLoading(true);
@@ -40,17 +103,14 @@ export function ServiceCatalog({path,order,prices,contacts}:{
     servicesRequest().then(result=>setItems(mergeServices(result.services))).catch(error=>setError(error.message)).finally(()=>setLoading(false));
   }
   useEffect(load,[]);
-  function openProduct(service:AgencyService) {
-    setProduct({title:service.name,description:service.description,slug:service.slug,
-      offers:offersFor(service.slug,prices),available:service.status!=='Временно недоступна'});
-  }
   useEffect(()=>{
     if (loading || error) return;
     function syncAnchor() {
       const params=new URLSearchParams(location.search);
       const anchor=location.hash.slice(1) || (params.get('view')==='pricing'?'pricebook':'');
-      if (anchor==='calculator') setCalculatorOpen(true);
-      if (anchor) document.getElementById(anchor)?.scrollIntoView({behavior:'instant'});
+      if (showStandaloneEstimate && anchor==='calculator') setCalculatorOpen(true);
+      if (anchor==='calculator') scrollToCalculator();
+      else if (anchor) document.getElementById(anchor)?.scrollIntoView({behavior:'instant'});
     }
     const frame=requestAnimationFrame(syncAnchor);
     window.addEventListener('hashchange',syncAnchor);
@@ -59,54 +119,177 @@ export function ServiceCatalog({path,order,prices,contacts}:{
   useEffect(()=>{
     if (loading || openedDeepLink.current) return;
     openedDeepLink.current=true;
-    const slug=new URLSearchParams(location.search).get('product') || path.split('/')[2];
-    const service=slug && items.find(item=>item.slug===slug && item.status!=='Скрыта');
-    if (service) setProduct({title:service.name,description:service.description,slug:service.slug,
-      offers:offersFor(service.slug,prices),available:service.status!=='Временно недоступна'});
+    const slug=productFromLocation(path);
+    const service=items.find(item=>item.slug===slug && item.status!=='Скрыта');
+    if (service) {
+      setCategory(service.category);
+      setSelectedSlug(service.slug);
+      document.getElementById('service-products')?.scrollIntoView({behavior:'instant'});
+    }
   },[loading,items,path,prices]);
 
-  return <main id="main" className="catalog-page products-page">
-    <a className="catalog-back" href="/"><ArrowLeft size={17}/> На главную</a>
-    <header className="page-banner products-heading" data-enter>
-      <div><h1>Продукты и решения</h1><p>Выберите отдельный цифровой продукт или комплект работ под задачу бизнеса.</p>
-        <div className="product-intro-actions"><a className="btn purple" href="#formats">Смотреть комплекты</a><a className="secondary-panel" href="#calculator"><Calculator size={17}/> Рассчитать проект</a></div>
-      </div><InterfaceArt/>
+  return <main id="main" className="interior-page products-showcase">
+    <header className="interior-hero products-showcase-hero site-hero-with-discuss">
+      <div className="interior-hero-grid">
+        <div className="interior-hero-copy products-hero-copy">
+          <h1>Продукты<br/>и решения</h1>
+          <p>Готовые продукты, комплекты и индивидуальные решения для бизнеса. Проектируем, интегрируем и сопровождаем системы под ваши задачи.</p>
+        </div>
+        <PointerArtwork className="interior-hero-art products-hero-art"><img src={heroGlass} alt="" width={1671} height={941} fetchPriority="high"/></PointerArtwork>
+        <div className="products-actions products-hero-actions">
+          <a className="archive-action archive-mint site-hero-discuss" href="#business-goals">Подобрать решение</a>
+          <a className="archive-action products-outline site-hero-discuss" href="#service-products">Все продукты</a>
+        </div>
+      </div>
     </header>
-    <nav className="studio-jump" aria-label="Разделы каталога"><a href="#service-products">Продукты</a><a href="#formats">Готовые решения</a><a href="#pricebook">Весь прайс</a><a href="#calculator">Калькулятор</a></nav>
-    <section className="studio-inner-section" id="service-products" aria-labelledby="product-list-title">
-      <div className="product-section-heading"><h2 id="product-list-title">Продукты</h2>
-        <p>Откройте карточку, чтобы сравнить варианты и их точную стоимость.</p></div>
-      <div className="catalog-filters" aria-label="Фильтр направлений">{['Все',...serviceCategories].map(value=>
-        <button type="button" key={value} aria-pressed={category===value} onClick={()=>selectCategory(value)}>{value}</button>)}</div>
+    <BusinessGoals prices={prices} choose={entries=>toBuilder(entries,true)}/>
+    <section className="products-directions" id="service-products" aria-labelledby="product-list-title">
+      <div className="interior-wrap products-chapter">
+      <div className="product-section-heading"><h2 id="product-list-title">Каталог продуктов</h2>
+        <p>Выберите направление, чтобы сравнить услуги, состав работ и цены.</p></div>
+      <div className="product-catalog-layout">
+      <div className="product-catalog-filters" role="group" aria-label="Фильтр направлений">
+        <button type="button" aria-pressed={category==='Все'} onClick={()=>selectCategory('Все')}><LayoutGrid size={19} aria-hidden="true"/>Все продукты</button>
+        {directions.map(({category:value,name,Icon})=>
+          <button type="button" key={value} aria-pressed={category===value} onClick={()=>selectCategory(value)}><Icon size={19} aria-hidden="true"/>{name}</button>)}
+      </div>
+      <div className="product-catalog-results">
       {error ? <div className="catalog-empty" role="alert"><p>{error}</p><button className="secondary-panel" onClick={load}>Повторить загрузку</button></div> :
         loading ? <p role="status">Загружаем продукты…</p> :
-        found.length ? <div className="catalog-grid">{(category==='Все'&&!showAll&&preview.length?preview:found).map(service=>
-          <ServiceCard key={service.slug} service={service} prices={prices} onOpen={()=>openProduct(service)}/>)}</div> :
+        found.length ? category==='Все' ?
+          <div className="catalog-grid catalog-overview">{catalogCards.map(service=>
+            <ServiceCard key={service.slug} service={service} prices={prices} onSelect={()=>selectService(service)}/>)}</div> :
+          <DirectionOffers key={category} services={found} selected={selectedSlug} select={setSelectedSlug} prices={prices}
+            configure={configureOffer} category={category}/> :
         <div className="catalog-empty"><h3>В этом направлении пока нет решений</h3><button className="secondary-panel" onClick={()=>selectCategory('Все')}>Сбросить фильтр</button></div>}
-      {!loading && !error && category==='Все' && preview.length>0 && found.length>preview.length &&
-        <button className="secondary-panel products-more" type="button" onClick={()=>setShowAll(!showAll)}>{showAll?'Свернуть каталог':'Показать все продукты'}</button>}
+      {!loading && !error && category==='Все' &&
+        <CatalogPager page={activePage} pages={catalogPages} change={setCatalogPage} label="Страницы каталога продуктов"/>}
+      </div>
+      </div>
+      </div>
     </section>
-    <ProductPricing order={order} prices={prices} onOffer={offer=>setProduct({title:offer.name,description:offer.scope,offers:[offer]})}/>
-    <section id="calculator" className="studio-inner-section catalog-calculator" aria-labelledby="catalog-calculator-title">
-      <h2 id="catalog-calculator-title">Калькулятор проекта</h2>
-      <details open={calculatorOpen} onToggle={event=>setCalculatorOpen(event.currentTarget.open)}>
-        <summary><Calculator size={20}/> Настроить параметры проекта <ChevronDown size={17} aria-hidden="true"/></summary>
+    <PricePreview prices={prices} open={setProduct}/>
+    <ProductScenario effectsPaused={effectsPaused}/>
+    <ProductPricing prices={prices} configure={offers=>toBuilder(offers.map(selectOffer),true)}/>
+    <section id="calculator" className="products-estimate" aria-labelledby="catalog-calculator-title">
+      <div className="interior-wrap products-chapter">
+      <SolutionBuilder prices={prices} selection={selection} change={setSelection} order={order}/>
+      {showStandaloneEstimate && <details className="products-custom-estimate" open={calculatorOpen} onToggle={event=>setCalculatorOpen(event.currentTarget.open)}>
+        <summary><Calculator size={20}/> Рассчитать отдельную услугу <ChevronDown size={17} aria-hidden="true"/></summary>
         {calculatorOpen && <React.Suspense fallback={<p role="status">Загружаем калькулятор…</p>}>
           <EmbeddedCalculator embedded prices={prices} contacts={contacts} onRequest={order}/>
         </React.Suspense>}
-      </details>
+      </details>}
+      </div>
     </section>
-    <LeadSection contacts={contacts}/>
-    {product && <ProductDialog product={product} close={()=>setProduct(null)} order={order}/>}
+    <SupportGrowth effectsPaused={effectsPaused} discuss={()=>order('Поддержка')}/>
+    <ProjectContact contacts={contacts} prefill={prefill} containerRef={form}/>
+    {product && <ProductDialog product={product} close={()=>setProduct(null)} order={order}
+      addToEstimate={offer=>toBuilder([offer?selectOffer(offer):{key:'product:'+product.slug,name:product.title}])}/>}
   </main>;
 }
 
-function ServiceCard({service,prices,onOpen}:{service:AgencyService;prices:PriceOverrides;onOpen:()=>void}) {
+
+function DirectionOffers({services,selected,select,prices,configure,category}:{
+  services:AgencyService[];selected:string;select:(slug:string)=>void;prices:PriceOverrides;
+  configure:(offer:PublicOffer)=>void;category:string;
+}) {
+  const service=services.find(item=>item.slug===selected) ?? services[0];
+  const offers=offersFor(service.slug,prices);
+  const available=service.status!=='Временно недоступна';
+  const Icon=directions.find(direction=>direction.category===category)?.Icon ?? LayoutGrid;
+  const art=catalogArt(service.slug);
+  return <div className="website-catalog">
+    <div className="website-catalog-tabs" role="group" aria-label={category==='Сайты'?'Виды сайтов':'Подразделы · '+category}>
+      {services.map(({slug,name})=>{
+        const TabIcon=websiteIcons[slug] ?? Icon;
+        return <button key={slug} type="button" aria-pressed={slug===service.slug} onClick={()=>select(slug)}>
+          <TabIcon size={17} aria-hidden="true"/><span>{catalogLabels[slug] ?? name}</span>
+        </button>;
+      })}
+    </div>
+    <div className="catalog-offer-panel" key={service.slug}>
+      <header className="website-catalog-intro"><h3>{service.name}</h3><p>{service.description}</p>
+        {category==='Выездные IT-услуги'&&<p>{onsitePriceTerms}</p>}
+      </header>
+      {!available && <p role="status">Приём заказов временно приостановлен.</p>}
+      <div className="website-offer-grid" aria-label={service.name}>
+        {offers.map(offer=>{
+          const row=offer.code.slice(4);
+          const offerArt=catalogOfferArt(row,service.slug);
+          return <article className="website-offer" key={offer.code}>
+            <div className="website-offer-art">{offerArt &&
+              <img src={offerArt} width={480} height={320} loading="lazy" decoding="async" alt=""/>}</div>
+            <h4>{offer.name}</h4><p>{offer.scope}</p>
+            <strong>{offerPrice(offer)}</strong>
+            <button type="button" className="interior-primary" disabled={!available} onClick={()=>configure(offer)}>Добавить в расчёт</button>
+          </article>;
+        })}
+        {!offers.length && <article className="website-offer">
+          {art && <div className="website-offer-art"><img src={art} width={480} height={320} loading="lazy" decoding="async" alt=""/></div>}
+          <h4>{service.name}</h4><p>{service.includes.split(';').filter(Boolean).join(' · ') || service.description}</p>
+          <strong>{service.status}</strong>
+          {available&&<a className="interior-primary" href="#business-goals">Подобрать решение</a>}
+        </article>}
+      </div>
+    </div>
+  </div>;
+}
+
+function ServiceCard({service,prices,onSelect}:{service:AgencyService;prices:PriceOverrides;onSelect:()=>void}) {
   const offers=service.status==='Временно недоступна'?[]:offersFor(service.slug,prices);
-  const offer=offers[0];
-  return <article className="catalog-card catalog-card-button">
-    <ServicePreview slug={service.slug}/><div className="catalog-card-top"><ServiceIcon slug={service.slug}/></div>
-    <small>{service.category}</small><span className="catalog-card-title">{service.name}</span><span className="catalog-card-description">{service.description}</span>
-    <span className="catalog-card-foot"><span>{offer ? offerPrice(offer) : service.status}</span><button type="button" onClick={onOpen} aria-label={"Подробнее · "+service.name}>Подробнее</button></span>
+  const lowest=offers.reduce<PublicOffer|undefined>((best,offer)=>!best||offer.amount<best.amount?offer:best,undefined);
+  const artwork=catalogArt(service.slug);
+  return <article className="products-card">
+    <div className="products-card-art" aria-hidden="true">{artwork?<img src={artwork} loading="lazy" decoding="async" alt=""/>:<span>{service.name.slice(0,2).toUpperCase()}</span>}</div>
+    <div className="products-card-copy"><small>{service.category}</small><h3>{service.name}</h3><p>{service.description}</p>
+      <div className="products-card-foot"><strong>{lowest ? (offers.length>1?'от ':'')+offerPrice(lowest) : service.status}</strong></div></div>
+    <div className="catalog-product-details"><button className="interior-primary" type="button"
+      aria-label={'Выбрать услугу · '+service.name} onClick={onSelect}>Выбрать услугу</button></div>
   </article>;
+}
+function FullPrice({prices,contacts}:{prices:PriceOverrides;contacts:Record<string,string>}) {
+  return <main id="main" className="interior-page products-showcase full-price-page">
+    <header className="interior-hero products-showcase-hero site-hero-with-discuss">
+      <div className="interior-hero-grid">
+        <div className="interior-hero-copy products-hero-copy">
+          <h1>Прайс услуг</h1>
+          <p>Посмотрите состав работ и цены. У ежемесячных, годовых и почасовых услуг указан период оплаты.</p>
+          <div className="products-actions"><a className="interior-primary" href="#pricebook">Смотреть услуги <ArrowRight size={17}/></a><a className="products-outline" href="/service#calculator">Собрать решение</a></div>
+        </div>
+        <HeroDiscussLink/>
+      </div>
+    </header>
+    <div className="interior-wrap products-chapter products-price"><Pricebook prices={prices} requestHref="#request"/></div>
+    <ProjectContact contacts={contacts}/>
+  </main>;
+}
+
+
+function PricePreview({prices,open}:{prices:PriceOverrides;open:(product:ProductDetails)=>void}) {
+  const items=[
+    {name:'Сайт под ключ',row:6,art:'web'},
+    {name:'Интернет-магазин',row:16,art:'store'},
+    {name:'CRM и автоматизация',row:59,art:'crm'},
+    {name:'Дизайн и UI/UX',row:156,art:'design'},
+  ];
+  return <section className="product-price-preview" id="pricebook" aria-labelledby="price-preview-title">
+    <div className="interior-wrap price-preview-layout">
+      <header><h2 id="price-preview-title">Прайс услуг</h2>
+        <p>Прозрачное ценообразование с понятной структурой — все услуги сгруппированы по направлениям.</p>
+        <a href="/price" className="interior-primary">Открыть полный прайс</a></header>
+      <div className="price-preview-grid">
+        {items.map(item=>{
+          const offer=offerAt(item.row,prices);
+          const art=previewArtwork[`../assets/products/price-preview-${item.art}.webp`];
+          return <button type="button" className="price-preview-card" key={item.row}
+            onClick={()=>open({title:item.name,description:offer.scope,offers:[offer],art})}>
+            <img src={art} alt="" loading="lazy" decoding="async"/>
+            <span className="price-preview-info"><strong>{item.name}</strong><span className="price-preview-cost">от {offerPrice(offer)}</span></span>
+            <span className="price-preview-arrow" aria-hidden="true"><ArrowRight size={18}/></span>
+          </button>;
+        })}
+      </div>
+    </div>
+  </section>;
 }

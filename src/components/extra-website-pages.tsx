@@ -5,7 +5,7 @@ export function ExtraWebsitePage({ index }: { index: number }) {
       <>
         <div className="design-nav">
           <b>
-            MONO<span>®</span>
+            MONO
           </b>
           <span>ОБЪЕКТЫ　 КОЛЛЕКЦИЯ　↗</span>
         </div>

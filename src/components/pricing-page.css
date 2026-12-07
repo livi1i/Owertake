@@ -142,3 +142,33 @@
 .catalog-card-button .catalog-card-foot button { color:var(--azure); font-size:inherit; font-weight:700; }
 .catalog-card-button .catalog-card-foot button::after { content:""; position:absolute; inset:0; }
 html[data-theme] .solutions-grid > :first-child .solution-bundle .secondary-panel { background:#1a3861; border-color:#567daf; color:#f2f8ff; }
+
+.products-page .solution-bundle {padding:clamp(12px,1.6vw,24px);border-radius:24px}
+.products-page .solutions-grid > :first-child .solution-bundle {background:linear-gradient(138deg,#021b3e,#03476c)}
+.solution-bundle .product-art {border-radius:15px;margin-bottom:17px}
+.solution-top {flex-wrap:wrap}
+.solution-top > span {display:inline-flex;width:auto;height:auto;padding:6px 11px;border-radius:100px;font-size:.78rem}
+.solution-bundle .secondary-panel {margin-top:auto}
+.products-page .price-index {padding:clamp(17px,3vw,42px);border:1px solid var(--line);border-radius:28px;background:var(--ui-surface)}
+.products-page .price-index-nav {padding:9px;border:1px solid var(--line);border-radius:16px;background:var(--ui-soft)}
+.products-page .price-index-entries li button {min-height:52px;padding-inline:12px;border-radius:10px}
+.products-page .price-index-entries li button:is(:hover,:focus-visible) {background:var(--ui-soft)}
+.products-page .price-index-entries li b {white-space:normal;text-align:right}
+.solution-calculator {
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);
+  margin:16px 0;padding:clamp(17px,3vw,34px);border:1px solid var(--line);border-radius:24px;background:var(--ui-surface);
+}
+.solution-calculator fieldset {border:0;padding:0;margin:18px 0 0;min-inline-size:0}
+.solution-calculator legend {font-weight:700;margin-bottom:7px}
+.solution-calculator fieldset label {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}
+.solution-calculator fieldset input {width:18px;height:18px;accent-color:#087abb}
+.solution-calculator-total {padding:clamp(15px,2vw,27px);border-radius:19px;background:linear-gradient(145deg,#021b3e,#03476c);color:#f1fcff}
+.solution-calculator-total p {margin:0 0 4px;color:#b9deee}
+.solution-calculator-total > strong {font-size:clamp(26px,3vw,44px);font-variant-numeric:tabular-nums;color:#a4ffe1}
+.solution-calculator-total ul {padding-left:19px}
+.solution-calculator-total button {gap:8px}
+.products-page .catalog-contact {margin-top:clamp(28px,5vw,72px);padding-inline:clamp(15px,4vw,64px);border-radius:26px;scroll-margin-top:108px}
+.products-page .catalog-contact .lead-intro h2 {line-height:1.04;letter-spacing:-.055em;font-family:Archive Montserrat,Onest,Arial,sans-serif}
+@media(max-width:700px) {
+  .solution-calculator,.products-page .catalog-contact .lead-section {grid-template-columns:minmax(0,1fr)}
+}

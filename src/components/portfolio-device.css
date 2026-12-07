@@ -1,0 +1,243 @@
+.portfolio-device {
+  width:min(100%,650px);
+  position:relative;
+  margin-inline:auto;
+  filter:drop-shadow(0 16px 16px #10315535);
+}
+.portfolio-device-lid {
+  position:relative;
+  box-sizing:border-box;
+  margin-inline:auto;
+  width:90%;
+  border:1px solid #a7bad0;
+  border-radius:12px 12px 5px 5px;
+  padding:1.55%;
+  background:linear-gradient(145deg,#4c6075,#1b2839 44%,#060c18);
+  box-shadow:inset 0 0 0 1px #e1f0ff48;
+}
+.portfolio-device-lid::after {
+  content:"";position:absolute;left:50%;top:2px;width:4px;height:4px;transform:translateX(-50%);border-radius:50%;background:#111b2d;
+}
+.portfolio-device-screen {
+  overflow:hidden;position:relative;aspect-ratio:16/10;background:#101e2c;border-radius:5px;
+}
+.portfolio-device-screen img {
+  display:block;width:110%;max-width:none;height:100%;margin-left:-5%;object-fit:cover;object-position:center top;
+}
+.portfolio-device[data-device=laptop]::after {
+  content:"";display:block;width:100%;height:clamp(8px,1.2vw,17px);border-radius:1px 1px 50% 50%;
+  background:linear-gradient(#e5eef7,#9aaec3 36%,#4b657e 88%);box-shadow:inset 0 1px 0 white;
+}
+.portfolio-device[data-device=phone] {width:min(48%,230px)}
+.portfolio-device[data-device=phone] .portfolio-device-lid {
+  width:100%;padding:3%;border-radius:12% / 6%;background:linear-gradient(135deg,#67849e,#0a1424 35%,#142d44 90%,#7d9ab6);
+}
+.portfolio-device[data-device=phone] .portfolio-device-lid::after {z-index:1;top:2%;width:22%;height:2%;border-radius:25px;background:#0a1320}
+.portfolio-device[data-device=phone] .portfolio-device-screen {aspect-ratio:9/16;border-radius:10% / 5%}
+.case-detail-stage .portfolio-device[data-device=phone] {width:min(48%,240px)}
+.case-detail-stage .portfolio-device .portfolio-device-screen img {filter:none}
+.archive-portfolio.home-portfolio-scroll {
+  --portfolio-edge:clamp(20px,5vw,96px);
+  --portfolio-card-width:min(65vw,900px);
+  display:grid;align-content:center;gap:clamp(16px,3vh,34px);
+  padding:clamp(40px,6vh,80px) 0;
+}
+.portfolio-scroll-head,.portfolio-scroll-footer {
+  margin-inline:var(--portfolio-edge);display:flex;gap:18px;align-items:center;justify-content:space-between;
+}
+.home-portfolio-scroll .portfolio-scroll-head h2 {font-size:clamp(36px,6vw,94px);line-height:1;letter-spacing:-.065em;margin:0}
+.portfolio-scroll-count {margin-left:auto;color:#0a4569;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.portfolio-scroll-mask {overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0}
+.portfolio-scroll-track {
+  position:relative;display:flex;gap:clamp(14px,2vw,30px);min-width:100%;width:max-content;
+  padding-inline:var(--portfolio-edge) max(var(--portfolio-edge),calc(100vw - var(--portfolio-card-width) - var(--portfolio-edge)));
+}
+.portfolio-scroll-card {
+  flex:none;box-sizing:border-box;width:var(--portfolio-card-width);min-width:0;
+  display:flex;flex-direction:column;justify-content:space-between;gap:18px;
+  height:clamp(275px,59svh,650px);padding:clamp(16px,2.5vw,41px);
+  color:#081f37;
+  scroll-snap-align:start;scroll-margin-inline:var(--portfolio-edge);
+}
+.portfolio-scroll-card .portfolio-device {width:min(90%,calc(66svh - 10px),640px);margin-block:auto}
+.portfolio-scroll-card .portfolio-device[data-device=phone] {width:min(45%,calc(26svh - 18px),234px)}
+.portfolio-scroll-copy {display:flex;justify-content:space-between;align-items:start;gap:8px}
+.portfolio-scroll-copy h3 {margin:0;font-size:clamp(19px,2.4vw,38px);letter-spacing:-.04em;line-height:1.12}
+.portfolio-scroll-copy p {margin:5px 0 0;color:#34576f;font-size:clamp(.8rem,1.1vw,1rem)}
+.portfolio-device-open,.portfolio-scroll-controls button {
+  flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid #77b7d2;
+  background:#f2fbff;color:#063b59;
+}
+.portfolio-scroll-controls {display:flex;gap:8px;order:-1}
+.portfolio-scroll-controls button {cursor:pointer}
+.portfolio-scroll-controls button:hover,.portfolio-device-button:hover .portfolio-device-open {background:#a4ffe1}
+.portfolio-scroll-progress {flex:1;height:3px;background:#aed5e8;border-radius:10px;overflow:hidden}
+.portfolio-scroll-progress::before {content:"";display:block;width:100%;height:100%;transform:scaleX(var(--portfolio-progress,0));transform-origin:left;background:linear-gradient(90deg,#087abb,#15a8ab,#77e7cd)}
+@media(max-width:900px) {
+  .home-portfolio-scroll {--portfolio-card-width:80vw}
+  .portfolio-scroll-card {height:clamp(300px,65vw,420px)}
+  .portfolio-scroll-card .portfolio-device {width:min(92%,460px)}
+  .portfolio-scroll-card .portfolio-device[data-device=phone] {width:min(49%,146px)}
+}
+@media(max-width:520px) {
+  .portfolio-scroll-head {display:grid;grid-template-columns:1fr auto;gap:10px}
+  .portfolio-scroll-head .archive-action {grid-column:1/-1;justify-self:start;min-height:36px}
+}
+.portfolio-device-screen img {width:100%;margin-left:0;object-fit:contain}
+.portfolio-scroll-card .portfolio-device-screen img {width:90%;margin-left:5%}
+.portfolio-device[data-device=phone] .portfolio-device-screen {background:#101323}
+.portfolio-device[data-frame="2"] .portfolio-device-screen {background:#25221f}
+.portfolio-device[data-frame="1"] .portfolio-device-screen {background:#edf6ff}
+
+.portfolio-device-button {
+  position:relative;display:grid;place-items:center;flex:1;min-height:0;width:100%;
+  border:0;border-radius:16px;padding:0 0 12px;color:inherit;background:transparent;cursor:pointer;
+}
+.portfolio-device-button:focus-visible {outline:2px solid #087abb;outline-offset:3px}
+.portfolio-device-button .portfolio-device {width:min(94%,calc((59svh - 72px)*1.6),720px)}
+.portfolio-device-button .portfolio-device[data-device=phone] {width:min(54%,calc((59svh - 77px)*.58),245px)}
+.portfolio-device-open {position:absolute;bottom:0;right:0}
+html:has(.home-case-dialog[open]) {overflow:hidden}
+.home-case-dialog {
+  position:fixed;max-width:none;width:min(calc(100% - 34px),1090px);max-height:min(88dvh,860px);
+  padding:0;overscroll-behavior:contain;border:1px solid #a5d2e8;border-radius:clamp(20px,2.3vw,32px);
+  background:#e6f4ff;color:#080e23;box-shadow:0 24px 72px #021b3e57;
+}
+.home-case-dialog::backdrop {background:#021b3ea8}
+.home-case-inner {
+  position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;
+  gap:clamp(20px,4vw,62px);padding:clamp(30px,5vw,64px);
+  background:radial-gradient(ellipse at 12% 75%,#bfeaf9,transparent 66%),linear-gradient(130deg,#f3fbff,#e1f2ff 65%,#e7e9ff);
+}
+.home-case-close {
+  position:absolute;top:12px;right:12px;z-index:1;display:grid;place-items:center;width:44px;height:44px;
+  border:1px solid #90c6df;border-radius:50%;background:#f1fcff;color:#064673;cursor:pointer;
+}
+.home-case-close:hover {background:#a4ffe1}
+.home-case-copy h2 {font-size:clamp(25px,4vw,51px);line-height:1.05;letter-spacing:-.045em;margin:0 0 12px;overflow-wrap:anywhere}
+.home-case-copy h3 {font-size:1rem;margin:0 0 4px}
+.home-case-copy p {color:#243b58;line-height:1.55;margin:0 0 14px}
+.home-case-copy .btn {margin-top:4px}
+.home-case-device .portfolio-device {width:100%}
+.home-case-device .portfolio-device[data-device=phone] {width:min(63%,250px)}
+@keyframes home-case-copy-in {from {opacity:0;transform:translateY(7px)}}
+@media(max-width:700px) {
+  .home-case-inner {grid-template-columns:minmax(0,1fr);padding:60px 20px 24px;gap:20px}
+  .home-case-device .portfolio-device[data-device=phone] {width:min(43%,145px)}
+  .portfolio-device-button .portfolio-device[data-device=phone] {width:min(55%,145px)}
+}
+.archive-home .home-case-copy h2 {font-size:clamp(25px,3vw,42px);line-height:1.08;text-wrap:initial}
+.home-case-copy .studio-live-link {margin-top:4px;border-radius:999px;background:linear-gradient(110deg,#a4ffe1,#ceffd6);color:#08293b;border-color:#85d8c5}
+.home-case-copy .studio-live-link:hover {background:#ceffd6}
+
+.archive-portfolio.home-portfolio-scroll {
+  --portfolio-card-width:min(70vw,1020px);
+  background:radial-gradient(ellipse at 15% 25%,#f7fcff 0,transparent 55%),radial-gradient(ellipse at 85% 80%,#bceafa 0,transparent 61%),linear-gradient(130deg,#e7edf7,#d6eafa 65%,#e5eaff);
+  font-family:"Archive Montserrat",Onest,Arial,sans-serif;
+}
+.portfolio-scroll-card {direction:ltr;gap:12px;padding:12px clamp(14px,2.5vw,34px)}
+.archive-home .portfolio-scroll-copy h3 {
+  font-size:clamp(18px,2vw,30px);line-height:1.2;overflow-wrap:anywhere;
+}
+.archive-home .portfolio-scroll-copy p {
+  font-size:clamp(13px,1.2vw,17px);line-height:1.45;letter-spacing:-.015em;color:#243b58;
+}
+.portfolio-scroll-copy {min-width:0;flex:none}
+.portfolio-scroll-head .archive-action {white-space:nowrap}
+.portfolio-scroll-footer {padding-block:9px}
+.portfolio-scroll-progress {height:4px;background:#a6cee5}
+.portfolio-scroll-progress::before {background:linear-gradient(90deg,#064673,#087abb,#75eeed,#a4ffe1)}
+.portfolio-scroll-card .portfolio-device[data-device=laptop] {width:min(98%,calc((59svh - 82px)*1.75),750px)}
+.portfolio-scroll-card .portfolio-device[data-device=phone] {width:min(44%,calc((59svh - 105px)*.52),210px)}
+.portfolio-device[data-device=laptop] .portfolio-device-screen img {width:104%;margin-inline:-2%;object-fit:cover}
+.portfolio-device[data-device=phone] .portfolio-device-screen {display:flex;flex-direction:column}
+.portfolio-device[data-device=phone] .portfolio-device-screen img {width:100%;height:auto;min-height:0;margin:0 0 auto;object-fit:contain}
+.device-status {display:flex;justify-content:flex-end;align-items:center;padding:6% 8% 4%;font:700 clamp(8px,.8vw,12px)/1 Arial,sans-serif;color:#f1fcff}
+.device-status > span:last-child {display:flex;gap:3px;align-items:center}
+.portfolio-device[data-device=phone] .portfolio-device-lid::after {top:2.6%;width:18%;height:2.1%}
+.portfolio-device[data-device=laptop]::after {background:linear-gradient(#dfebf4,#a8bece 22%,#61788e 80%,#31485d)}
+.home-case-dialog {width:min(calc(100% - 32px),1230px);background:#e1f2ff}
+.home-case-inner {
+  gap:clamp(20px,4.2vw,66px);
+  background:radial-gradient(ellipse at 0% 88%,#bceafa,transparent 55%),linear-gradient(140deg,#edf8ff,#e1f2ff 75%,#e7edf7);
+  font-family:"Archive Montserrat",Onest,Arial,sans-serif;
+}
+.home-case-copy section {margin:0 0 13px}
+.archive-home .home-case-copy h2 {font-size:clamp(24px,3.1vw,45px);margin-bottom:10px}
+.archive-home .home-case-copy h3 {font-size:clamp(14px,1.25vw,18px)}
+.archive-home .home-case-copy p {font-size:clamp(14px,1.2vw,17px);letter-spacing:0;line-height:1.55}
+.home-case-close {background:#03476c;color:#f1fcff;border-color:#087abb}
+.home-case-close:hover {background:#064673}
+@media(max-width:900px) {
+  .archive-portfolio.home-portfolio-scroll {--portfolio-card-width:82vw}
+  .portfolio-scroll-card .portfolio-device[data-device=laptop] {width:min(98%,460px)}
+  .portfolio-scroll-card .portfolio-device[data-device=phone] {width:min(43%,132px)}
+}
+@media(max-width:520px) {
+  .portfolio-scroll-head {display:flex;flex-wrap:wrap}
+}
+
+
+.archive-portfolio.home-portfolio-scroll {
+  --portfolio-card-width:clamp(280px,35vw,545px);
+  --portfolio-edge:clamp(22px,6vw,102px);
+  gap:clamp(12px,2vh,20px);
+  padding-block:clamp(35px,5vh,58px);
+}
+.home-portfolio-scroll .portfolio-scroll-head h2 {font-size:clamp(34px,5.3vw,74px)}
+.portfolio-scroll-mask {margin-inline:var(--portfolio-edge);padding:4px 5px 17px}
+.portfolio-scroll-mask::-webkit-scrollbar {display:none}
+.portfolio-scroll-track {gap:clamp(10px,1.3vw,21px);padding-inline:0}
+.portfolio-scroll-card {
+  height:clamp(240px,39vh,415px);padding:8px 8px 4px;gap:8px;
+  scroll-margin-inline:0;
+}
+.portfolio-scroll-copy {justify-content:center;text-align:center}
+.archive-home .portfolio-scroll-copy h3 {font-size:clamp(16px,1.56vw,25px)}
+.archive-home .portfolio-scroll-copy p {font-size:clamp(13px,1.06vw,16px)}
+.portfolio-device-button {padding:0 0 6px}
+.portfolio-scroll-card .portfolio-device[data-device=laptop] {width:min(97%,49vh,490px)}
+.portfolio-scroll-card .portfolio-device[data-device=phone] {width:min(36%,max(88px,calc((39vh - 86px)*.55)),175px)}
+.portfolio-scroll-footer {padding-block:3px}
+@media(min-width:901px) and (hover:hover) and (pointer:fine) {
+  .portfolio-scroll-mask {direction:rtl;scroll-snap-type:none}
+  .portfolio-scroll-progress::before {transform-origin:right}
+}
+@media(max-width:900px) {
+  .archive-portfolio.home-portfolio-scroll {--portfolio-card-width:min(76vw,410px);--portfolio-edge:clamp(16px,4vw,36px)}
+  .portfolio-scroll-card .portfolio-device[data-device=phone] {width:min(36%,max(88px,calc((39vh - 86px)*.55)),140px)}
+}
+
+.home-case-inner {isolation:isolate;overflow:hidden}
+.home-case-dialog > .home-case-flight {
+  position:fixed;z-index:2;margin:0;max-width:none;transform-origin:top left;pointer-events:none
+}
+.home-case-glass {
+  position:absolute;z-index:-1;pointer-events:none;width:clamp(90px,14vw,200px);height:auto;opacity:.63;
+  filter:drop-shadow(0 10px 20px #087abb26);
+}
+.home-case-glass-upper {top:-24px;left:-32px;transform:rotate(-13deg)}
+.home-case-glass-lower {bottom:-30px;right:-28px;transform:rotate(-13deg);opacity:.48}
+@keyframes home-case-fade {from {opacity:0}}
+@keyframes home-case-corner-in {from {opacity:0;translate:0 12px}}
+@media(prefers-reduced-motion:no-preference) {
+  .home-case-dialog[data-motion=on][open]::backdrop {animation:home-case-fade .48s ease-out both}
+  .home-case-dialog[data-motion=on][open] .home-case-glass {animation:home-case-corner-in .7s .08s cubic-bezier(.2,.7,.25,1) both}
+  .home-case-dialog[data-motion=on][open] .home-case-copy > * {animation:home-case-copy-in .52s var(--case-delay,.28s) cubic-bezier(.2,.7,.25,1) both}
+  .home-case-dialog[data-motion=on][open] .home-case-copy > :nth-child(2) {--case-delay:.51s}
+  .home-case-dialog[data-motion=on][open] .home-case-copy > :nth-child(3) {--case-delay:.74s}
+  .home-case-dialog[data-motion=on][open] .home-case-copy > :nth-child(4) {--case-delay:.97s}
+}
+@media(max-width:700px) {
+  .home-case-glass {width:105px;opacity:.5}
+  .home-case-glass-upper {top:-16px;left:-18px}
+  .home-case-glass-lower {bottom:-20px;right:-19px}
+}
+
+
+@media(min-width:901px) {
+  .portfolio-scroll-card:has(.portfolio-device[data-device=phone]) {width:clamp(210px,23vw,315px)}
+  .portfolio-scroll-card:has(.portfolio-device[data-device=phone]) .portfolio-device[data-device=phone] {
+    width:min(55%,max(88px,calc((39vh - 86px)*.55)),175px)
+  }
+}

@@ -1,56 +1,68 @@
 import {useMemo,useState} from 'react';
-import {ArrowRight,Printer} from 'lucide-react';
+import {LayoutGrid,Printer} from 'lucide-react';
 import {pricebook,offerPrice,type PublicOffer,type PriceOverrides} from '../lib/public-prices';
-import {pricebookTerms} from '../lib/pricebook-data';
+import {onsitePriceTerms,pricebookTerms} from '../lib/pricebook-data';
 
+const priceDirections=[
+  {name:'Сайты и магазины',ids:['01','02','03']},
+  {name:'CRM-системы',ids:['04','05']},
+  {name:'Боты и интеграции',ids:['06','07']},
+  {name:'ИИ и автоматизация',ids:['08']},
+  {name:'Дизайн и контент',ids:['09','10']},
+  {name:'Продвижение',ids:['11','12']},
+  {name:'Приложения',ids:['13']},
+  {name:'Поддержка',ids:['14','15']},
+  {name:'Хостинг и домены',ids:['16']},
+  {name:'Выездные IT-услуги',ids:['17','18']},
+];
+const siteRanges=[
+  {id:'landing',name:'Лендинги',from:6,to:10},
+  {id:'corporate',name:'Корпоративные сайты',from:11,to:15},
+  {id:'ecommerce',name:'Интернет-магазины',from:16,to:18},
+  {id:'redesign',name:'Редизайн и перенос',from:19,to:20},
+];
 const pageSize=12;
+const rowNumber=(offer:PublicOffer)=>Number(offer.code.slice(4));
 
-export function Pricebook({prices,onOffer}:{prices:PriceOverrides;onOffer:(offer:PublicOffer)=>void}) {
+export function Pricebook({prices,requestHref}:{prices:PriceOverrides;requestHref?:string}) {
   const groups=useMemo(()=>pricebook(prices),[prices]);
-  const [category,setCategory]=useState(location.hash==='#extra-prices'?'02':'');
+  const [direction,setDirection]=useState('Все услуги');
+  const [activeGroup,setActiveGroup]=useState(location.hash==='#extra-prices'?'02':'');
   const [limit,setLimit]=useState(pageSize);
-  const results=groups.filter(group=>!category || group.id===category);
-  const count=results.reduce((sum,group)=>sum+group.offers.length,0);
-  const total=groups.reduce((sum,group)=>sum+group.offers.length,0);
-  let position=0;
+  const selectedDirection=priceDirections.find(group=>group.name===direction);
+  const choices=groups.filter(group=>!selectedDirection||selectedDirection.ids.includes(group.id)).flatMap(group=>
+    group.id==='01'&&selectedDirection?siteRanges.map(({id,name,from,to})=>({id,name,offers:group.offers.filter(offer=>rowNumber(offer)>=from&&rowNumber(offer)<=to)})):[group]);
+  const selected=choices.find(group=>group.id===activeGroup) ?? choices[0];
+  const offers=selectedDirection?selected.offers:choices.flatMap(group=>group.offers);
+  const showOnsiteTerms=!selectedDirection||selectedDirection.ids.includes('17');
 
-  function selectCategory(value:string) {
-    setCategory(value);
-    setLimit(pageSize);
-  }
-
-  return <section className="pricing-section price-index" id="pricebook" aria-labelledby="pricebook-title">
+  return <section className="pricing-section price-index price-index-full price-first-catalog" id="pricebook" aria-labelledby="pricebook-title">
     <div className="price-index-heading">
-      <div><h2 id="pricebook-title">Прайс услуг</h2><p>{pricebookTerms}</p></div>
-      <button className="pricing-print secondary-panel" type="button" disabled={!count} onClick={()=>window.print()}><Printer size={17}/> Печать / PDF</button>
+      <div><h2 id="pricebook-title">Все услуги</h2><p>{pricebookTerms}</p></div>
+      {requestHref&&<a className="interior-primary" href={requestHref}>Обсудить проект</a>}
+      <button className="pricing-print secondary-panel" type="button" onClick={()=>window.print()}><Printer size={17}/> Печать / PDF</button>
     </div>
-    <div className="price-index-layout" id="extra-prices">
-      <nav className="price-index-nav" aria-label="Разделы прайса">
-        <label className="price-index-mobile-category">Раздел прайса
-          <select value={category} onChange={event=>selectCategory(event.target.value)}>
-            <option value="">Все услуги</option>
-            {groups.map(group=><option value={group.id} key={group.id}>{group.name}</option>)}
-          </select>
-        </label>
-        <div className="price-index-desktop-category">
-          <button type="button" aria-pressed={!category} onClick={()=>selectCategory('')}><span>Все услуги</span><small>{total}</small></button>
-          {groups.map(group=><button type="button" key={group.id} aria-pressed={category===group.id} onClick={()=>selectCategory(group.id)}><span>{group.name}</span><small>{group.offers.length}</small></button>)}
-        </div>
-      </nav>
-      <div className="price-index-content">
-        <p className="price-index-count" role="status">Услуг в разделе · {count}</p>
-        {results.map(group=>{
-          const hidden=position>=limit;
-          return <section className={hidden?'price-index-group print-only-price':'price-index-group'} key={group.id}>
-            <h3>{group.name}</h3>
-            <ul className="price-index-entries">{group.offers.map(offer=>
-              <li className={position++>=limit?'print-only-price':undefined} key={offer.code}>
-                <button type="button" onClick={()=>onOffer(offer)} aria-label={offer.name+" · "+offerPrice(offer)}><strong>{offer.name}</strong><b>{offerPrice(offer)}</b><ArrowRight size={15} aria-hidden="true"/></button><p className="price-print-scope">{offer.scope}</p>
-              </li>,
-            )}</ul>
-          </section>;
-        })}
-        {count>limit && <button type="button" className="secondary-panel price-index-more" onClick={()=>setLimit(limit+pageSize)}>Показать ещё {Math.min(pageSize,count-limit)}</button>}
+    <div className="product-catalog-layout" id="extra-prices">
+      <div className="product-catalog-filters price-direction-filters" role="group" aria-label="Направления прайса">
+        {['Все услуги',...priceDirections.map(group=>group.name)].map(name=>
+          <button type="button" key={name} aria-pressed={name===direction} onClick={()=>{setDirection(name);setActiveGroup('');setLimit(pageSize);}}>
+            <LayoutGrid size={16} aria-hidden="true"/>{name}
+          </button>)}
+      </div>
+      <div className="product-catalog-results">
+        {selectedDirection&&<div className="website-catalog-tabs" role="group" aria-label="Разделы направления">
+          {choices.map(({id,name})=><button type="button" key={id} aria-pressed={id===selected.id} onClick={()=>{setActiveGroup(id);setLimit(pageSize);}}>{name}</button>)}
+        </div>}
+        <p className="price-index-count" role="status">Услуг в разделе · {offers.length}</p>
+        {showOnsiteTerms&&<p className="price-onsite-terms">{onsitePriceTerms}</p>}
+        <ul className="price-index-entries price-offer-grid">
+          {offers.map((offer,index)=><li className={index>=limit?'print-only-price':undefined} key={offer.code}>
+            <article className="price-list-item">
+              <h3>{offer.name}</h3><strong>{offerPrice(offer)}</strong><p>{offer.scope}</p>
+            </article>
+          </li>)}
+        </ul>
+        {offers.length>limit&&<button type="button" className="secondary-panel price-index-more" onClick={()=>setLimit(value=>value+pageSize)}>Показать ещё {Math.min(pageSize,offers.length-limit)}</button>}
       </div>
     </div>
   </section>;

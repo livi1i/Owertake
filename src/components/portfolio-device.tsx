@@ -1,0 +1,39 @@
+import amoreterno from '../assets/portfolio-amoreterno-live.webp';
+import holodilka from '../assets/portfolio-holodilka-live.webp';
+import wheel from '../assets/portfolio-wheel-mobile-live.webp';
+import xplore from '../assets/portfolio-xplore-direction.webp';
+import xploreAction from '../assets/portfolio-xplore-action.webp';
+import macbook from '../assets/portfolio-showcase/device-macbook.webp';
+import iphone from '../assets/portfolio-showcase/device-iphone.webp';
+import type {PortfolioProject} from '../lib/portfolio';
+import {projectUrl} from '../lib/project-url';
+import {BatteryFull,Wifi} from 'lucide-react';
+import './portfolio-device.css';
+
+export const portfolioFrames = [
+  {slug:'amoreterno', screen:amoreterno, type:'laptop', label:'Сайт свадебных приглашений'},
+  {slug:'holodilka', screen:holodilka, type:'laptop', label:'Каталог холодильного оборудования'},
+  {slug:'randweelore', screen:wheel, type:'phone', label:'Mini App для случайного выбора'},
+  {slug:'xplore', screen:xplore, type:'phone', label:'Mini App для развития навыков'},
+  {slug:'xplore', screen:xploreAction, type:'phone', label:'Экран создания привычки'},
+] as const;
+
+export function PortfolioDevice({index,eager=false,project,detailed=false}:{index:number;eager?:boolean;project?:PortfolioProject;detailed?:boolean}) {
+  const frame=portfolioFrames[index];
+  const type=frame?.type||(projectUrl(project?.url)?.hostname==="t.me"||/приложен|бот/i.test(project?.category||"")?"phone":"laptop");
+  const screen=frame?.screen||project?.image;
+  const screenContent=screen?<img src={screen} alt="" loading={eager?'eager':'lazy'} decoding="async" draggable={false}/>:<span className="showcase-screen-placeholder">{project?.title}</span>;
+  if(detailed) {
+    const phone=type==='phone';
+    return <div className="portfolio-device portfolio-photo-device" data-device={type} data-frame={index} aria-hidden="true">
+      <img className="portfolio-photo-body" src={phone?iphone:macbook} alt="" width={phone?814:1439} height={phone?1682:996} loading={eager?'eager':'lazy'} decoding="async" draggable={false}/>
+      <div className="portfolio-photo-display">{screenContent}</div>
+      {phone&&<div className="portfolio-photo-status"><Wifi/><BatteryFull/></div>}
+    </div>;
+  }
+  return <div className="portfolio-device" data-device={type} data-frame={index} aria-hidden="true">
+    <div className="portfolio-device-lid">
+      <div className="portfolio-device-screen">{type==='phone'&&<div className="device-status"><span><Wifi size={12}/><BatteryFull size={15}/></span></div>}{screenContent}</div>
+    </div>
+  </div>;
+}

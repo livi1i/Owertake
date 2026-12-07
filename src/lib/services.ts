@@ -1,4 +1,4 @@
-export const serviceCategories = ['Сайты','Боты и автоматизация','CRM','ИИ','Дизайн','Продвижение','Видео и 3D','Приложения','Сопровождение','Хостинг и домены'];
+export const serviceCategories = ['Сайты','Боты и автоматизация','CRM','ИИ','Дизайн','Продвижение','Видео и 3D','Приложения','Сопровождение','Хостинг и домены','Выездные IT-услуги'];
 export const serviceStatuses = ['Доступна','По согласованию','Временно недоступна','Скрыта'];
 export type AgencyService = {slug:string;name:string;category:string;description:string;includes:string;audience:string;options:string;status:string};
 const rows = [
@@ -22,11 +22,15 @@ const rows = [
  ['support','Техническое обслуживание','Сопровождение','Поддерживаем работоспособность проекта и последовательно развиваем его.','Диагностика;Исправления;Обновления;Регламент','Для существующих сайтов и приложений','Мониторинг;Резервное копирование'],
  ['hosting','Хостинг и размещение','Хостинг и домены','Подбираем площадку для сайта или бота, помогаем с запуском.','Подбор тарифа;Размещение;Базовая настройка','Для запуска и переноса проектов','Миграция;Резервное копирование'],
  ['domains','Регистрация и продление доменов','Хостинг и домены','Помогаем подобрать адрес для сайта, зарегистрировать и продлить домен.','Проверка доступности;Регистрация или продление;Подключение к сайту по согласованию','Для новых сайтов и переездов','Перенос домена;Настройка DNS;Почта'],
+ ['onsite-visit','Выезд и диагностика','Выездные IT-услуги','Выезд специалиста по Пскову и за город, диагностика и почасовые работы на объекте.','Выезд;Диагностика;Работы на месте','Для компаний и офисов','Обследование инфраструктуры'],
+ ['onsite-1c','Настройка 1С и ЭДО','Выездные IT-услуги','Установка и сопровождение типовой 1С, настройка обмена, ЭДО и обучение на объекте.','Установка;Настройка;Обновления;Обучение','Для компаний, использующих 1С','Рабочее место кассира'],
+ ['onsite-equipment','Торговое оборудование','Выездные IT-услуги','Подключение сканеров, принтеров этикеток, онлайн-касс и терминалов.','Драйверы;Подключение;Проверка','Для магазинов и складов','Настройка рабочего места с ЭДО'],
+ ['onsite-office','Офис и IT-инфраструктура','Выездные IT-услуги','Настройка рабочих мест, сети и резервного копирования. Есть плановое обслуживание.','Компьютеры;Сеть;Резервное копирование','Для небольших офисов','Плановое обслуживание'],
 ];
 export const defaultAgencyServices:AgencyService[]=rows.map(([slug,name,category,description,includes,audience,options])=>({slug,name,category,description,includes,audience,options,status:'По согласованию'}));
 export function mergeServices(overrides:AgencyService[]):AgencyService[]{const map=new Map(defaultAgencyServices.map(s=>[s.slug,s]));for(const s of overrides)map.set(s.slug,{...map.get(s.slug),...s});return [...map.values()];}
 export function filterServices(items:AgencyService[],query:string,category:string){const q=query.trim().toLocaleLowerCase('ru');return items.filter(s=>s.status!=='Скрыта'&&(category==='Все'||s.category===category)&&[s.name,s.description,s.includes,s.options].join(' ').toLocaleLowerCase('ru').includes(q));}
 export function serviceCategoryUrl(category: string) {
-  return '/services?' + new URLSearchParams({ category });
+  return '/service?' + new URLSearchParams({ category });
 }
 export async function servicesRequest(path='services',body?:unknown){const r=await fetch('/api/'+path,{method:body?'PUT':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||'Не удалось загрузить услуги');return j;}

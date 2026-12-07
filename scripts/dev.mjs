@@ -12,7 +12,8 @@ import { database } from "./local-db.mjs";
 import {localDocuments} from "./os5-document-runtime.mjs";
 const os5 = process.env.OVERTAKE_OS5_PREVIEW === "1" || process.argv.includes('--os5');
 const prices = os5 ? pricebook().flatMap(group=>group.offers).map(({amount,...item})=>({...item,minor:Math.round(amount*100)})) : undefined;
-const db = database(os5?".local/overtake-os5-preview.sqlite":".local/overtake.sqlite",{os5,previewContent:true});
+const previewDb = process.env.OVERTAKE_PREVIEW_DB || (os5?".local/overtake-os5-preview.sqlite":".local/overtake.sqlite");
+const db = database(previewDb,{os5,previewContent:true});
 const documents=os5?await localDocuments():undefined;
 const port = Number(process.env.OVERTAKE_PREVIEW_PORT || 5178);
 const origin = "http://127.0.0.1:" + port;
@@ -24,7 +25,7 @@ const server = await createServer({
       configureServer(s) {
         s.middlewares.use(async (req, res, next) => {
           if (!req.url.startsWith("/api/")) {
-            const path=new URL(req.url,origin).pathname;
+            const {pathname:path,search}=new URL(req.url,origin);
             if(path.startsWith('/assets/')){if(!/^\/assets\/[A-Za-z0-9_.-]+$/.test(path)||!existsSync('public'+path)){res.writeHead(404);res.end();return;}return next();}
             if(!['GET','HEAD'].includes(req.method)||path.startsWith('/src/')||path.startsWith('/node_modules/')||path.startsWith('/@'))return next();
             if(os5&&/^\/cabinet(?:\/[a-z-]+)?$/.test(path)){
@@ -32,11 +33,10 @@ const server = await createServer({
               res.end(req.method==='HEAD'?undefined:await readFile('src/os5/workspace.html','utf8'));
               return;
             }
-            if(path==='/pricing'){res.writeHead(301,{Location:'/services?view=pricing'});res.end();return;}
             try{const data=await seoContent(db,seoDefaults);let body,status=200,type='text/html; charset=utf-8';
               if(path==='/robots.txt'){body=seoRobots(origin);type='text/plain; charset=utf-8';}
               else if(path==='/sitemap.xml'){body=seoSitemap(data,origin);type='application/xml; charset=utf-8';}
-              else {const page=seoResolve(path,data);if(page.redirect){res.writeHead(page.status,{Location:page.redirect});res.end();return;}status=page.status;body=seoHtml(await s.transformIndexHtml(path,await readFile('index.html','utf8')),path,page,origin);}
+              else {const page=seoResolve(path,data,search);if(page.redirect){res.writeHead(page.status,{Location:page.redirect});res.end();return;}status=page.status;body=seoHtml(await s.transformIndexHtml(path,await readFile('index.html','utf8')),path,page,origin);}
               res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});res.end(req.method==='HEAD'?undefined:body);return;
             }catch(e){console.error(e);res.writeHead(503);res.end('Preview unavailable');return;}
           }
