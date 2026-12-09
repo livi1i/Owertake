@@ -1,7 +1,10 @@
 .logo .enowave-mark {
   display:block;
   flex:none;
-  width:1.04em;
+  width:1.28em;
   height:auto;
   object-fit:contain;
+}
+html[data-theme] .archive-nav .logo {
+  line-height:1;
 }

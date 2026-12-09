@@ -217,7 +217,7 @@ html[data-theme] .cabinet-entry-panel {min-height:clamp(320px,47vh,560px)}
   html[data-theme] .archive-footer {margin:0;border-radius:0;border-top:0}
 }
 @media (max-width:350px) {
-  html[data-theme] .archive-nav .logo {font-size:16px;gap:5px}
+  html[data-theme] .archive-nav .logo {font-size:16px}
 }
 @media (prefers-reduced-motion:reduce) {
   .archive-nav :where(a,button,summary),.archive-footer :where(a,button) {transition:none!important;transform:none!important}
@@ -278,12 +278,6 @@ html[data-theme] .header.archive-nav.interior-nav + :is(.faq-page,.legal-page,.c
   .integrated-nav + .interior-page {--integrated-nav-space:calc(clamp(14px,2.1vw,38px) + 101px)}
 }
 @media(min-width:901px) {
-  .archive-home > .archive-hero {
-    min-height:100svh;
-    padding-block:clamp(87px,10svh,117px) clamp(22px,5svh,52px);
-  }
-  .archive-hero .archive-wordmark .archive-wordmark-name {font-size:min(19.25vw,35svh,288px)}
-  .archive-hero .archive-wordmark-studio {font-size:min(8.7vw,16svh,130px)}
   .integrated-nav + :is(.products-showcase,.portfolio-showcase,.about-showcase,.contacts-showcase) > .interior-hero > .interior-hero-grid {
     min-height:calc(100svh - var(--integrated-nav-space));
     padding-block:clamp(12px,2.2svh,30px) clamp(36px,12svh,126px);
@@ -302,8 +296,6 @@ html[data-theme] .header.archive-nav.interior-nav + :is(.faq-page,.legal-page,.c
   }
 }
 @media(min-width:901px) {
-  .archive-home > .archive-hero {padding-top:clamp(99px,10svh,117px)}
-  body:has(.notice-dock .cookie-banner) .archive-home > .archive-hero {padding-bottom:clamp(84px,11svh,112px)}
   .integrated-nav + :is(.products-showcase,.portfolio-showcase,.about-showcase,.contacts-showcase) > .interior-hero .interior-hero-copy {
     align-self:start;
     padding-top:clamp(15px,6svh,65px);
@@ -323,9 +315,45 @@ html[data-theme] .header.archive-nav.interior-nav + :is(.faq-page,.legal-page,.c
 @media(min-width:901px) {
   .site-hero-with-discuss .site-hero-discuss {position:absolute;z-index:3;inset:auto auto clamp(22px,5svh,52px) 0}
   .site-hero-with-discuss .interior-hero-copy {padding-bottom:clamp(40px,7svh,65px)}
-  .archive-home > .archive-hero {padding-inline:max(var(--site-gutter),calc((100% - var(--site-content-max))/2))}
 }
 @media(max-width:900px) {
   .site-hero-with-discuss .site-hero-discuss {grid-column:1/-1;justify-self:start}
 }
 .archive-contact #request {scroll-margin-top:12px}
+
+/* Scale the reference composition as a unit so the ribbon crosses the same part of W. */
+@media(min-width:671px) {
+  .archive-home > .archive-hero {
+    --hero-unit:min(100vw / 1789,(max(490px,100svh) - 120px) / 791,1px);
+    --hero-origin:max(calc((max(490px,100svh) - 911 * var(--hero-unit)) / 2),calc(var(--hero-header-clearance,78px) - 148 * var(--hero-unit)));
+    min-height:max(490px,100svh);
+    padding:0;
+  }
+  .archive-home .archive-wordmark {
+    position:absolute;
+    inset:calc(var(--hero-origin) + 202 * var(--hero-unit)) 0 auto;
+    padding:0;
+  }
+  .archive-hero .archive-wordmark .archive-wordmark-name {font-size:calc(288 * var(--hero-unit))}
+  .archive-hero .archive-wordmark-studio {font-size:calc(130 * var(--hero-unit));margin-top:.71em}
+  .archive-home .archive-hero-art {
+    width:calc(1440 * var(--hero-unit));
+    top:calc(var(--hero-origin) + 503 * var(--hero-unit));
+  }
+  .archive-home .archive-hero-end {
+    position:absolute;
+    inset:calc(var(--hero-origin) + 810 * var(--hero-unit)) 0 auto;
+    width:calc(100% - 2 * var(--site-gutter));
+    translate:0 -100%;
+  }
+  .archive-hero .archive-hero-end .archive-action {
+    min-width:max(166px,calc(314 * var(--hero-unit)));
+    min-height:max(44px,calc(72 * var(--hero-unit)));
+    font-size:max(14px,calc(23 * var(--hero-unit)));
+  }
+  .archive-hero-caption strong {font-size:max(20px,calc(43 * var(--hero-unit)))}
+  .archive-hero-caption p {font-size:max(14px,calc(27 * var(--hero-unit)))}
+}
+@media(min-width:671px) and (max-width:780px) {
+  .archive-home > .archive-hero {--hero-header-clearance:135px}
+}

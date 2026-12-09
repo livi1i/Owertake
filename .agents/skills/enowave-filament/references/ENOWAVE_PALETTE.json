@@ -1,0 +1,18 @@
+{
+  "source": "ENOWAVE_FILAMENT_RULES.md, section 7",
+  "styleReference": "ENOWAVE_STYLE_REFERENCE.webp",
+  "compositionReference": "ENOWAVE_COMPOSITION_REFERENCE.webp",
+  "colors": {
+    "Ice White": "#E3FCFF",
+    "Crystal White": "#F3FDFF",
+    "Glass Cyan": "#8DEFFF",
+    "Aqua": "#50DFE8",
+    "Soft Turquoise": "#79E8ED",
+    "Mint": "#AFFFE7",
+    "Ice Blue": "#B1D9FF",
+    "Crystal Blue": "#9CC9F5",
+    "Soft Lilac": "#C5ACFA",
+    "Lavender": "#D4C1FF",
+    "Soft Violet": "#A99AEF"
+  }
+}

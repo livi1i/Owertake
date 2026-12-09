@@ -38,6 +38,10 @@
   overflow:hidden;
   background:linear-gradient(125deg,#021b3e,#03476c 73%,#035775);color:#eefaff;
 }
+.archive-hero-filaments {
+  position:absolute;inset:0;z-index:-1;width:100%;height:100%;
+  object-fit:cover;mix-blend-mode:screen;pointer-events:none;
+}
 .archive-hero-art {
   position:absolute;top:calc(50% - clamp(7px,1.25vw,24px));left:50%;z-index:-1;
   width:min(100%,1440px,160svh);height:auto;aspect-ratio:1585/992;max-width:none;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none

@@ -129,7 +129,7 @@ button,input,select,textarea,a {touch-action: manipulation}
   text-decoration: none;
 }
 .workspace-logo .logo {
-  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: .21em; white-space: nowrap;
   font: 800 24px/1.1 "Workspace Outfit",sans-serif; letter-spacing: -.035em;
 }
 .sidebar .brand-sub {padding-inline-start:27px;color:#b9e0f6;letter-spacing:.12em}
@@ -355,7 +355,7 @@ tr:hover td,.theme-dark tr:hover td {background:var(--surface2)}
   .topbar .top-right {gap:4px}
   .topbar :is(.top-search,.icon-btn,.avatar-btn) {min-width:38px;min-height:42px;padding-inline:7px}
   .topbar .top-search > :is(.soft,.kbd) {display:none}
-  .topbar .workspace-logo .logo {font-size:clamp(17px,5vw,22px);gap:5px}
+  .topbar .workspace-logo .logo {font-size:clamp(17px,5vw,22px)}
   .page-head p {font-size:13px}
   .workspace-masthead {padding:17px 15px}
   .workspace-masthead .page-head .head-actions {width:100%;margin-top:0}

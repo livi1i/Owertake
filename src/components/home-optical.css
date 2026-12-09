@@ -1,7 +1,7 @@
 .archive-home {position:relative;isolation:isolate}
 .archive-home .archive-background,
 .archive-home .archive-hero-orbits {display:none}
-.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact) {isolation:auto}
+.archive-home :is(.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact) {isolation:auto}
 .archive-home .archive-hero {background:linear-gradient(125deg,#021b3e,#03476c 73%,#035775)}
 .archive-home :is(.archive-idea,.archive-calculator,.archive-contact) {background:linear-gradient(115deg,#021b3e,#03476c 66%,#035775)}
 .archive-home :is(.archive-company-grid,.archive-ribbons,.archive-services > .archive-container,.archive-idea-copy,.archive-idea-object,.archive-process h2,.archive-step-map,.archive-calculator-inner,.archive-portfolio .archive-container,.archive-contact > .archive-container) {position:relative;z-index:2}

@@ -10,6 +10,7 @@ import {ProjectContact,type LeadPrefill} from './lead-section';
 import {serviceCategoryUrl} from '../lib/services';
 import type {Content} from '../lib/app-shared';
 import heroArt from '../assets/hero-sculpture-remaster.webp';
+import heroFilaments from '../assets/hero-optical-filaments.png';
 import onsiteArt from '../assets/redesign-onsite-glass.webp';
 import companyArt from '../assets/redesign-company.webp';
 import sitesArt from '../assets/redesign-sites.webp';
@@ -78,6 +79,7 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
       </svg>
 
 
+      <img className="archive-hero-filaments" src={heroFilaments} alt="" width="1672" height="941" decoding="async" draggable={false}/>
       <img className="archive-hero-art archive-hero-sculpture" src={heroArt} alt="" width="1585" height="992" fetchPriority="high"/>
       <h1 className="archive-wordmark" id="archive-title" aria-label="ENOWAVE DIGITAL AGENCY" data-enter>
         <span className="archive-wordmark-name" translate="no" aria-hidden="true">
