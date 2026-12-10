@@ -152,12 +152,20 @@ function passwordField(create=false) {
 function accountForm(create, email='', created=false) {
   const fields=(create?field('Имя','name','','text','required maxlength="80" autocomplete="name"'):'')+
     field('Электронная почта','email',email,'email','required maxlength="200" autocomplete="username"')+
-    passwordField(create)+
+    passwordField(create)+(create?field('Повторите пароль','confirmation','','password','required minlength="10" maxlength="128" autocomplete="new-password"'):'')+
     (create?check('Согласен с <a href="/personal-data-consent" target="_blank" rel="noopener">обработкой персональных данных</a> и <a href="/privacy" target="_blank" rel="noopener">политикой конфиденциальности</a>','consent'):'');
   form(create?'accountCreate':'accountSwitch',create?'Добавить аккаунт':'Сменить аккаунт',fields,{
-    label:create?'Создать аккаунт':'Войти',
+    label:create?'Получить код':'Войти',
     desc:create?'Зарегистрируйте новый клиентский аккаунт.':created?'Аккаунт создан. Введите новый пароль для входа.':'Войдите с почтой и паролем другого аккаунта.',
   });
+}
+
+function accountVerification({email,challenge}) {
+  const identity='<input type="hidden" name="email" value="'+esc(email)+'"><input type="hidden" name="challenge" value="'+esc(challenge)+'">';
+  const code=field('Код подтверждения','code','','text','required maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="one-time-code"');
+  const confirm=wrapper('accountConfirm',identity+code,'').replace(/>Создать запись<|>Сохранить изменения</,'>Подтвердить и создать аккаунт<');
+  const resend=wrapper('accountResend',identity,'').replace(/>Создать запись<|>Сохранить изменения</,'>Отправить новый код<');
+  openModal('Подтвердите почту','Код отправлен на '+email+'. Он действует 10 минут.',confirm+resend,'wide');
 }
 
 const requestOptions=['Сайт или веб-сервис','Telegram-бот или Mini App','CRM и интеграции',
@@ -622,7 +630,7 @@ async function onAction(el) {
     return saved('Статус обслуживания обновлён',()=>maintenanceDetail(type));
   }
   if (verb==='accountSwitch'||verb==='accountCreate') return accountForm(verb==='accountCreate');
-  if (verb==='accountLogout') {await request('logout','POST',{});return location.assign('/home');}
+  if (verb==='accountLogout') {await request('logout','POST',{});return location.assign('/');}
 }
 function leadMessages(messages) {
   return messages.length?'<ul class="lead-material-list">'+messages.map(item=>'<li><div><b>'+
@@ -695,8 +703,15 @@ async function submit(element) {
     return type==='accountSwitch'?location.assign('/cabinet'):location.reload();
   }
   if (type==='accountCreate') {
-    await request('register','POST',{name:data.name,email:data.email,password:data.password,consent:data.consent==='on'});
+    if(data.password!==data.confirmation)throw new Error('Пароли не совпадают');
+    return accountVerification(await request('register','POST',{name:data.name,email:data.email,password:data.password,consent:data.consent==='on',consentVersion:LEGAL_VERSION}));
+  }
+  if (type==='accountConfirm') {
+    await request('register/confirm','POST',data);
     return accountForm(false,data.email,true);
+  }
+  if (type==='accountResend') {
+    return accountVerification(await request('register/resend','POST',data));
   }
   if (type==='maintenanceAdd') {
     await os('maintenance','POST',{...data,monthlyMinutes:Number(data.monthlyMinutes)});

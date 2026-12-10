@@ -8,7 +8,7 @@ export function NotFound() {
         <h1 id="missing-title">Страница не найдена</h1>
         <p>Проверьте адрес или перейдите в каталог, чтобы найти нужную услугу.</p>
         <div className="missing-actions">
-          <a className="interior-primary" href="/home">На главную</a>
+          <a className="interior-primary" href="/">На главную</a>
           <a className="missing-catalog" href="/service">Каталог услуг</a>
         </div>
       </div>

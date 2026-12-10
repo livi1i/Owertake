@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 import {database} from '../scripts/local-db.mjs';
 test('owner setup requires session and secret and can only be used once',async()=>{
  const db=database();const env={DB:db,ADMIN_SETUP_KEY:'test-only-key'};

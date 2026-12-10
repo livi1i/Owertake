@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 import {database} from '../scripts/local-db.mjs';
 import {pricebook} from '../src/lib/public-prices.ts';
 import {S as workspaceState,applyData} from '../src/os5/model.js';

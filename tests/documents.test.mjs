@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {database} from '../scripts/local-db.mjs';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 test('documents preserve versions, isolate clients and publish only reviewed snapshots',async()=>{
  const db=database();const call=(path,body,cookie='',method)=>api(new Request('https://test.local/api/'+path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json',cookie},body:body?JSON.stringify(body):undefined}),{DB:db});
  const cookies=[];for(const email of ['owner@docs.test','client@docs.test','other@docs.test']){await call('register',{name:'Test',email,password:'Secure-test-12345',consent:true});const r=await call('login',{email,password:'Secure-test-12345'});cookies.push(r.headers.get('set-cookie').split(';')[0]);}

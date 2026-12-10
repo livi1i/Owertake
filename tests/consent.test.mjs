@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 import {database} from '../scripts/local-db.mjs';
 test('consent evidence is versioned, purpose-bound and not public',async()=>{
  const db=database(); const env={DB:db};

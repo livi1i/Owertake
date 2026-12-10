@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 import {database} from '../scripts/local-db.mjs';
 test('attachments validate data, enforce quotas, isolate access and preserve archives',async()=>{
  const db=database();const call=(path,body,cookie='',method)=>api(new Request('https://test.local/api/'+path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json',cookie},body:body?JSON.stringify(body):undefined}),{DB:db});

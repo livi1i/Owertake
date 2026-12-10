@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {contactEmail,contactTelegram} from '../src/lib/contact-links.ts';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 import {database} from '../scripts/local-db.mjs';
 test('contact links allow configured channels without allowing arbitrary URL schemes',()=>{
  assert.equal(contactTelegram('@overtake_test'),'https://t.me/overtake_test');

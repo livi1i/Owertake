@@ -28,7 +28,7 @@ import {
   FileText,
   Settings,
   Calculator,
-  SlidersHorizontal, Database, Sparkles, Zap, Gem, ChevronRight,
+  SlidersHorizontal, Database, Sparkles, Zap, Gem,
   Clock,
   CheckCircle2,
   Download,
@@ -75,8 +75,8 @@ const HomePage = React.lazy(() => import("./components/home-page").then(m=>({def
 const Dashboard = React.lazy(() => import("./components/dashboard").then(m=>({default:m.Dashboard})));
 const Os5Workspace=React.lazy(()=>import("./components/os5-workspace").then(m=>({default:m.Os5Workspace})));
 function PublicBriefRedirect() {
-  useEffect(() => { location.replace("/home#request"); },[]);
-  return <main id="main" className="catalog-page site-route-loading"><a href="/home#request">Перейти к контактам</a></main>;
+  useEffect(() => { location.replace("/#request"); },[]);
+  return <main id="main" className="catalog-page site-route-loading"><a href="/#request">Перейти к контактам</a></main>;
 }
 function App() {
   const [effectsPaused, setEffectsPaused] = useState(false);
@@ -90,7 +90,7 @@ function App() {
   const [os5Enabled,setOs5Enabled]=useState<boolean|null>(null);
   const os5Route=/^\/cabinet(?:\/[a-z-]+)?$/.test(location.pathname);
   useEffect(()=>{if(publicOnly)return;api("os5/status").then(value=>setOs5Enabled(Boolean(value.enabled))).catch(()=>setOs5Enabled(false));},[]);
-  useEffect(()=>{if(os5Enabled && location.pathname==="/home" && location.hash==="#cabinet") location.replace("/cabinet");},[os5Enabled]);
+  useEffect(()=>{if(os5Enabled && location.pathname==="/" && location.hash==="#cabinet") location.replace("/cabinet");},[os5Enabled]);
   const serviceMenu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (event:PointerEvent) => {
@@ -134,7 +134,7 @@ function App() {
       .catch(() => {})
       .finally(() => setAuthReady(true));
     api("content").then(setContent).catch(() => {});
-    if (!publicOnly && location.pathname === "/home" && location.hash === "#request") {
+    if (!publicOnly && location.pathname === "/" && location.hash === "#request") {
       try {
         const saved = JSON.parse(sessionStorage.getItem(LEAD_HANDOFF_KEY) || "null");
         sessionStorage.removeItem(LEAD_HANDOFF_KEY);
@@ -155,7 +155,7 @@ function App() {
   }, [toast]);
   const order = (service = "Обсуждение проекта", context = "") => {
     const prefill = {service:typeof service === "string" ? service : "Обсуждение проекта",description:context};
-    if (location.pathname === "/home" && !location.hash.startsWith("#cabinet")) {
+    if (location.pathname === "/" && !location.hash.startsWith("#cabinet")) {
       setModal("");
       setHomeLead(prefill);
       if (location.hash !== "#request") history.pushState(null,"","#request");
@@ -163,11 +163,11 @@ function App() {
       return;
     }
     if (!publicOnly) try { sessionStorage.setItem(LEAD_HANDOFF_KEY, JSON.stringify(prefill)); } catch {}
-    location.href = "/home#request";
+    location.href = "/#request";
   };
   const discussPrice = () => order("Сравнение стоимости", "Есть предложение от другого исполнителя. Хочу сравнить состав работ и обсудить стоимость.");
   const openLogin = () => {
-    if (user) location.href = os5Enabled?"/cabinet":"/home#cabinet";
+    if (user) location.href = os5Enabled?"/cabinet":"/#cabinet";
     else if (location.pathname !== "/account") location.href="/account";
     else document.querySelector<HTMLInputElement>(".account-form-frame input[name=email]")?.focus();
   };
@@ -180,24 +180,24 @@ function App() {
   const logout = async () => {
     await api("logout", {});
     setUser(null);
-    if(os5Route) location.href="/home";
+    if(os5Route) location.href="/";
     else location.hash = "#home";
   };
   const catalogPath = location.pathname === "/price" || location.pathname === "/service" || location.pathname.startsWith("/service/");
   const dashboard = !publicOnly && (route.startsWith("#cabinet") || accountPage || location.pathname === "/admin");
-  const isHome = location.pathname === "/home" && !dashboard;
+  const isHome = location.pathname === "/" && !dashboard;
   const hasProjectContact = isHome || catalogPath || /^\/portfolio(?:\/|$)/.test(location.pathname) ||
     ["/about","/contacts","/faq","/calculator"].includes(location.pathname);
   const isInterior = ["/about","/contacts","/account","/portfolio"].includes(location.pathname) || location.pathname.startsWith("/portfolio/");
   const hasArchiveFooter = isHome || catalogPath || ["/portfolio","/about","/account","/contacts"].includes(location.pathname);
   const integratedNav = catalogPath || ["/portfolio","/about","/contacts"].includes(location.pathname)
     || accountPage;
-  const knownRoute = document.getElementById("root")?.dataset.httpStatus !== "404" && !(publicOnly && /^\/(account|register|admin|cabinet|brief|personal-data-consent|marketing-consent|cookies)(?:\/|$)/.test(location.pathname)) && (os5Route || ["/home","/about","/account","/register","/admin","/contacts","/faq","/brief","/calculator","/service","/price","/portfolio",...Object.keys(legalTitles)].includes(location.pathname) || /^\/(service|portfolio)\/[a-z0-9-]+$/.test(location.pathname));
+  const knownRoute = document.getElementById("root")?.dataset.httpStatus !== "404" && !(publicOnly && /^\/(account|register|admin|cabinet|brief|personal-data-consent|marketing-consent|cookies)(?:\/|$)/.test(location.pathname)) && (os5Route || ["/","/about","/account","/register","/admin","/contacts","/faq","/brief","/calculator","/service","/price","/portfolio",...Object.keys(legalTitles)].includes(location.pathname) || /^\/(service|portfolio)\/[a-z0-9-]+$/.test(location.pathname));
   const legalPath = legalTitles[location.pathname] ? location.pathname : "";
   if(os5Route && !publicOnly) {
     if(!authReady||os5Enabled===null) return <main id="main" className="catalog-page"><p role="status">Загружаем рабочее пространство…</p></main>;
     if(os5Enabled && user) return <React.Suspense fallback={<p role="status">Загружаем CRM…</p>}><Os5Workspace user={user} logout={logout}/></React.Suspense>;
-    return <main id="main" className="catalog-page"><a href="/home">На сайт ENOWAVE</a><h1>Рабочее пространство ENOWAVE</h1>
+    return <main id="main" className="catalog-page"><a href="/">На сайт ENOWAVE</a><h1>Рабочее пространство ENOWAVE</h1>
       {user?<p>CRM 5.0 пока недоступна. <a href={user.role==="admin"?"/admin":"/account"}>Перейти в существующий кабинет</a></p>:
         <a className="btn purple" href="/account">Войти в кабинет</a>}
       {modal==="auth"&&<Modal effectsPaused={effectsPaused} close={()=>setModal("")} title="Вход"><Auth onSuccess={async()=>{const data=await api("me");setUser(data.user);setModal("");}}/></Modal>}
@@ -210,7 +210,7 @@ function App() {
         Перейти к содержимому
       </a>
       <header className={`header archive-nav ${isHome ? "home-nav" : integratedNav || !knownRoute ? "integrated-nav" : "interior-nav"}${scrolled ? " nav-scrolled" : ""}`}>
-        <a className="archive-home-link" href="/home" aria-label="Главная">
+        <a className="archive-home-link" href="/" aria-label="Главная">
           <Logo/>
         </a>
         <nav className="nav" aria-label="Главное меню">
@@ -232,7 +232,7 @@ function App() {
               <div className="service-menu-catalog">
                 <div className="service-menu-heading"><strong>Продукты и решения</strong><a className="menu-catalog-link" href="/service#service-products">Весь каталог</a></div>
                 <div className="service-menu-grid">{directions.map(({category,name,text,slug}) => <a key={category} href={serviceCategoryUrl(category)+"#service-products"}>
-                  <span className="service-menu-icon"><img src={catalogArt(slug) ?? directionArtwork(category,undefined,true).src} alt="" width={42} height={42} loading="lazy"/></span><span><strong>{name}</strong><small>{text}</small></span><ArrowRight size={15} className="service-menu-arrow" aria-hidden="true"/>
+                  <span className="service-menu-icon"><img src={catalogArt(slug) ?? directionArtwork(category,undefined,true).src} alt="" width={42} height={42} loading="lazy"/></span><span><strong>{name}</strong><small>{text}</small></span>
                 </a>)}</div>
               </div>
               <div className="menu-calculator">
@@ -240,11 +240,11 @@ function App() {
                 <strong className="menu-estimate-heading"><Calculator aria-hidden="true"/> Калькулятор проекта</strong>
                 <p>Подберите объём, функции и сроки под вашу задачу. Смета обновится сразу.</p>
                 <ol className="menu-estimate-steps">
-                  {([[SlidersHorizontal,"Выберите услуги"],[Clock,"Настройте объём"],[Database,"Получите расчёт"]] as const).map(([StepIcon,label],i)=>{
-                    return <li key={label}><StepIcon size={18} aria-hidden="true"/>{label}{i<2&&<ChevronRight className="menu-step-divider" size={12} aria-hidden="true"/>}</li>;
+                  {([[SlidersHorizontal,"Выберите услуги"],[Clock,"Настройте объём"],[Database,"Получите расчёт"]] as const).map(([StepIcon,label])=>{
+                    return <li key={label}><StepIcon size={18} aria-hidden="true"/>{label}</li>;
                   })}
                 </ol>
-                <a className="menu-estimate-link" href="/service#calculator">Рассчитать стоимость <ArrowRight size={17} aria-hidden="true"/></a>
+                <a className="menu-estimate-link" href="/service#calculator">Рассчитать стоимость</a>
               </div>
               <div className="menu-recommendations" aria-label="Рекомендуем">
                 <strong><Sparkles size={18} aria-hidden="true"/> Рекомендуем</strong>
@@ -286,7 +286,7 @@ function App() {
       {(!accountPage || (authReady && user && !registrationPage)) && <footer className={hasArchiveFooter ? "studio-footer overtake-footer archive-footer" : isInterior ? "studio-footer overtake-footer interior-footer" : "studio-footer overtake-footer"}>
         {(isHome || isInterior) && <ArchiveBackground variant="footer"/>}
         <div className="studio-footer-main">
-          <div className="footer-brand"><a href="/home" aria-label="ENOWAVE — главная"><Logo/></a><p>Цифровое агентство</p></div>
+          <div className="footer-brand"><a href="/" aria-label="ENOWAVE — главная"><Logo/></a><p>Цифровое агентство</p></div>
           <nav aria-label="Агентство"><h2>Агентство</h2><a href="/service">Продукты и решения</a><a href="/portfolio">Портфолио</a><a href="/about">О компании</a></nav>
           <nav aria-label="Начать проект"><h2>Начать проект</h2><a href="/calculator">Калькулятор</a><a href="/contacts">Контакты</a>{!publicOnly&&<a href={os5Enabled?"/cabinet":"/account"}>Личный кабинет</a>}</nav>
           <div className="footer-connect"><h2>Связаться</h2><a href="tel:+79517506700">+7 (951) 750-67-00</a><a href="/contacts">Контакты</a><a href="/faq">Вопросы и ответы</a><a href="/legal">Реквизиты</a></div>
@@ -301,9 +301,9 @@ function App() {
         </div>
       </footer>}
       <div className="notice-dock">
-        {!publicOnly&&<CookiePreferences/>}
+        {!publicOnly&&<CookiePreferences effectsPaused={effectsPaused}/>}
       </div>
-      <PriceMatch allowed={!publicOnly && !isHome && !dashboard && !modal && !legalPath && location.pathname !== "/brief" && knownRoute} onDiscuss={discussPrice}/>
+      <PriceMatch effectsPaused={effectsPaused} allowed={!publicOnly && !isHome && !dashboard && !modal && !legalPath && location.pathname !== "/brief" && knownRoute} onDiscuss={discussPrice}/>
       {modal && (
         <Modal
           effectsPaused={effectsPaused}
@@ -327,7 +327,7 @@ function App() {
                 const j = await api("me");
                 setUser(j.user);
                 setModal("");
-                if(!os5Route) location.href = os5Enabled?"/cabinet":"/home#cabinet";
+                if(!os5Route) location.href = os5Enabled?"/cabinet":"/#cabinet";
               }}
             />
           ) : modal === "service" ? (
@@ -532,6 +532,36 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
     [busy, setBusy] = useState(false),
     [passwordVisible, setPasswordVisible] = useState(false),
     [info, setInfo] = useState(standalone && initialTab === "login" && new URLSearchParams(location.search).has("registered") ? "Аккаунт создан. Войдите с вашей почтой и паролем." : "");
+  const [verification,setVerification]=useState<{email:string;challenge:string}|null>(null);
+  const [verificationError,setVerificationError]=useState('');
+  const [resendAt,setResendAt]=useState(0);
+  const [seconds,setSeconds]=useState(0);
+  useEffect(()=>{
+    if(!verification)return;
+    const update=()=>setSeconds(Math.max(0,Math.ceil((resendAt-Date.now())/1000)));
+    update();
+    const timer=window.setInterval(update,1000);
+    return ()=>window.clearInterval(timer);
+  },[resendAt,verification]);
+  function acceptChallenge(next:{email:string;challenge:string;resendAfter:number}){
+    setVerification(next);
+    setSeconds(next.resendAfter);
+    setResendAt(Date.now()+next.resendAfter*1000);
+    setVerificationError('');
+  }
+  function finishRegistration(){
+    if (standalone) {
+      const query=new URLSearchParams({registered:"1"});
+      const next=new URLSearchParams(location.search).get("next");
+      if(next)query.set("next",next);
+      location.assign("/account?"+query);
+      return;
+    }
+    setVerification(null);
+    setTab("login");
+    setPasswordVisible(false);
+    setInfo("Аккаунт создан. Теперь войдите с вашей почтой и паролем.");
+  }
   const errorId = useId();
   const passwordId = useId();
   const errorProps = (name: string) => ({
@@ -544,6 +574,31 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
       <span>{fieldErrors[name]}</span>
     </p>
   );
+  if(verification) return <form className="auth-form" onSubmit={async event=>{
+    event.preventDefault();
+    if(busy)return;
+    const code=new FormData(event.currentTarget).get('code');
+    setBusy(true);
+    setVerificationError('');
+    try{
+      await api("register/confirm",{...verification,code});
+      finishRegistration();
+    }catch(error){setVerificationError((error as Error).message);}
+    finally{setBusy(false);}
+  }}>
+    <h2>Подтвердите почту</h2>
+    <p>Отправили четырёхзначный код на <strong>{verification.email}</strong>. Код действует 10 минут.</p>
+    <label>Код подтверждения<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} required autoFocus key={verification.challenge}/></label>
+    {verificationError&&<p className="auth-feedback" role="alert">{verificationError}</p>}
+    <button className="btn purple" disabled={busy}>Подтвердить и создать аккаунт</button>
+    <button type="button" className="secondary-panel" disabled={busy||seconds>0} onClick={async()=>{
+      setBusy(true);setVerificationError('');
+      try{acceptChallenge(await api("register/resend",verification));}
+      catch(error){setVerificationError((error as Error).message);}
+      finally{setBusy(false);}
+    }}>{seconds>0?`Отправить новый код через ${seconds} с`:'Отправить новый код'}</button>
+    <button type="button" className="secondary-panel" disabled={busy} onClick={()=>setVerification(null)}>Изменить почту</button>
+  </form>;
   return (
     <>
       {!standalone&&<div className="auth-tabs">
@@ -622,19 +677,7 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
           delete f.confirmation;
           try {
             if (tab === "register") {
-              await api("register", { ...f, consent: !!f.consent, consentVersion: LEGAL_VERSION });
-              if (standalone) {
-                const next = new URLSearchParams(location.search).get("next");
-                const query = new URLSearchParams({registered:"1"});
-                if (next) query.set("next",next);
-                location.assign("/account?" + query);
-                return;
-              }
-              setInfo(
-                "Аккаунт создан. Теперь войдите с вашей почтой и паролем.",
-              );
-              setTab("login");
-              setPasswordVisible(false);
+              acceptChallenge(await api("register", { ...f, consent: !!f.consent, consentVersion: LEGAL_VERSION }));
             } else {
               await api("login", standalone ? {...f,remember:f.remember==="on"} : f);
               await onSuccess();
@@ -738,7 +781,7 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
     </>
   );
 }
-if (location.pathname === "/home" && location.hash === "#home") {
+if (location.pathname === "/" && location.hash === "#home") {
   history.replaceState(history.state, "", location.pathname + location.search);
 }
 

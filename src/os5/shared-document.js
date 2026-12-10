@@ -11,7 +11,7 @@ export function showSharedDocument({pdfData}) {
   let loading=false;
   let opened;
   const wrap=(title,body)=>`<main class="workspace share-workspace"><section class="card" aria-labelledby="share-title">
-    <a href="/home" class="share-brand" aria-label="ENOWAVE — главная"></a><h1 id="share-title">${safe(title)}</h1>${body}
+    <a href="/" class="share-brand" aria-label="ENOWAVE — главная"></a><h1 id="share-title">${safe(title)}</h1>${body}
     <p class="share-status" role="status"></p></section></main>`;
   const status=message=>{root.querySelector('.share-status').textContent=message;};
   const valid=/^[a-f0-9]{64}$/.test(token);

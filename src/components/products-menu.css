@@ -29,7 +29,7 @@ html[data-theme] .header .nav .service-menu .service-menu-heading .menu-catalog-
 }
 .header .service-menu .service-menu-grid {gap:7px}
 html[data-theme] .header .service-menu .service-menu-grid > a {
-  grid-template-columns:42px minmax(0,1fr) auto;gap:9px;min-height:64px;
+  grid-template-columns:42px minmax(0,1fr);gap:9px;min-height:64px;
   color:#08293b;background:none;border-color:#a4d0e0;box-shadow:none;
 }
 html[data-theme] .header .service-menu .service-menu-grid a:is(:hover,:focus-visible) {color:#08293b;background:#d3f2f7;border-color:#2b91aa}
@@ -38,8 +38,6 @@ html[data-theme] .header .service-menu .service-menu-grid .service-menu-icon {
   width:42px;height:42px;background:none;border:0;box-shadow:none;
 }
 .service-menu-icon img {display:block;width:93%;height:93%;object-fit:contain}
-.service-menu-grid > a > svg.service-menu-arrow {color:#075b80;transition:transform .23s}
-.service-menu-grid > a:is(:hover,:focus-visible) > svg.service-menu-arrow {transform:translateX(2px)}
 html[data-theme] .header .nav .service-menu a.menu-calculator {
   justify-content:flex-start;align-self:stretch;color:#e9faff;
   background:radial-gradient(ellipse at 82% 10%,#16878572,transparent 65%),linear-gradient(145deg,#063e57,#061c36);
@@ -81,11 +79,11 @@ html[data-theme] .header .service-menu .menu-calculator > b {background:linear-g
 }
 @media(prefers-reduced-motion:reduce) {
   html[data-theme] .header .service-menu[open] .service-menu-panel {animation:none}
-  .service-menu :is(summary > svg,.service-menu-arrow) {transition:none!important}
+  .service-menu summary > svg {transition:none!important}
   .service-menu .menu-calculator img {scale:1!important;transition:none!important}
 }
 html[data-theme].effects-paused .header .service-menu[open] .service-menu-panel {animation:none}
-.effects-paused .service-menu :is(summary > svg,.service-menu-arrow) {transition:none!important}
+.effects-paused .service-menu summary > svg {transition:none!important}
 .effects-paused .service-menu .menu-calculator img {scale:1!important;transition:none!important}
 
 html[data-theme] .header.archive-nav .service-menu .service-menu-panel {
@@ -99,13 +97,12 @@ html[data-theme] .header.archive-nav .service-menu .service-menu-panel {
     linear-gradient(155deg,#fff 4%,#e3f3fb 45%,#a9d6ee 100%);
   box-shadow:inset 0 0 13px #f4ffff,0 0 22px #7beaff72,0 16px 40px #021b3e60;
 }
-html[data-theme] .header .service-menu[open] > summary {background:#245772;color:#fff}
 .service-menu-catalog {min-width:0}
 .service-menu-heading {padding:5px 2px 19px;gap:10px}
 html[data-theme] .header .service-menu .service-menu-heading > strong {font-size:clamp(20px,2.15vw,34px);line-height:1.08;color:#071e35}
 html[data-theme] .header .service-menu .service-menu-grid {gap:10px 12px}
 html[data-theme] .header .service-menu .service-menu-grid > a {
-  min-height:84px;grid-template-columns:76px minmax(0,1fr) 27px;gap:8px;padding:7px 8px;
+  min-height:84px;grid-template-columns:76px minmax(0,1fr);gap:8px;padding:7px 8px;
   border:1px solid #a4d0e0;border-radius:16px;
   background:none;
   box-shadow:none;
@@ -114,7 +111,6 @@ html[data-theme] .header .service-menu .service-menu-grid > a strong {font-size:
 html[data-theme] .header .service-menu .service-menu-grid .service-menu-icon {
   width:76px;height:66px;background:none;border:0;box-shadow:none;
 }
-.service-menu-grid > a > svg.service-menu-arrow {box-sizing:content-box;padding:6px;background:#f1fbff;border-radius:50%;box-shadow:0 3px 8px #16476b18}
 html[data-theme] .header .service-menu .menu-calculator {
   display:flex;flex-direction:column;gap:13px;min-width:0;margin-top:10px;
   border:1px solid #75d4ef;border-radius:25px;padding:14px 17px 19px;
@@ -132,7 +128,6 @@ html[data-theme] .header .service-menu .menu-calculator {
   padding:7px 4px;min-height:68px;text-align:center;font-size:11px;line-height:1.25;
   border:1px solid #73d4e84d;border-radius:14px;background:linear-gradient(#c9f9ff1c,#26a2c812);
 }
-.menu-step-divider {position:absolute;right:-10px;top:50%;translate:0 -50%;z-index:1}
 html[data-theme] .header .service-menu .menu-estimate-link {
   margin-top:auto;display:flex;justify-content:center;gap:8px;padding:9px 11px;min-height:47px;
   color:#08293b;background:linear-gradient(110deg,#a4ffe1,#ceffd6);border-radius:999px;font-weight:800;
@@ -188,14 +183,13 @@ html[data-theme] .header.archive-nav .service-menu .service-menu-panel {
   .service-menu-scroll {gap:11px;padding:12px}
   .service-menu-heading {padding-bottom:10px}
   html[data-theme] .header .service-menu .service-menu-grid {gap:6px 9px}
-  html[data-theme] .header .service-menu .service-menu-grid > a {min-height:64px;grid-template-columns:58px minmax(0,1fr) 27px}
+  html[data-theme] .header .service-menu .service-menu-grid > a {min-height:64px;grid-template-columns:58px minmax(0,1fr)}
   html[data-theme] .header .service-menu .service-menu-grid .service-menu-icon {width:58px;height:49px}
   .menu-calculator .menu-estimate-art {height:140px}
 }
 @media(min-width:781px) and (max-width:900px) {
   html[data-theme] .header .service-menu .service-menu-grid > a {grid-template-columns:52px minmax(0,1fr)}
   html[data-theme] .header .service-menu .service-menu-grid .service-menu-icon {width:52px;height:46px}
-  .service-menu-grid > a > svg.service-menu-arrow {display:none}
 }
 @media(max-width:780px) {
   html[data-theme] .header.archive-nav .service-menu .service-menu-panel {--menu-height:calc(100dvh - 140px);padding:6px}
@@ -220,7 +214,24 @@ html[data-theme] .header.archive-nav .product-nav > a {
   padding-inline:clamp(7px,1.08vw,17px) 2px;color:#e4faff;background:none;
 }
 html[data-theme] .header.archive-nav .product-nav .service-menu > summary {
-  width:32px;min-width:0;padding:0;justify-content:center;color:#e4faff;
+  position:relative;width:32px;min-width:0;padding:0;justify-content:center;color:#e4faff;
+}
+html[data-theme] .header.archive-nav .product-nav .service-menu > summary::before {
+  content:"";
+  position:absolute;
+  inset:4px 3px;
+  border-radius:999px;
+  background:#08293b0d;
+  opacity:0;
+  pointer-events:none;
+}
+html[data-theme] .header.archive-nav .product-nav .service-menu[open] > summary::before {
+  opacity:1;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme]:not(.effects-paused) .header.archive-nav .product-nav .service-menu > summary::before {
+    transition:opacity .18s ease-out;
+  }
 }
 html[data-theme] .header.archive-nav .product-nav[data-current=true] > a,
 html[data-theme] .header.archive-nav .product-nav[data-current=true] .service-menu > summary {color:#08293b}
@@ -259,4 +270,13 @@ html[data-theme] .header.archive-nav .service-menu:not([open]) > summary:hover {
 }
 @media (prefers-reduced-motion:reduce) {
   html[data-theme] .header.archive-nav :is(.login-link,.archive-header-contact) {transition:none}
+}
+
+html[data-theme] .header.archive-nav .product-nav:has(.service-menu[open]) {
+  background:#a4ffe1;
+}
+html[data-theme] .header.archive-nav .product-nav:has(.service-menu[open]) > a,
+html[data-theme] .header.archive-nav .product-nav .service-menu[open] > summary {
+  background:transparent;
+  color:#08293b;
 }

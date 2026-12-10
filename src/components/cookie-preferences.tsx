@@ -1,4 +1,6 @@
 import {useEffect,useState} from 'react';
+import {AnimatePresence} from 'framer-motion';
+import {NoticeMotion} from './notice-motion';
 import {Cookie} from 'lucide-react';
 import {COOKIE_ACCEPTED_EVENT,COOKIE_KEY,necessaryChoice,parseCookieChoice,type CookieChoice} from '../lib/cookie-preferences';
 import './cookie-preferences.css';
@@ -7,7 +9,7 @@ function readChoice() {
   try { return parseCookieChoice(localStorage.getItem(COOKIE_KEY)); } catch { return null; }
 }
 
-export function CookiePreferences() {
+export function CookiePreferences({effectsPaused}:{effectsPaused:boolean}) {
   const [choice,setChoice] = useState<CookieChoice | null>(readChoice);
 
   useEffect(() => {
@@ -25,10 +27,9 @@ export function CookiePreferences() {
     window.dispatchEvent(new Event(COOKIE_ACCEPTED_EVENT));
   }
 
-  if (choice) return null;
-  return <aside className="cookie-banner small-notice" aria-label="Файлы cookie">
+  return <AnimatePresence>{!choice && <NoticeMotion effectsPaused={effectsPaused} className="cookie-banner small-notice" aria-label="Файлы cookie">
     <span className="small-notice-icon" aria-hidden="true"><Cookie size={17}/></span>
     <p>Используем <a href="/cookies">необходимые cookie</a> для работы сайта.</p>
     <button className="notice-accept" type="button" onClick={accept}>Согласиться</button>
-  </aside>;
+  </NoticeMotion>}</AnimatePresence>;
 }

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {database} from '../scripts/local-db.mjs';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 import {defaultAgencyServices,mergeServices,filterServices} from '../src/lib/services.ts';
 test('catalog search, categories and hidden overrides',()=>{
  assert.ok(defaultAgencyServices.some(s=>s.category==='CRM'&&s.slug==='crm'));

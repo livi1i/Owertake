@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {ArrowRight,Calculator,ChevronDown,Globe,LayoutGrid,PanelsTopLeft,ShoppingBag} from 'lucide-react';
 import {defaultAgencyServices,filterServices,mergeServices,serviceCategories,serviceCategoryUrl,servicesRequest,type AgencyService} from '../lib/services';
 import {offerAt,offerPrice,offersFor,type PriceOverrides,type PublicOffer} from '../lib/public-prices';
+import {serviceSearchContent} from '../lib/service-search-content';
 import {onsitePriceTerms} from '../lib/pricebook-data';
 import {directions} from './studio-directions';
 import {catalogArt,catalogOfferArt} from './catalog-artwork';
@@ -124,16 +125,19 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
     if (service) {
       setCategory(service.category);
       setSelectedSlug(service.slug);
-      document.getElementById('service-products')?.scrollIntoView({behavior:'instant'});
+      if(!path.startsWith('/service/')) document.getElementById('service-products')?.scrollIntoView({behavior:'instant'});
     }
   },[loading,items,path,prices]);
 
+  const pageService=items.find(item=>item.slug===path.split('/')[2] && item.status!=='Скрыта');
+  const servicePage=pageService && serviceSearchContent[pageService.slug];
+  const serviceOffers=pageService ? offersFor(pageService.slug,prices).slice(0,3) : [];
   return <main id="main" className="interior-page products-showcase">
     <header className="interior-hero products-showcase-hero site-hero-with-discuss">
       <div className="interior-hero-grid">
         <div className="interior-hero-copy products-hero-copy">
-          <h1>Продукты<br/>и решения</h1>
-          <p>Готовые продукты, комплекты и индивидуальные решения для бизнеса. Проектируем, интегрируем и сопровождаем системы под ваши задачи.</p>
+          <h1>{servicePage?.title ?? pageService?.name ?? <>Продукты<br/>и решения</>}</h1>
+          <p>{servicePage?.description ?? pageService?.description ?? 'Готовые продукты, комплекты и индивидуальные решения для бизнеса. Проектируем, интегрируем и сопровождаем системы под ваши задачи.'}</p>
         </div>
         <PointerArtwork className="interior-hero-art products-hero-art"><img src={heroGlass} alt="" width={1671} height={941} fetchPriority="high"/></PointerArtwork>
         <div className="products-actions products-hero-actions">
@@ -142,6 +146,16 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
         </div>
       </div>
     </header>
+    {servicePage && <section className="interior-wrap service-search-detail" aria-label="Об услуге">
+      <div className="service-search-copy">
+        {servicePage.sections.map(([title,description])=><section key={title}><h2>{title}</h2><p>{description}</p></section>)}
+      </div>
+      {serviceOffers.length>0 && <aside aria-label="Примеры стоимости">
+        <h2>Примеры стоимости</h2>
+        <dl>{serviceOffers.map(offer=><div key={offer.code}><dt>{offer.name}</dt><dd>{offerPrice(offer)}</dd></div>)}</dl>
+        <a href="/price">Полный прайс</a>
+      </aside>}
+    </section>}
     <BusinessGoals prices={prices} choose={entries=>toBuilder(entries,true)}/>
     <section className="products-directions" id="service-products" aria-labelledby="product-list-title">
       <div className="interior-wrap products-chapter">

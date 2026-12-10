@@ -9,10 +9,86 @@ function stamp():string{return gmdate('Y-m-d\TH:i:s.000\Z');}
 function query(string $sql,array $p=[]):PDOStatement{global $db;$s=$db->prepare($sql);$s->execute($p);return $s;}
 function one(string $sql,array $p=[]){return query($sql,$p)->fetch(PDO::FETCH_ASSOC)?:null;}
 function many(string $sql,array $p=[]):array{return query($sql,$p)->fetchAll(PDO::FETCH_ASSOC);}
-function record_consent(string $id,string $purpose):void{global $body;query('INSERT INTO content(id,data) VALUES (?,?)',['consent:'.$id,json_encode(['recordId'=>$id,'purpose'=>$purpose,'version'=>in_array($body['consentVersion']??'',['2026-11-16.1','2026-12-04.1','2026-12-08.1'],true)?$body['consentVersion']:'legacy-unspecified','accepted'=>true,'created'=>stamp()],JSON_UNESCAPED_UNICODE)]);}
+function record_consent(string $id,string $purpose):void{global $body;query('INSERT INTO content(id,data) VALUES (?,?)',['consent:'.$id,json_encode(['recordId'=>$id,'purpose'=>$purpose,'version'=>in_array($body['consentVersion']??'',['2026-11-16.1','2026-12-04.1','2026-12-08.1','2026-12-11.1'],true)?$body['consentVersion']:'legacy-unspecified','accepted'=>true,'created'=>stamp()],JSON_UNESCAPED_UNICODE)]);}
 function signedin():void{global $user;if(!$user)bad('Войдите в аккаунт',401);}
 function admin():void{global $user;signedin();if($user['role']!=='admin')bad('Доступ только для команды',403);}
 function rate(string $type,int $limit):void{$key=$type.':'.($_SERVER['REMOTE_ADDR']??'local');$t=nowms();query('INSERT INTO attempts(key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END, expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',[$key,$t+900000,$t,$t]);if(one('SELECT count FROM attempts WHERE key=?',[$key])['count']>$limit)bad('Слишком много попыток. Попробуйте через 15 минут',429);}
+function send_registration_email(string $email,string $code):bool{
+ $from='site@enowave.ru';
+ $subject='=?UTF-8?B?'.base64_encode('Подтвердите почту — ENOWAVE').'?=';
+ $text="Код подтверждения ENOWAVE: {$code}\r\n\r\nВведите его на странице регистрации. Код действует 10 минут. Если вы не запрашивали регистрацию, проигнорируйте это письмо.";
+ $html=<<<HTML
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подтвердите почту — ENOWAVE</title></head>
+<body style="margin:0;padding:0;background:#e7edf7;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#e7edf7"><tr><td align="center" style="padding:28px 14px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px">
+<tr><td style="padding:26px 26px 30px;background:#021b3e;background-image:linear-gradient(145deg,#021b3e,#03476c);border-radius:22px;color:#f1fcff">
+<table role="presentation" cellspacing="0" cellpadding="0"><tr>
+<td valign="middle" style="padding-right:10px"><img width="34" height="34" src="https://enowave.ru/assets/enowave-glass-mark.png" alt="" style="display:block;border:0"></td>
+<td valign="middle" style="font-size:20px;letter-spacing:1px;font-weight:bold;color:#f1fcff">ENOWAVE</td>
+</tr></table>
+<h1 style="margin:24px 0 10px;font-size:26px;line-height:1.2;color:#f1fcff">Подтвердите электронную почту</h1>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#ddf4ff">Введите этот код на странице регистрации, чтобы создать аккаунт.</p>
+<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:#a4ffe1;border-radius:12px;padding:12px 19px 12px 25px;color:#08293b;font-family:Consolas,'Courier New',monospace;font-size:34px;line-height:1.2;letter-spacing:6px;font-weight:bold">{$code}</td></tr></table>
+<p style="margin:17px 0 0;font-size:14px;line-height:1.5;color:#ddf4ff">Код действует 10 минут. Никому его не сообщайте.</p>
+</td></tr>
+<tr><td style="padding:16px 10px 0;font-size:13px;line-height:1.5;color:#243b58">Если вы не запрашивали регистрацию, проигнорируйте письмо.<br>Вопросы по аккаунту — <a href="mailto:info@enowave.ru" style="color:#064673">info@enowave.ru</a></td></tr>
+</table>
+</td></tr></table>
+</body></html>
+HTML;
+ $boundary='enowave-'.uid();
+ $headers=['From'=>'ENOWAVE <'.$from.'>','Reply-To'=>'info@enowave.ru','MIME-Version'=>'1.0','Content-Type'=>'multipart/alternative; boundary="'.$boundary.'"'];
+ $message='';
+ foreach(['plain'=>$text,'html'=>$html] as $type=>$part){
+  $message.='--'.$boundary."\r\nContent-Type: text/".$type."; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($part));
+ }
+ return mail($email,$subject,$message.'--'.$boundary."--\r\n",$headers,'-f'.$from);
+}
+function register_with_email(string $path,array $input):never{
+ global $db;
+ $confirm=str_ends_with($path,'/confirm');$resend=str_ends_with($path,'/resend');
+ rate($confirm?'registration-verify':'registration-send',$confirm?30:8);
+ $email=strtolower(trim(is_string($input['email']??null)?$input['email']:''));
+ if(strlen($email)>200||!filter_var($email,FILTER_VALIDATE_EMAIL))bad('Проверьте адрес электронной почты');
+ $key='registration:'.hash('sha256',$email);$now=nowms();
+ $token=is_string($input['challenge']??null)?$input['challenge']:'';$tokenHash=hash('sha256',$token);
+ if($confirm){
+  $code=$input['code']??null;
+  if(!preg_match('/^[a-f0-9]{32}$/D',$token)||!is_string($code)||!preg_match('/^\d{4}$/D',$code))bad('Введите четырёхзначный код');
+  $row=one("UPDATE content SET data=json_set(data,'$.attempts',json_extract(data,'$.attempts')+1) WHERE id=? AND json_extract(data,'$.tokenHash')=? AND json_extract(data,'$.expires')>CAST(? AS INTEGER) AND json_extract(data,'$.attempts')<5 RETURNING data",[$key,$tokenHash,$now]);
+  if(!$row)bad('Код истёк или исчерпаны попытки. Запросите новый код.');
+  $draft=json_decode($row['data'],true,512,JSON_THROW_ON_ERROR);
+  if(!hash_equals($draft['codeHash'],hash('sha256',$token.':'.$code)))bad('Неверный код подтверждения');
+  $id=uid();$db->beginTransaction();
+  $insert=query("INSERT INTO users(id,name,email,password,salt,created) SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM content WHERE id=? AND json_extract(data,'$.tokenHash')=? AND json_extract(data,'$.expires')>CAST(? AS INTEGER)) ON CONFLICT(email) DO NOTHING",[$id,$draft['name'],$email,$draft['password'],$draft['salt'],stamp(),$key,$tokenHash,nowms()]);
+  if($insert->rowCount()!==1)bad('Не удалось завершить регистрацию. Войдите или запросите новый код.',409);
+  query('INSERT INTO content(id,data) VALUES (?,?)',['consent:'.$id,json_encode(['recordId'=>$id,'purpose'=>'account','version'=>$draft['consentVersion'],'accepted'=>true,'created'=>$draft['consentedAt']],JSON_THROW_ON_ERROR)]);
+  query("DELETE FROM content WHERE id=? AND json_extract(data,'$.tokenHash')=?",[$key,$tokenHash]);$db->commit();
+  reply(['ok'=>true]);
+ }
+ query("DELETE FROM content WHERE id LIKE 'registration:%' AND json_extract(data,'$.expires')<=CAST(? AS INTEGER)",[$now]);
+ $row=one('SELECT data FROM content WHERE id=?',[$key]);$draft=$row?json_decode($row['data'],true,512,JSON_THROW_ON_ERROR):null;
+ if($resend&&(!$draft||!hash_equals($draft['tokenHash'],$tokenHash)))bad('Начните регистрацию заново');
+ if($draft&&$draft['sentAt']+60000>$now)bad('Повторный код можно запросить через минуту',429);
+ if(!$resend){
+  $name=txt($input['name']??'',80);$pass=$input['password']??null;
+  if($name===''||!is_string($pass)||mb_strlen($pass)<10||mb_strlen($pass)>128||($input['consent']??null)!==true)bad('Укажите имя, пароль от 10 до 128 символов и подтвердите согласие');
+  if(one('SELECT id FROM users WHERE email=?',[$email]))bad('Не удалось зарегистрироваться с этой почтой');
+  $salt=uid();$version=$input['consentVersion']??null;
+  $draft=['name'=>$name,'salt'=>$salt,'password'=>hash_pbkdf2('sha256',$pass,$salt,100000,64),'consentVersion'=>in_array($version,['2026-11-16.1','2026-12-04.1','2026-12-08.1','2026-12-11.1'],true)?$version:'legacy-unspecified','consentedAt'=>stamp()];
+ }
+ $token=uid();$code=str_pad((string)random_int(0,9999),4,'0',STR_PAD_LEFT);
+ $next=array_merge($draft,['tokenHash'=>hash('sha256',$token),'codeHash'=>hash('sha256',$token.':'.$code),'attempts'=>0,'sentAt'=>$now,'expires'=>$now+600000]);
+ $saved=query("INSERT INTO content(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data WHERE json_extract(content.data,'$.sentAt')<=CAST(? AS INTEGER)",[$key,json_encode($next,JSON_THROW_ON_ERROR),$now-60000]);
+ if($saved->rowCount()!==1)bad('Повторный код можно запросить через минуту',429);
+ if(!send_registration_email($email,$code)){
+  query("DELETE FROM content WHERE id=? AND json_extract(data,'$.tokenHash')=?",[$key,$next['tokenHash']]);
+  reply(['error'=>'Не удалось отправить код. Попробуйте позже.'],503);
+ }
+ reply(['challenge'=>$token,'email'=>$email,'resendAfter'=>60]);
+}
 $publicOnly=defined('ENOWAVE_PUBLIC_ONLY')&&ENOWAVE_PUBLIC_ONLY;
 if($publicOnly){
  $publicPath=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);
@@ -99,7 +175,7 @@ try{
  if($path==='/api/admin/claim'&&$method==='POST'){signedin();rate('admin',5);if(!is_string($body['key']??null)||!hash_equals($config['admin_key'],$body['key']))bad('Неверный ключ настройки',403);$db->beginTransaction();if(one("SELECT id FROM users WHERE role='admin' LIMIT 1"))bad('Администратор уже назначен',409);query("UPDATE users SET role='admin' WHERE id=?",[$user['id']]);$db->commit();reply(['ok'=>true]);}
  if(in_array($path,['/api/content','/api/admin/content'],true)&&$method==='GET'){if($path==='/api/admin/content')admin();$c=one('SELECT data FROM content WHERE id=?',['public']);$data=$c?json_decode($c['data'],true):['projects'=>[],'prices'=>(object)[],'contacts'=>(object)[]];if($path==='/api/content')$data['projects']=array_values(array_filter($data['projects']??[],fn($p)=>($p['confirmed']??false)===true));reply($data);}
  if($path==='/api/content'&&$method==='PUT'){admin();if(!isset($body['contacts'])||!is_array($body['contacts']))bad('Проверьте контакты');foreach($body['contacts'] as $v)if(!is_string($v)||mb_strlen($v)>1000)bad('Контакты должны быть текстом не длиннее 1000 символов');if(isset($body['prices'])){if(!is_array($body['prices']))bad('Укажите корректную сумму в рублях');foreach($body['prices'] as $key=>$value)if(preg_match('~^(?:OV-[0-9]{3}|P26-[0-9]{1,3})$~D',(string)$key)&&(!is_string($value)||($value!==''&&(!preg_match('~^[0-9]{1,8}(?:\.[0-9]{1,2})?$~D',$value)||(float)$value<=0))))bad('Укажите корректную сумму в рублях');}if(!is_array($body['projects']??null)||count($body['projects'])>30)bad('Некорректные проекты');$projectKeys=[];foreach($body['projects'] as $p){foreach(['title'=>200,'category'=>100,'description'=>1500] as $key=>$max)if(!is_string($p[$key]??null)||!trim($p[$key])||mb_strlen($p[$key])>$max)bad('Заполните название, категорию и описание проекта');foreach(['task','result','technologies'] as $key)if(isset($p[$key])&&(!is_string($p[$key])||mb_strlen($p[$key])>1500))bad('Текст проекта слишком длинный');if(isset($p['confirmed'])&&!is_bool($p['confirmed']))bad('Проверьте согласование публикации');$slug=$p['slug']??'';if($slug&&(!is_string($slug)||strlen($slug)>60||!preg_match('~^[a-z0-9]+(-[a-z0-9]+)*$~D',$slug)||str_starts_with($slug,'concept-')||in_array($slug,['aura-studio','flow-crm','pulse-bot'],true)))bad('Укажите уникальный адрес страницы проекта');if(!$slug&&in_array($p['title'],['AURA Studio','Flow CRM','Pulse Bot'],true))bad('Название совпадает с концепцией: задайте другой адрес страницы');$projectKey=$slug?:$p['title'];if(in_array($projectKey,$projectKeys,true))bad('Адреса или названия проектов не должны повторяться');$projectKeys[]=$projectKey;}foreach($body['projects'] as $p)foreach(['url','image'] as $key)if(!empty($p[$key])&&(!is_string($p[$key])||!str_starts_with($p[$key],'https://')))bad('Ссылки должны начинаться с https://');query('INSERT INTO content(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',['public',json_encode($body,JSON_UNESCAPED_UNICODE)]);reply(['ok'=>true]);}
- if($path==='/api/register'&&$method==='POST'){rate('auth',15);$name=txt($body['name']??'',80);$email=strtolower(txt($body['email']??'',200));$pass=$body['password']??null;if(!$name||!filter_var($email,FILTER_VALIDATE_EMAIL)||!is_string($pass)||mb_strlen($pass)<10||mb_strlen($pass)>128)bad('Укажите имя, почту и пароль от 10 до 128 символов');if(empty($body['consent']))bad('Необходимо согласие на обработку данных');if(one('SELECT id FROM users WHERE email=?',[$email]))bad('Не удалось зарегистрироваться с этой почтой');$salt=uid();$id=uid();query('INSERT INTO users(id,name,email,password,salt,created) VALUES (?,?,?,?,?,?)',[$id,$name,$email,hash_pbkdf2('sha256',$pass,$salt,100000,64),$salt,stamp()]);record_consent($id,'account');reply(['ok'=>true]);}
+ if($method==='POST'&&in_array($path,['/api/register','/api/register/confirm','/api/register/resend'],true))register_with_email($path,$body);
  if($path==='/api/login'&&$method==='POST'){rate('auth',15);$u=one('SELECT * FROM users WHERE email=?',[strtolower(txt($body['email']??'',200))]);$pass=is_string($body['password']??null)?$body['password']:'';$hashed=hash_pbkdf2('sha256',$pass,$u['salt']??'invalid',100000,64);if(!$u||!hash_equals($u['password'],$hashed))bad('Неверная почта или пароль',401);$token=bin2hex(random_bytes(48));$persistent=($body['remember']??true)!==false;query('INSERT INTO sessions(token,user_id,expires) VALUES (?,?,?)',[hash('sha256',$token),$u['id'],nowms()+($persistent?604800000:43200000)]);setcookie('ot_session',$token,['expires'=>$persistent?time()+604800:0,'path'=>'/','secure'=>str_starts_with($config['origin'],'https:'),'httponly'=>true,'samesite'=>'Lax']);reply(['ok'=>true]);}
  if($path==='/api/logout'&&$method==='POST'){if($cookie)query('DELETE FROM sessions WHERE token=?',[hash('sha256',$cookie)]);setcookie('ot_session','',['expires'=>1,'path'=>'/','secure'=>str_starts_with($config['origin'],'https:'),'httponly'=>true,'samesite'=>'Lax']);reply(['ok'=>true]);}
  if($path==='/api/leads'&&$method==='POST'){

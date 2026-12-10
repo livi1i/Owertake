@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {defaultFaq,mergeFaq,searchFaq} from '../src/lib/faq.ts';
 import {database} from '../scripts/local-db.mjs';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 test('FAQ search covers answers and categories, hidden overrides stay hidden',()=>{
  assert.equal(defaultFaq.length,17);
  assert.ok(searchFaq(defaultFaq,'ПСКОВЕ','Все').some(x=>x.id==='meeting'));

@@ -1,1 +1,1 @@
-export const LEGAL_VERSION = '2026-12-08.1';
+export const LEGAL_VERSION = '2026-12-11.1';

@@ -1,4 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
+import {AnimatePresence} from 'framer-motion';
+import {NoticeMotion} from './notice-motion';
 import {MessageCircle,Tag,X} from 'lucide-react';
 import {COOKIE_ACCEPTED_EVENT} from '../lib/cookie-preferences';
 
@@ -35,7 +37,7 @@ function chime(ctx:AudioContext) {
   });
 }
 
-export function PriceMatch({allowed,onDiscuss}:{allowed:boolean;onDiscuss:()=>void}) {
+export function PriceMatch({allowed,onDiscuss,effectsPaused}:{allowed:boolean;onDiscuss:()=>void;effectsPaused:boolean}) {
   const [pending,setPending]=useState(()=>readOffer()==='pending');
   const [visible,setVisible]=useState(false);
   const shown=useRef(readOffer()==='shown');
@@ -82,8 +84,7 @@ export function PriceMatch({allowed,onDiscuss}:{allowed:boolean;onDiscuss:()=>vo
 
   useEffect(()=>{if(!allowed) setVisible(false);},[allowed]);
 
-  if (!visible || !allowed) return null;
-  return <aside className="offer-notice small-notice" aria-labelledby="price-match-title"
+  return <AnimatePresence>{visible && allowed && <NoticeMotion effectsPaused={effectsPaused} className="offer-notice small-notice" aria-labelledby="price-match-title"
     onKeyDown={event=>{if(event.key==='Escape') setVisible(false);}}>
     <span className="small-notice-icon" aria-hidden="true"><Tag size={17}/></span>
     <div>
@@ -92,5 +93,5 @@ export function PriceMatch({allowed,onDiscuss}:{allowed:boolean;onDiscuss:()=>vo
       <button className="offer-action" type="button" onClick={()=>{setVisible(false);onDiscuss();}}><MessageCircle size={15} aria-hidden="true"/>Связаться</button>
     </div>
     <button className="offer-close" type="button" onClick={()=>setVisible(false)} aria-label="Закрыть предложение"><X size={17}/></button>
-  </aside>;
+  </NoticeMotion>}</AnimatePresence>;
 }

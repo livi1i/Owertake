@@ -1,3 +1,4 @@
+import {registerWithEmail} from './registration.mjs';
 import {os5,os5Error,os5Request} from "./os5.mjs";
 import {receiveDocumentShare} from "./document-flow.mjs";
 const enc = new TextEncoder();
@@ -166,7 +167,7 @@ export async function api(req, env) {
       if (a.count > limit)
         fail("Слишком много попыток. Попробуйте через 15 минут", 429);
     };
-    const recordConsent = async (id, purpose) => run("INSERT INTO content(id,data) VALUES (?,?)", "consent:" + id, JSON.stringify({recordId:id,purpose,version:['2026-11-16.1','2026-12-04.1','2026-12-08.1'].includes(body.consentVersion) ? body.consentVersion : 'legacy-unspecified',accepted:true,created:new Date().toISOString()}));
+    const recordConsent = async (id, purpose) => run("INSERT INTO content(id,data) VALUES (?,?)", "consent:" + id, JSON.stringify({recordId:id,purpose,version:['2026-11-16.1','2026-12-04.1','2026-12-08.1','2026-12-11.1'].includes(body.consentVersion) ? body.consentVersion : 'legacy-unspecified',accepted:true,created:new Date().toISOString()}));
     if (path === '/api/admin/consents' && req.method === 'GET') { requireAdmin(); return json({consents:(await all("SELECT data FROM content WHERE id LIKE 'consent:%' ORDER BY id")).map(r=>JSON.parse(r.data))}); }
     if ((path === '/api/services' || path === '/api/admin/services') && req.method === 'GET') {
       if(path.includes('/admin/'))requireAdmin();
@@ -331,35 +332,8 @@ export async function api(req, env) {
       );
       return json({ ok: true });
     }
-    if (path === "/api/register" && req.method === "POST") {
-      await rate("auth", 15);
-      const email = text(body.email, 200).toLowerCase(),
-        name = text(body.name, 80),
-        pass = body.password;
-      if (
-        !name ||
-        !/^\S+@\S+\.\S+$/.test(email) ||
-        typeof pass !== "string" ||
-        pass.length < 10 ||
-        pass.length > 128
-      )
-        fail("Укажите имя, почту и пароль от 10 до 128 символов");
-      if (!body.consent) fail("Необходимо согласие на обработку данных");
-      if (await one("SELECT id FROM users WHERE email=?", email))
-        fail("Не удалось зарегистрироваться с этой почтой");
-      const salt = crypto.randomUUID();
-      const id = crypto.randomUUID();
-      await run(
-        "INSERT INTO users(id,name,email,password,salt,created) VALUES (?,?,?,?,?,?)",
-        id,
-        name,
-        email,
-        await password(pass, salt),
-        salt,
-        new Date().toISOString(),
-      );
-      await recordConsent(id, "account");
-      return json({ ok: true });
+    if (['/api/register','/api/register/confirm','/api/register/resend'].includes(path) && req.method === 'POST') {
+      return await registerWithEmail({db,env,path,body,rate,one,run,password});
     }
     if (path === "/api/login" && req.method === "POST") {
       await rate("auth", 15);

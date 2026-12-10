@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {projectSlug,portfolioItems,filterPortfolio,portfolioConcepts} from '../src/lib/portfolio.ts';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 import {database} from '../scripts/local-db.mjs';
 test('portfolio separates confirmed clients from concepts and supports stable links',()=>{
  const client={title:'Подтверждённый сайт',category:'Сайты',description:'Описание',confirmed:true,slug:'client-site'};

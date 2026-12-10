@@ -5,16 +5,16 @@ import {defaultAgencyServices} from '../src/lib/services.ts';
 import {defaultFaq} from '../src/lib/faq.ts';
 import {portfolioConcepts} from '../src/lib/portfolio.ts';
 import {database} from '../scripts/local-db.mjs';
-import {api} from '../server/api.mjs';
+import {api} from './verified-registration-fixture.mjs';
 const defaults={services:defaultAgencyServices,faq:defaultFaq,projects:portfolioConcepts};
 test('SEO exposes public text and clean routes, omits drafts and returns real missing pages',async()=>{
  const db=database();const put=(id,data)=>db.sqlite.prepare('INSERT INTO content(id,data) VALUES (?,?)').run(id,JSON.stringify(data));
  put('public',{contacts:{address:'Псков, тестовый офис'},projects:[{title:'Private project',description:'private',confirmed:false},{title:'Approved',slug:'approved',description:'Approved text',confirmed:true}]});
  put('service:landing',{slug:'landing',status:'Скрыта',description:'Hidden service text'});put('faq:cost',{id:'cost',published:false,answer:'Hidden answer'});put('attachment:private',{base64:'private-file-data'});
- const data=await seoContent(db,defaults);assert.equal(JSON.stringify(data).includes('private-file-data'),false);assert.equal(seoResolve('/services/landing',data).status,404);assert.equal(seoResolve('/unknown',data).status,404);assert.equal(seoResolve('/services/corporate',data).redirect,'/service?product=corporate');
- assert.equal(seoResolve('/',data,'?utm_source=mail').redirect,'/home?utm_source=mail');assert.equal(seoResolve('/home',data).status,200);
- assert.equal(seoResolve('/services',data,'?product=corporate').redirect,'/service?product=corporate');assert.equal(seoResolve('/service',data).status,200);assert.equal(seoResolve('/portfolio/approved',data).status,200);
- const paths=seoPaths(data);assert.ok(paths.includes('/home')&&paths.includes('/service'));assert.equal(paths.includes('/')||paths.includes('/services'),false);assert.equal(paths.includes('/pricing'),false);assert.equal(paths.some(p=>p.includes('Private')),false);for(const p of ['/account','/admin','/brief','/privacy'])assert.equal(paths.includes(p),false);
+ const data=await seoContent(db,defaults);assert.equal(JSON.stringify(data).includes('private-file-data'),false);assert.equal(seoResolve('/services/landing',data).status,404);assert.equal(seoResolve('/unknown',data).status,404);assert.equal(seoResolve('/services/corporate',data).redirect,'/service/corporate');
+ assert.equal(seoResolve('/home',data,'?utm_source=mail').redirect,'/?utm_source=mail');assert.equal(seoResolve('/',data).status,200);
+ assert.equal(seoResolve('/service',data,'?product=corporate&utm_source=mail').redirect,'/service/corporate?utm_source=mail');assert.equal(seoResolve('/service/corporate',data).status,200);assert.ok(seoPaths(data).includes('/service/crm'));assert.equal(seoResolve('/service',data).status,200);assert.equal(seoResolve('/portfolio/approved',data).status,200);
+ const paths=seoPaths(data);assert.ok(paths.includes('/')&&paths.includes('/service'));assert.equal(paths.includes('/home')||paths.includes('/services'),false);assert.equal(paths.includes('/pricing'),false);assert.equal(paths.some(p=>p.includes('Private')),false);for(const p of ['/account','/admin','/brief','/privacy'])assert.equal(paths.includes(p),false);
  assert.equal(seoResolve('/account',data).index,false);assert.match(seoResolve('/contacts',data).body,/Псков, тестовый офис/);assert.equal(seoResolve('/faq',data).body.includes('Hidden answer'),false);assert.match(seoSitemap(data,seoPublicOrigin),/<urlset/);assert.match(seoRobots('http://127.0.0.1:5178'),/Disallow: \/\n/);db.sqlite.close();
 });
 test('metadata and structured data are escaped and local preview remains noindex',async()=>{

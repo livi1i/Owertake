@@ -20,9 +20,9 @@ const artwork={
 } as const;
 
 const competencies=[
-  {id:'plan',Icon:Layers3,title:'Проектирование',text:'Анализируем задачи, продумываем структуру и сценарии, проектируем удобные цифровые решения.',href:'/service?product=ui-ux#service-products'},
+  {id:'plan',Icon:Layers3,title:'Проектирование',text:'Анализируем задачи, продумываем структуру и сценарии, проектируем удобные цифровые решения.',href:'/service/ui-ux#service-products'},
   {id:'design',Icon:PenTool,title:'Дизайн',text:'Создаём современный и понятный интерфейс с акцентом на удобство и бизнес-результат.',href:'/service?category='+encodeURIComponent('Дизайн')+'#service-products'},
-  {id:'build',Icon:Workflow,title:'Разработка и интеграции',text:'Реализуем надёжные и масштабируемые решения, интегрируем их с нужными сервисами и системами.',href:'/service?product=integrations#service-products'},
+  {id:'build',Icon:Workflow,title:'Разработка и интеграции',text:'Реализуем надёжные и масштабируемые решения, интегрируем их с нужными сервисами и системами.',href:'/service/integrations#service-products'},
 ] as const;
 const principles=[
   {Icon:Target,title:'Фокус на задаче',text:'Глубоко погружаемся в цели и контекст бизнеса.'},

@@ -5,7 +5,8 @@ import {seoContent,seoResolve,seoHtml,seoRobots,seoSitemap} from "../server/seo.
 import {defaultAgencyServices} from "../src/lib/services.ts";
 import {portfolioConcepts} from "../src/lib/portfolio.ts";
 import {defaultFaq} from "../src/lib/faq.ts";
-const seoDefaults={services:defaultAgencyServices,projects:portfolioConcepts,faq:defaultFaq};
+import {serviceSearchContent} from "../src/lib/service-search-content.ts";
+const seoDefaults={services:defaultAgencyServices,projects:portfolioConcepts,faq:defaultFaq,servicePages:serviceSearchContent};
 import { createServer } from "vite";
 import { api } from "../server/api.mjs";
 import { database } from "./local-db.mjs";

@@ -28,7 +28,7 @@ const services=[
   {kind:'bots',title:'Telegram-боты и Mini Apps',href:serviceCategoryUrl('Боты и автоматизация'),art:botsArt},
   {kind:'crm',title:'CRM-системы',href:serviceCategoryUrl('CRM'),art:crmArt},
   {kind:'ai',title:'ИИ-решения',href:serviceCategoryUrl('ИИ'),art:aiArt},
-  {kind:'integrations',title:'Интеграции',href:'/service?product=integrations',art:integrationsArt},
+  {kind:'integrations',title:'Интеграции',href:'/service/integrations',art:integrationsArt},
   {kind:'onsite',title:'Выездные работы',href:serviceCategoryUrl('Выездные IT-услуги'),art:onsiteArt},
 ] as const;
 const ease:Transition['ease']=[.22,1,.36,1];

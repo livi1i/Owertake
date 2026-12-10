@@ -217,7 +217,7 @@ export function SupportGrowth({effectsPaused,discuss}:{effectsPaused:boolean;dis
         <p>Обеспечиваем стабильную работу, быструю помощь и решение вопросов 24/7.</p>
         <ul className="products-support-benefits">{supportBenefits.map(({Icon,first,second})=>
           <li key={first}><Icon size={24} aria-hidden="true"/><span>{first}<br/>{second}</span></li>)}</ul>
-        <div className="products-actions"><button type="button" onClick={discuss} className="interior-primary">Обсудить поддержку</button><a href="/service?product=support#service-products" className="products-outline">Подробнее</a></div>
+        <div className="products-actions"><button type="button" onClick={discuss} className="interior-primary">Обсудить поддержку</button><a href="/service/support#service-products" className="products-outline">Подробнее</a></div>
       </div>
       <div ref={scene} className="products-support-scene" data-playing={inView && !paused}>
         <div className="products-support-art"><img src={supportArt['../assets/products/scene-support.webp']} alt="" loading="lazy" decoding="async"/></div>
