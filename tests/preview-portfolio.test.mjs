@@ -6,12 +6,12 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-test('fresh local preview exposes four approved projects through the real public API',async()=>{
+test('fresh local preview exposes six approved projects through the real public API',async()=>{
   const db=database(':memory:',{os5:true,previewContent:true});
   try{
     const response=await api(new Request('https://test.local/api/content'),{DB:db});
     assert.equal(response.status,200);
-    assert.deepEqual((await response.json()).projects.map(p=>p.slug),['amoreterno','holodilka','randweelore','xplore']);
+    assert.deepEqual((await response.json()).projects.map(p=>p.slug),['amoreterno','holodilka','randweelore','xplore','motor-pskov','shariki-pskov']);
   }finally{db.sqlite.close();}
 });
 

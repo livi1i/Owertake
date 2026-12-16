@@ -6,7 +6,7 @@ export type PriceOverrides = Readonly<Record<string, string>>;
 
 const selection: Readonly<Record<string, readonly number[]>> = {
   'extra-work':[110,102,162,41,114,82,97,51,93,33,34,69,22,31],
-  landing:[6,7,8,9,10],
+  landing:[6,7,8,9,10,287],
   corporate:[11,12,13,14,15],
   ecommerce:[16,17,18],
   telegram:[88,89,90,91,92,94,95,96,97,99,100,101],
@@ -14,7 +14,7 @@ const selection: Readonly<Record<string, readonly number[]>> = {
   integrations:[105,106,107,113,114,115],
   'ai-assistants':[130,131,133,134],
   'ui-ux':[155,156,157,19,158],
-  branding:[141,142,146,147],
+  branding:[141,142,146,288,147],
   seo:[173,174,177,180,187],
   smm:[192,193,194,196],
   'web-apps':[202,203,204,205],

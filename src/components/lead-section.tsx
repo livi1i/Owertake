@@ -112,7 +112,7 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
       const payload = `Способ связи: ${method}\n\n${description.trim()}`;
       const referral=new URLSearchParams(location.search).get("ref");
       const response = await api('leads',{name,contact,service,description:payload,...(referral&&/^[a-z0-9][a-z0-9-]{2,39}$/.test(referral)?{referral}:{}),consent:data.has('consent'),consentVersion:LEGAL_VERSION});
-      setResult(response.id);
+      setResult(response.reference || 'EW-'+String(response.id).replaceAll('-','').slice(0,12).toUpperCase().replace(/(.{4})(?=.)/g,'$1-'));
       window.dispatchEvent(new Event('overtake:leads'));
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Не удалось отправить заявку. Попробуйте ещё раз.');
@@ -147,8 +147,11 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
       {introExtra}
     </div>
     <div className="lead-surface">
-      {result ? <div className="lead-success" ref={status} tabIndex={-1} role="status">
-        <CheckCircle2 size={31}/><h3>Заявка принята</h3><p>Мы свяжемся с вами по указанному контакту.</p><small>Номер обращения {result}</small>
+      {result ? <div className="lead-success lead-request-confirmation" ref={status} tabIndex={-1} role="status">
+        <CheckCircle2 size={36} aria-hidden="true"/>
+        <h3>Заявка принята</h3>
+        <p>Мы свяжемся с вами по указанному контакту.</p>
+        <div className="lead-request-number"><span>Номер заявки</span><strong>{result}</strong></div>
       </div> :
       <form className="lead-fields" onSubmit={submit}>
         <div className="lead-fields-grid">

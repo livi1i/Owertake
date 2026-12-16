@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
+import type {Content} from '../lib/app-shared';
 import {PointerArtwork} from './pointer-artwork';
 import {ArrowLeft,ArrowRight,Check,Layers,Monitor,Send} from 'lucide-react';
 import {portfolioItems,projectSlug,type PortfolioProject} from '../lib/portfolio';
@@ -21,6 +22,8 @@ import amoreternoCover from '../assets/portfolio-showcase/amoreterno.webp';
 import holodilkaCover from '../assets/portfolio-showcase/holodilka.webp';
 import wheelCover from '../assets/portfolio-showcase/wheel.webp';
 import xploreCover from '../assets/portfolio-showcase/xplore.webp';
+import motorArt from '../assets/portfolio-showcase/motor-art.webp';
+import sharikiArt from '../assets/portfolio-showcase/shariki-art.webp';
 import glassPanels from '../assets/portfolio-showcase/browser-glass.webp';
 import arrowArt from '../assets/portfolio-showcase/cta-glass-arrow.webp';
 import designArt from '../assets/portfolio-showcase/process-glass.webp';
@@ -38,6 +41,20 @@ const showcaseCovers:Record<string,{src:string;width:number;height:number}> = {
   randweelore:{src:wheelCover,width:822,height:850},
   xplore:{src:xploreCover,width:1100,height:721},
 };
+const laptopCaseThemes:Readonly<Record<string,string>> = {'motor-pskov':'motor','shariki-pskov':'shariki'};
+const laptopCaseSummaries:Readonly<Record<string,string>> = {
+  'motor-pskov':'Каталог автотоваров и карта точек',
+  'shariki-pskov':'Каталог шаров и праздничного декора',
+};
+const laptopCaseArt:Readonly<Record<string,string>> = {'motor-pskov':motorArt,'shariki-pskov':sharikiArt};
+
+function CaseDevice({slug,index,eager=false}:{slug:string;index:number;eager?:boolean}) {
+  const accent=laptopCaseArt[slug];
+  return <div className="case-device-composition" aria-hidden="true">
+    {accent&&<img className="case-device-accent" src={accent} alt="" loading={eager?'eager':'lazy'} decoding="async"/>}
+    <PortfolioDevice index={index} eager={eager} detailed/>
+  </div>;
+}
 
 function caseOrder(project:PortfolioProject) {
   const index=featuredOrder.indexOf(projectSlug(project));
@@ -57,21 +74,25 @@ function PortfolioGlass() {
 function CaseMedia({project,hero=false}:{project:PortfolioProject;hero?:boolean}) {
   const slug=projectSlug(project);
   const cover=showcaseCovers[slug];
-  const image=hero?featured[slug]?.image:cover?.src;
+  const heroImage=hero?featured[slug]?.image:undefined;
+  const image=heroImage??cover?.src;
   if(image) return <img className="interior-case-image" src={image}
-    alt="" width={hero?1536:cover.width} height={hero?1024:cover.height} loading={hero?'eager':'lazy'} decoding="async"/>;
+    alt="" width={heroImage?1536:cover.width} height={heroImage?1024:cover.height} loading={hero?'eager':'lazy'} decoding="async"/>;
   return <div className="interior-case-placeholder" aria-hidden="true"><Layers size={72} strokeWidth={1.2}/></div>;
 }
 
 function CaseTile({project}:{project:PortfolioProject}) {
   const slug=projectSlug(project);
   const tile=featured[slug];
-  return <a className="interior-case-tile" href={'/portfolio/'+slug} data-case-theme={tile?.theme||'default'}>
+  const laptopTheme=laptopCaseThemes[slug];
+  return <a className="interior-case-tile" href={'/portfolio/'+slug} data-case-theme={tile?.theme||laptopTheme||'default'}>
     <div className="interior-case-copy"><span className="portfolio-case-tag">{categoryName(project)==='Mini Apps'?<Send size={17} aria-hidden="true"/>:<Monitor size={17} aria-hidden="true"/>}{categoryName(project)}</span>
       <h3>{slug==='randweelore'&&project.title==='Крутика! · RANDWEELORE'
       ? <>Крутика! ·<br/><span className="portfolio-wheel-name">RANDWEELORE</span></>:project.title}</h3>
-      <p>{tile?.summary??project.description}</p><span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span></div>
-    <div className="interior-case-art" aria-hidden="true"><CaseMedia project={project}/></div>
+      <p>{tile?.summary??laptopCaseSummaries[slug]??project.description}</p><span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span></div>
+    <div className="interior-case-art" aria-hidden="true">{laptopTheme
+      ? <CaseDevice slug={slug} index={portfolioFrames.findIndex(frame=>frame.slug===slug)}/>
+      : <CaseMedia project={project}/>}</div>
   </a>;
 }
 
@@ -94,10 +115,11 @@ function PortfolioProcess({effectsPaused}:{effectsPaused:boolean}) {
   </section>;
 }
 
-export function PortfolioPage({contacts,effectsPaused=false}:{contacts:Record<string,string>;effectsPaused?:boolean}) {
-  const [items,setItems]=useState<PortfolioProject[]>([]);
-  const [error,setError]=useState('');
-  const [loading,setLoading]=useState(true);
+export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
+  content:Content;status:'loading'|'ready'|'error';onRetry:()=>void;effectsPaused?:boolean;
+}) {
+  const {contacts}=content;
+  const items=portfolioItems(content.projects);
   const [category,setCategory]=useState('Все проекты');
   const slug=location.pathname.split('/')[2];
   const project=items.find(item=>projectSlug(item)===slug);
@@ -108,16 +130,9 @@ export function PortfolioPage({contacts,effectsPaused=false}:{contacts:Record<st
   const botAddress=projectUrl(project?.url);
   const wheel=botAddress?.hostname==='t.me'&&botAddress.pathname==='/randweelore_bot';
 
-  function load() {
-    setLoading(true);setError('');
-    fetch('/api/content').then(async response=>{
-      if(!response.ok)throw Error('Не удалось загрузить проекты');
-      return response.json();
-    }).then(data=>setItems(portfolioItems(data.projects))).catch(error=>setError(error.message)).finally(()=>setLoading(false));
-  }
-  useEffect(load,[]);
-  const feedback=loading?<p role="status">Загружаем портфолио…</p>:error?<div role="alert"><p>{error}</p>
-    <button type="button" className="interior-primary" onClick={load}>Повторить</button></div>:null;
+  if(status==='loading') return <main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>;
+  const feedback=status==='error'?<div role="alert"><p>Не удалось загрузить проекты.</p>
+    <button type="button" className="interior-primary" onClick={onRetry}>Повторить</button></div>:null;
 
   return <main className={`interior-page portfolio-interior${slug?'':' portfolio-showcase'}`} id="main">
     {!slug&&<>
@@ -150,10 +165,10 @@ export function PortfolioPage({contacts,effectsPaused=false}:{contacts:Record<st
     </>}
     {slug&&(feedback?<div className="interior-wrap interior-case-status">{feedback}</div>:project?<>
       <div className="interior-wrap case-detail-top"><a className="interior-back" href="/portfolio"><ArrowLeft size={18} aria-hidden="true"/>Все проекты</a></div>
-      <div className="case-detail-stage" data-case-theme={featured[slug]?.theme||'default'}>
+      <div className="case-detail-stage" data-case-theme={featured[slug]?.theme||laptopCaseThemes[slug]||'default'}>
         <InteriorHero label={project.concept?'Дизайн-концепция':categoryName(project)} title={wheel?project.title.split(' · ')[0]:project.title}
           description={<p>{project.description}</p>} action={!project.concept?<ProjectSiteLink project={project} full/>:undefined}
-          art={heroFrame>=0?<PortfolioDevice index={heroFrame} eager/>:<CaseMedia project={project} hero/>}/>
+          art={heroFrame>=0?<CaseDevice slug={slug} index={heroFrame} eager/>:<CaseMedia project={project} hero/>}/>
       </div>
       <div className="interior-wrap case-detail-body">
         {!project.concept&&<CaseReview url={project.url}/>}

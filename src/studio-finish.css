@@ -642,3 +642,80 @@ html.effects-paused :is(.studio-hero-grid::before,.studio-hero-grid::after) { an
 }
 @keyframes site-loading-spin {to {transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce) {.site-route-loading[role=status]::before {animation:none}}
+
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition {navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root) {animation-duration:135ms}
+  html.effects-paused::view-transition-old(root),html.effects-paused::view-transition-new(root) {animation-duration:0s}
+}
+
+/* Shared footer alignment across the public layouts. */
+html[data-theme] footer.studio-footer.overtake-footer > .studio-footer-main {
+  width:var(--site-content-width);
+  grid-template-columns:minmax(0,1.22fr) repeat(3,minmax(0,1fr));
+  align-items:start;
+  gap:clamp(16px,3vw,48px);
+  padding:clamp(24px,4vw,60px) 0 clamp(20px,3vw,44px);
+}
+html[data-theme] footer.studio-footer.overtake-footer .footer-brand {
+  align-self:start;
+  margin:0;
+}
+footer.overtake-footer .studio-footer-main h2 {margin-bottom:5px}
+footer.overtake-footer .studio-footer-main :is(nav,.footer-connect) a {overflow-wrap:anywhere}
+html[data-theme] footer.studio-footer.overtake-footer > .studio-footer-legal {
+  width:var(--site-content-width);
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px clamp(14px,2vw,30px);
+  padding:10px 0 14px;
+  font-size:clamp(12px,.85vw,14px);
+}
+footer.overtake-footer .studio-footer-legal nav {display:flex;flex-wrap:wrap;gap:6px 16px}
+footer.overtake-footer .studio-footer-legal .motion-control {justify-self:start}
+
+@media (max-width:760px) {
+  html[data-theme] footer.studio-footer.overtake-footer > .studio-footer-main {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  footer.overtake-footer .studio-footer-main .footer-brand {grid-column:1/-1}
+  html[data-theme] footer.studio-footer.overtake-footer > .studio-footer-legal {
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  footer.overtake-footer .studio-footer-legal nav {grid-column:1/-1;grid-row:1}
+}
+@media (max-width:440px) {
+  html[data-theme] footer.studio-footer.overtake-footer > .studio-footer-main {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  footer.overtake-footer .studio-footer-main .footer-connect {
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:16px;
+  }
+  footer.overtake-footer .footer-connect h2 {grid-column:1/-1}
+  footer.overtake-footer .studio-footer-legal nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  footer.overtake-footer .studio-footer-legal nav a {line-height:1.35;padding-block:4px}
+}
+@media (max-width:350px) {
+  html[data-theme] footer.studio-footer.overtake-footer > .studio-footer-legal {grid-template-columns:1fr}
+}
+@media (pointer:coarse) {
+  footer.overtake-footer .studio-footer-main :is(nav,.footer-connect) a,
+  footer.overtake-footer .studio-footer-legal nav a {
+    display:flex;
+    align-items:center;
+    min-height:36px;
+  }
+}
+/* The fixed consent notice must leave the last footer links reachable. */
+body:has(.notice-dock .cookie-banner) footer.studio-footer.overtake-footer {
+  padding-bottom:calc(98px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width:440px) {
+  body:has(.notice-dock .cookie-banner) footer.studio-footer.overtake-footer {
+    padding-bottom:calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+}

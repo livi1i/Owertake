@@ -367,3 +367,28 @@ html[data-theme] .studio-footer .logo { color: #fff; }
   .studio-service-card,.studio-service-card *,.studio-case-preview img,.studio-glyph,.office-pin { transition: none!important; }
 }
 .effects-paused :is(.studio-hero *,.section-reveal,.section-reveal *,.page-banner[data-enter]) { animation: none!important; }
+
+.lead-success.lead-request-confirmation {
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:12px;
+  min-height:clamp(240px,28vw,360px);
+  padding:clamp(18px,3vw,40px);
+  text-align:center;
+}
+.lead-success.lead-request-confirmation > svg {color:#138277}
+.lead-success.lead-request-confirmation :is(h3,p) {margin:0}
+.lead-success.lead-request-confirmation p {max-width:30ch;font-size:1rem}
+.lead-request-number {
+  display:grid;
+  gap:4px;
+  max-width:100%;
+  padding:10px 16px;
+  border:1px solid currentColor;
+  border-radius:12px;
+  color:inherit;
+}
+.lead-request-number span {font-size:.8rem}
+.lead-request-number strong {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.archive-contact .lead-success.lead-request-confirmation > svg {color:#a6ffdf}

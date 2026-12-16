@@ -1,0 +1,38 @@
+/* V5.11 E Combined optical layers for the ENOWAVE homepage. */
+:where(.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact),.archive-home-footer) {
+  position:relative;
+  isolation:isolate;
+}
+:where(.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact),.archive-home-footer)::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  background:var(--home-filament) center / 100% 100% no-repeat;
+  opacity:.86;
+  mix-blend-mode:screen;
+}
+.archive-home :is(.archive-company,.archive-services,.archive-process,.archive-portfolio)::after {
+  mix-blend-mode:normal;
+  opacity:.59;
+}
+@media (max-width:680px) {
+  :where(.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact),.archive-home-footer)::after {
+    opacity:.53;
+    background-size:auto 100%;
+  }
+  .archive-home :is(.archive-company,.archive-services,.archive-process,.archive-portfolio)::after {
+    opacity:.41;
+  }
+}
+.archive-home .archive-hero {--home-filament:url('../assets/home-backgrounds/filament-reference/hero.webp')}
+.archive-home .archive-company {--home-filament:url('../assets/home-backgrounds/filament-reference/company.webp')}
+.archive-home .archive-services {--home-filament:url('../assets/home-backgrounds/filament-reference/services.webp')}
+.archive-home .archive-idea {--home-filament:url('../assets/home-backgrounds/filament-reference/idea.webp')}
+.archive-home .archive-process {--home-filament:url('../assets/home-backgrounds/filament-reference/process.webp')}
+.archive-home .archive-calculator {--home-filament:url('../assets/home-backgrounds/filament-reference/calculator.webp')}
+.archive-home .archive-portfolio {--home-filament:url('../assets/home-backgrounds/filament-reference/portfolio.webp')}
+.archive-home .archive-contact {--home-filament:url('../assets/home-backgrounds/filament-reference/contact.webp')}
+.archive-home-footer {--home-filament:url('../assets/home-backgrounds/filament-reference/footer.webp')}

@@ -241,3 +241,18 @@ html:has(.home-case-dialog[open]) {overflow:hidden}
     width:min(55%,max(88px,calc((39vh - 86px)*.55)),175px)
   }
 }
+
+.portfolio-device.portfolio-photo-device[data-device=laptop]::after {content:none}
+.portfolio-photo-body {display:block;width:100%;height:auto}
+.portfolio-photo-display {position:absolute;overflow:hidden;display:grid;place-items:center;min-width:0}
+.portfolio-photo-display img {display:block;width:100%;height:100%;object-fit:contain;object-position:top center}
+.portfolio-photo-device[data-device=laptop] .portfolio-photo-display {
+  inset:1.6% 9.1% 22.8%;border-radius:2% 2% 0 0;
+  clip-path:polygon(0 0,44.6% 0,44.6% 3.8%,55.4% 3.8%,55.4% 0,100% 0,100% 100%,0 100%);
+}
+.portfolio-photo-device[data-device=laptop] .portfolio-photo-display img {object-fit:cover}
+.portfolio-photo-device[data-device=phone] .portfolio-photo-display {inset:7.45% 4.05% 1.8%;border-radius:0 0 10% 10% / 0 0 5% 5%;background:#111322}
+.portfolio-photo-device[data-device=phone][data-frame="2"] .portfolio-photo-display {background:#25221f}
+.portfolio-photo-status {position:absolute;top:4.1%;right:9.1%;display:flex;align-items:center;gap:.22em;color:#f6fbff;font-size:clamp(8px,1.1vw,15px);line-height:1}
+.portfolio-photo-status svg {width:1em;height:1em;stroke-width:2.4}
+.portfolio-photo-status svg+svg {width:1.25em}

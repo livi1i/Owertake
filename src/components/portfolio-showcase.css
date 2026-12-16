@@ -145,3 +145,43 @@ html.effects-paused .portfolio-showcase .interior-case-tile:is(:hover,:focus-vis
   .portfolio-showcase > .portfolio-project-cta {grid-template-columns:1fr;gap:10px}
   .portfolio-cta-arrow img {max-height:240px}
 }
+.portfolio-showcase .interior-case-tile[data-case-theme=motor] {
+  background:radial-gradient(ellipse at 87% 68%,#d1ddee,transparent 58%),linear-gradient(140deg,#f3faff,#d6e8f7);
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=shariki] {
+  background:radial-gradient(ellipse at 86% 60%,#f1ddec,transparent 60%),linear-gradient(140deg,#f5faff,#e0e9fa);
+}
+.portfolio-showcase .interior-case-tile:is([data-case-theme=motor],[data-case-theme=shariki]) .interior-case-art {
+  inset:10% -2% 6% 51%;
+  align-items:end;
+}
+.portfolio-showcase .interior-case-tile:is([data-case-theme=motor],[data-case-theme=shariki]) .portfolio-device {
+  width:100%;
+  transform:rotate(-5deg);
+}
+.portfolio-showcase .interior-case-tile:is([data-case-theme=motor],[data-case-theme=shariki]) .interior-case-copy {
+  width:47%;
+}
+
+/* Shared case layout with project-specific artwork. */
+.case-detail-stage {
+  --case-ink:#0a233a;
+  --case-muted:#294762;
+  --case-wash:#e7f2fc;
+  --case-halo:#c2dff2;
+}
+.case-detail-stage:is([data-case-theme=amoreterno],[data-case-theme=shariki]) {--case-halo:#ebd6ee}
+.case-detail-stage:is([data-case-theme=wheel],[data-case-theme=xplore]) {--case-halo:#d5ddf8}
+.case-device-composition {position:relative;width:100%;isolation:isolate}
+.case-device-composition .portfolio-device {z-index:1}
+.case-device-accent {
+  position:absolute;z-index:0;object-fit:contain;object-position:top right;
+  width:67%;height:100%;right:2%;bottom:49%;
+  filter:drop-shadow(0 10px 12px #163a6833);
+}
+.case-detail-stage .case-device-composition:has(.case-device-accent) {padding-top:12%}
+.case-detail-stage .case-device-accent {bottom:35%;width:48%;height:65%}
+.portfolio-showcase .interior-case-art:has(.case-device-accent) {inset-block:0 6%}
+@media (max-width:700px) {
+  .portfolio-showcase .case-device-accent {width:75%;bottom:42%}
+}

@@ -4,6 +4,59 @@ function reply($data,int $status=200):never{http_response_code($status);header('
 function bad(string $message,int $status=400):never{throw new RuntimeException($message,$status);}
 function txt($v,int $max=3000):string{return is_string($v)?mb_substr(trim($v),0,$max):'';}
 function uid():string{return bin2hex(random_bytes(16));}
+function lead_reference(string $id):string{
+ return 'EW-'.implode('-',str_split(strtoupper(substr(str_replace('-','',$id),0,12)),4));
+}
+function send_enowave_email(string $recipient,string $subject,string $text,string $html,?string $replyTo=null):bool{
+ $from='site@enowave.ru';
+ $boundary='enowave-'.uid();
+ $headers=['From'=>'ENOWAVE <'.$from.'>','MIME-Version'=>'1.0','Content-Type'=>'multipart/alternative; boundary="'.$boundary.'"'];
+ if($replyTo!==null)$headers['Reply-To']=$replyTo;
+ $message='';
+ foreach(['plain'=>$text,'html'=>$html] as $type=>$part){
+  $message.='--'.$boundary."\r\nContent-Type: text/".$type."; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($part));
+ }
+ return mail($recipient,'=?UTF-8?B?'.base64_encode($subject).'?=',$message.'--'.$boundary."--\r\n",$headers,'-f'.$from);
+}
+function notify_new_lead(string $reference,string $name,string $contact,string $service,string $description):void{
+ $fields=['Имя'=>$name,'Контакт'=>$contact,'Услуга'=>$service,'Описание задачи'=>$description];
+ if(preg_match('/\AСпособ связи: (Телефон|Почта|Telegram|ВКонтакте)\R\R/u',$description,$match)){
+  $fields=['Имя'=>$name,'Способ связи'=>$match[1],'Контакт'=>$contact,'Услуга'=>$service,
+   'Описание задачи'=>substr($description,strlen($match[0]))];
+ }
+ $text="Новая заявка ENOWAVE $reference\r\n\r\n";
+ $rows='';
+ foreach($fields as $label=>$value){
+  $text.=$label.":\r\n".$value."\r\n\r\n";
+  $safeValue=nl2br(htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false);
+  $rows.='<tr><td style="padding:12px 0;border-bottom:1px solid #e0eaf3">'
+   .'<div style="color:#3a566d;font-size:13px;font-weight:bold">'.$label.'</div>'
+   .'<div style="padding-top:4px;color:#0b2841;font-size:16px;line-height:1.55;overflow-wrap:anywhere;word-break:break-word">'.$safeValue.'</div></td></tr>';
+ }
+ $text.="Открыть CRM: https://enowave.ru/cabinet\r\n";
+ $html=<<<HTML
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Новая заявка ENOWAVE</title></head>
+<body style="margin:0;background:#e7edf7;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:20px 12px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;table-layout:fixed">
+<tr><td style="padding:24px;background:#021b3e;background-image:linear-gradient(145deg,#021b3e,#03476c);border-radius:18px 18px 0 0;color:#f1fcff">
+<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="padding-right:10px"><img width="32" height="32" src="https://enowave.ru/assets/enowave-glass-mark.png" alt="" style="display:block;border:0"></td><td style="font-size:18px;font-weight:bold;color:#f1fcff">ENOWAVE</td></tr></table>
+<h1 style="margin:18px 0 8px;font-size:26px;line-height:1.2;color:#f1fcff">Новая заявка с сайта</h1>
+<div style="font-size:15px;color:#a4ffe1;font-weight:bold">{$reference}</div>
+</td></tr>
+<tr><td style="padding:10px 24px 24px;background:#fff;border-radius:0 0 18px 18px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed">{$rows}</table>
+<a href="https://enowave.ru/cabinet" style="display:inline-block;margin-top:20px;padding:12px 18px;background:#a4ffe1;border-radius:10px;color:#08293b;font-weight:bold;text-decoration:none">Открыть CRM</a>
+</td></tr></table></td></tr></table>
+</body></html>
+HTML;
+ try {
+  if(send_enowave_email('info@enowave.ru','Новая заявка ENOWAVE '.$reference,$text,$html))return;
+ } catch(Throwable $error) {
+  // The request is already saved. Keep the success response independent of mail transport.
+ }
+ error_log('ENOWAVE lead email submission failed: '.$reference);
+}
 function nowms():int{return (int)floor(microtime(true)*1000);}
 function stamp():string{return gmdate('Y-m-d\TH:i:s.000\Z');}
 function query(string $sql,array $p=[]):PDOStatement{global $db;$s=$db->prepare($sql);$s->execute($p);return $s;}
@@ -14,8 +67,6 @@ function signedin():void{global $user;if(!$user)bad('Войдите в акка�
 function admin():void{global $user;signedin();if($user['role']!=='admin')bad('Доступ только для команды',403);}
 function rate(string $type,int $limit):void{$key=$type.':'.($_SERVER['REMOTE_ADDR']??'local');$t=nowms();query('INSERT INTO attempts(key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END, expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',[$key,$t+900000,$t,$t]);if(one('SELECT count FROM attempts WHERE key=?',[$key])['count']>$limit)bad('Слишком много попыток. Попробуйте через 15 минут',429);}
 function send_registration_email(string $email,string $code):bool{
- $from='site@enowave.ru';
- $subject='=?UTF-8?B?'.base64_encode('Подтвердите почту — ENOWAVE').'?=';
  $text="Код подтверждения ENOWAVE: {$code}\r\n\r\nВведите его на странице регистрации. Код действует 10 минут. Если вы не запрашивали регистрацию, проигнорируйте это письмо.";
  $html=<<<HTML
 <!doctype html>
@@ -38,13 +89,7 @@ function send_registration_email(string $email,string $code):bool{
 </td></tr></table>
 </body></html>
 HTML;
- $boundary='enowave-'.uid();
- $headers=['From'=>'ENOWAVE <'.$from.'>','Reply-To'=>'info@enowave.ru','MIME-Version'=>'1.0','Content-Type'=>'multipart/alternative; boundary="'.$boundary.'"'];
- $message='';
- foreach(['plain'=>$text,'html'=>$html] as $type=>$part){
-  $message.='--'.$boundary."\r\nContent-Type: text/".$type."; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($part));
- }
- return mail($email,$subject,$message.'--'.$boundary."--\r\n",$headers,'-f'.$from);
+ return send_enowave_email($email,'Подтвердите почту — ENOWAVE',$text,$html,'info@enowave.ru');
 }
 function register_with_email(string $path,array $input):never{
  global $db;
@@ -188,7 +233,10 @@ try{
    if($os&&is_string($body['referral']??null)&&preg_match('/^[a-z0-9][a-z0-9-]{2,39}$/D',$body['referral']))
     query('INSERT INTO os5_referrals(request_id,partner_id,created) SELECT ?,id,? FROM os5_partners WHERE active=1 AND code=?',[$id,stamp(),$body['referral']]);
   };
-  if($os)os5_atomic($save);else $save();reply(['id'=>$id]);
+  if($os)os5_atomic($save);else $save();
+  $reference=lead_reference($id);
+  notify_new_lead($reference,$name,$contact,$service,$description);
+  reply(['id'=>$id,'reference'=>$reference]);
  }
  if($path==='/api/leads'&&$method==='GET'){signedin();reply(['leads'=>$user['role']==='admin'?many('SELECT * FROM leads ORDER BY created DESC'):many('SELECT * FROM leads WHERE user_id=? ORDER BY created DESC',[$user['id']])]);}
  if(preg_match('~^/api/leads/([\w-]+)(/messages)?$~',$path,$m)){signedin();$lead=one('SELECT * FROM leads WHERE id=?',[$m[1]]);if(!$lead||($user['role']!=='admin'&&$lead['user_id']!==$user['id']))bad('Проект не найден',404);

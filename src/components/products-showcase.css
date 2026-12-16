@@ -406,5 +406,13 @@ html[data-theme] .products-showcase .product-dialog .btn {color:#08293b;backgrou
 .price-first-catalog .price-list-item h3 {font-size:1rem;line-height:1.3;margin:0}
 .price-list-item p {grid-column:1/-1;color:#304d63;margin:0;font-size:.88rem;line-height:1.45}
 .price-list-item strong {white-space:nowrap;color:#064673}
+.price-first-catalog .price-list-item[data-recent] {
+  border-color:#82cbd6;
+  background:linear-gradient(120deg,#e8fbf8,#edf6fe);
+  box-shadow:inset 3px 0 #53bdc3;
+}
+@media print {
+  .price-first-catalog .price-list-item[data-recent] {background:white;box-shadow:none}
+}
 .full-price-page .interior-hero-grid {grid-template-columns:minmax(0,1fr);min-height:290px}
 @media(max-width:480px) {.price-list-item {grid-template-columns:minmax(0,1fr)}}

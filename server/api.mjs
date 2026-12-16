@@ -394,7 +394,7 @@ export async function api(req, env) {
       } else {
         await run(sql,...args);await recordConsent(id,'inquiry');
       }
-      return json({ id });
+      return json({id,reference:'EW-'+id.replaceAll('-','').slice(0,12).toUpperCase().match(/.{4}/g).join('-')});
     }
     if (path === "/api/leads" && req.method === "GET") {
       requireUser();

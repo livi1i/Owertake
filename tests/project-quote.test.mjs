@@ -7,8 +7,9 @@ const selection = {slug:'ecommerce',preset:'ecommerce',code:'P26-17',design:'cur
 
 test('approved workbook prices and quantities carry through to the project estimate', () => {
   const groups=pricebook();
-  assert.equal(groups.length,18);
-  assert.equal(groups.flatMap(group=>group.offers).length,264);
+  assert.equal(groups.length,19);
+  assert.equal(groups.flatMap(group=>group.offers).length,267);
+  assert.deepEqual([287,288,291].map(id=>offerAt(id).amount),[9400,9900,2900]);
   assert.equal(offerAt(253).period,'km');
   assert.equal(offerAt(51).amount,6900);
   assert.equal(offerAt(222).period,'hour');

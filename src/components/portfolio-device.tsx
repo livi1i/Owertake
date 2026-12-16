@@ -3,6 +3,8 @@ import holodilka from '../assets/portfolio-holodilka-live.webp';
 import wheel from '../assets/portfolio-wheel-mobile-live.webp';
 import xplore from '../assets/portfolio-xplore-direction.webp';
 import xploreAction from '../assets/portfolio-xplore-action.webp';
+import motor from '../assets/portfolio-showcase/motor-pskov.webp';
+import shariki from '../assets/portfolio-showcase/shariki-pskov.webp';
 import macbook from '../assets/portfolio-showcase/device-macbook.webp';
 import iphone from '../assets/portfolio-showcase/device-iphone.webp';
 import type {PortfolioProject} from '../lib/portfolio';
@@ -16,6 +18,8 @@ export const portfolioFrames = [
   {slug:'randweelore', screen:wheel, type:'phone', label:'Mini App для случайного выбора'},
   {slug:'xplore', screen:xplore, type:'phone', label:'Mini App для развития навыков'},
   {slug:'xplore', screen:xploreAction, type:'phone', label:'Экран создания привычки'},
+  {slug:'motor-pskov', screen:motor, type:'laptop', label:'Каталог автотоваров'},
+  {slug:'shariki-pskov', screen:shariki, type:'laptop', label:'Сайт студии праздничного декора'},
 ] as const;
 
 export function PortfolioDevice({index,eager=false,project,detailed=false}:{index:number;eager?:boolean;project?:PortfolioProject;detailed?:boolean}) {
