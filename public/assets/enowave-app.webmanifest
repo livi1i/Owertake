@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "ENOWAVE",
+  "short_name": "ENOWAVE",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#021b3e",
+  "theme_color": "#021b3e",
+  "icons": [
+    {"src": "/assets/enowave-app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/enowave-app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

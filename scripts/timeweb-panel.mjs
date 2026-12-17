@@ -17,7 +17,7 @@ $raw=file_get_contents($base.'/overtake-release-${id}.json');
 if(hash('sha256',$raw)!=='${hash}')throw new RuntimeException('Manifest hash mismatch');
 $files=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
 if(!is_array($files)||count($files)>512||!isset($files['api.php'],$files['client/index.html']))throw new RuntimeException('Invalid release');
-$decoded=[];foreach($files as $name=>$value){if($name!=='api.php'&&$name!=='client/index.html'&&!preg_match('~^client/assets/[A-Za-z0-9_.-]+\\.(js|css|svg|woff2|png|webp)$~D',$name))throw new RuntimeException('Invalid path');if(!is_string($value)||($data=base64_decode($value,true))===false)throw new RuntimeException('Invalid content');$decoded[$name]=$data;}
+$decoded=[];foreach($files as $name=>$value){if($name!=='api.php'&&$name!=='client/index.html'&&!preg_match('~^client/assets/[A-Za-z0-9_.-]+\\.(js|css|svg|woff2|png|webp|webmanifest)$~D',$name))throw new RuntimeException('Invalid path');if(!is_string($value)||($data=base64_decode($value,true))===false)throw new RuntimeException('Invalid content');$decoded[$name]=$data;}
 $dir=$private.'/releases/${id}';if(is_dir($dir))throw new RuntimeException('Release already exists');
 $backup=$private.'/backup-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(3));if(!mkdir($backup,0700))throw new RuntimeException('Backup directory failed');
 if(!copy($private.'/current',$backup.'/current')||!copy($base.'/public_html/index.php',$backup.'/index.php'))throw new RuntimeException('Backup failed');

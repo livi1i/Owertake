@@ -429,7 +429,7 @@ html[data-theme] .studio-choice-trigger:focus-visible {
   border-color: var(--azure); box-shadow: 0 0 0 2px var(--field-glow); outline: 1px solid transparent; outline-offset: 1px;
 }
 .offer-notice {
-  position: fixed; right: max(24px,env(safe-area-inset-right)); top: 104px; bottom: auto; z-index: 19;
+  position: fixed; right: max(24px,env(safe-area-inset-right)); top: 126px; bottom: auto; z-index: 115;
   width: min(330px,calc(100% - 26px)); border-radius: 16px; border-color: color-mix(in srgb,var(--azure) 42%,var(--line));
 }
 .offer-notice .small-notice-icon { background: var(--azure-soft); color: var(--azure); }
@@ -535,7 +535,7 @@ html[data-theme] .studio-choice-trigger:focus-visible {
 .case-review-notes { margin-top: 20px; display: grid; gap: 10px; }
 .case-review ~ .lead-section,.case-review-header ~ .lead-section { margin-top: clamp(18px,3vw,34px); }
 @media(max-width:700px) {
-  .offer-notice { top: 77px; right: 13px; z-index: 19; }
+  .offer-notice { top: auto; bottom: max(14px,env(safe-area-inset-bottom)); right: max(13px,env(safe-area-inset-right)); }
   .case-review-header,.case-review-path ol { grid-template-columns: minmax(0,1fr); }
   .faq-illustration { width: min(100%,340px); margin-top: 10px; }
 }

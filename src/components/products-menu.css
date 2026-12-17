@@ -264,9 +264,19 @@ html[data-theme] .header.archive-nav .service-menu:not([open]) > summary:hover {
 }
 @media (max-width:410px) {
   html[data-theme] .header.archive-nav .header-actions {gap:5px}
-  html[data-theme] .header.archive-nav .login-link {width:44px;min-width:44px;padding:0}
-  html[data-theme] .header.archive-nav .login-link .login-label {display:none}
-  html[data-theme] .header.archive-nav .login-link svg {display:block}
+  html[data-theme] .header.archive-nav .login-link {width:auto;min-width:64px;padding:0 10px}
+  html[data-theme] .header.archive-nav .login-link .login-label {display:inline}
+  html[data-theme] .header.archive-nav .login-link svg {display:none}
+}
+@media (min-width:411px) and (max-width:1050px) {
+  html[data-theme] .header.archive-nav .login-link {width:auto;min-width:76px;padding-inline:16px;justify-content:center}
+}
+@media (max-width:350px) {
+  html[data-theme] .header.archive-nav .archive-header-contact {font-size:11px;padding-inline:6px}
+  html[data-theme] .header.archive-nav .login-link {min-width:57px;padding-inline:7px}
+}
+@media (display-mode:standalone) {
+  html[data-theme] .header.archive-nav {backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 @media (prefers-reduced-motion:reduce) {
   html[data-theme] .header.archive-nav :is(.login-link,.archive-header-contact) {transition:none}
