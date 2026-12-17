@@ -149,6 +149,8 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
     {servicePage && <section className="interior-wrap service-search-detail" aria-label="Об услуге">
       <div className="service-search-copy">
         {servicePage.sections.map(([title,description])=><section key={title}><h2>{title}</h2><p>{description}</p></section>)}
+        {pageService && <section><h2>Что входит в услугу</h2><p>{pageService.includes.split(';').join(', ')}.</p>{pageService.options && <p>Дополнительно по согласованию: {pageService.options.split(';').join(', ')}.</p>}</section>}
+        <section><h2>Другие решения для бизнеса</h2><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта'&&item.slug!==pageService?.slug&&(item.category===pageService?.category||['corporate','crm','telegram'].includes(item.slug))).slice(0,6).map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul><a href="/portfolio">Посмотреть выполненные проекты</a> · <a href="/contacts">Обсудить задачу в Пскове</a></section>
       </div>
       {serviceOffers.length>0 && <aside aria-label="Примеры стоимости">
         <h2>Примеры стоимости</h2>
@@ -182,6 +184,7 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
       </div>
       </div>
     </section>
+    {!pageService && <section className="interior-wrap service-search-detail" aria-label="Услуги агентства в Пскове"><div className="service-search-copy"><h2>Разработка сайтов и автоматизация бизнеса в Пскове</h2><p>ENOWAVE создаёт корпоративные сайты, интернет-магазины, CRM, Telegram-ботов и веб-приложения. В каталоге можно ознакомиться с составом работ, примерами стоимости и дополнительными возможностями. Сотрудничаем с компаниями Пскова и дистанционно.</p><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта').map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul></div><aside><h2>Стоимость и примеры работ</h2><p>Сравните решения в <a href="/price">прайсе</a> и посмотрите <a href="/portfolio">реальные проекты</a>. Для оценки вашей задачи <a href="/contacts">свяжитесь с агентством</a>.</p></aside></section>}
     <PricePreview prices={prices} open={setProduct}/>
     <ProductScenario effectsPaused={effectsPaused}/>
     <ProductPricing prices={prices} configure={offers=>toBuilder(offers.map(selectOffer),true)}/>
@@ -256,7 +259,7 @@ function ServiceCard({service,prices,onSelect}:{service:AgencyService;prices:Pri
   const artwork=catalogArt(service.slug);
   return <article className="products-card">
     <div className="products-card-art" aria-hidden="true">{artwork?<img src={artwork} loading="lazy" decoding="async" alt=""/>:<span>{service.name.slice(0,2).toUpperCase()}</span>}</div>
-    <div className="products-card-copy"><small>{service.category}</small><h3>{service.name}</h3><p>{service.description}</p>
+    <div className="products-card-copy"><small>{service.category}</small><h3><a href={'/service/'+service.slug}>{service.name}</a></h3><p>{service.description}</p>
       <div className="products-card-foot"><strong>{lowest ? (offers.length>1?'от ':'')+offerPrice(lowest) : service.status}</strong></div></div>
     <div className="catalog-product-details"><button className="interior-primary" type="button"
       aria-label={'Выбрать услугу · '+service.name} onClick={onSelect}>Выбрать услугу</button></div>

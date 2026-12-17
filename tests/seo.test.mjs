@@ -4,9 +4,26 @@ import {seoContent,seoResolve,seoHtml,seoPaths,seoRobots,seoSitemap,seoPublicOri
 import {defaultAgencyServices} from '../src/lib/services.ts';
 import {defaultFaq} from '../src/lib/faq.ts';
 import {portfolioConcepts} from '../src/lib/portfolio.ts';
+import {serviceSearchContent} from '../src/lib/service-search-content.ts';
 import {database} from '../scripts/local-db.mjs';
 import {api} from './verified-registration-fixture.mjs';
 const defaults={services:defaultAgencyServices,faq:defaultFaq,projects:portfolioConcepts};
+test('all catalog services have unique search content and public rendering resources remain crawlable',async()=>{
+ const data=await seoContent(null,{...defaults,servicePages:serviceSearchContent});
+ const titles=new Set();
+ for(const service of defaultAgencyServices){
+  const content=serviceSearchContent[service.slug];assert.ok(content,service.slug);
+  assert.ok(content.sections.length>=2,service.slug);
+  const path='/service/'+service.slug;const page=seoResolve(path,data);
+  assert.equal(page.status,200);assert.equal(page.index,true);assert.ok(!titles.has(page.title));titles.add(page.title);
+  const html=seoHtml('<head></head><div id="root"></div>',path,page,seoPublicOrigin);
+  assert.match(html,/"@type":"Service"/);assert.match(html,/"@type":"ProfessionalService"/);
+ }
+ const robots=seoRobots(seoPublicOrigin);
+ for(const endpoint of ['content','services','faq']) assert.ok(robots.includes('Allow: /api/'+endpoint+'$'));
+ assert.match(robots,/Disallow: \/api\//);
+ for(const project of portfolioConcepts){assert.equal(seoResolve('/portfolio/'+project.slug,data).index,false);assert.ok(!seoPaths(data).includes('/portfolio/'+project.slug));}
+});
 test('SEO exposes public text and clean routes, omits drafts and returns real missing pages',async()=>{
  const db=database();const put=(id,data)=>db.sqlite.prepare('INSERT INTO content(id,data) VALUES (?,?)').run(id,JSON.stringify(data));
  put('public',{contacts:{address:'Псков, тестовый офис'},projects:[{title:'Private project',description:'private',confirmed:false},{title:'Approved',slug:'approved',description:'Approved text',confirmed:true}]});
