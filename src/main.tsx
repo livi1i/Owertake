@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { LoadBoundary } from "./components/load-boundary";
-import {ArchiveBackground} from './components/archive-background';
+
 import { LazyMotion, MotionConfig, m, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -50,6 +50,7 @@ import {contactTelegram} from "./lib/contact-links";
 import "./soft-digital.css";
 import "./studio.css";
 import "./refinement.css";
+
 const ServiceCatalog = React.lazy(() => import("./components/service-catalog").then(m=>({default:m.ServiceCatalog})));
 const ProjectCalculator = React.lazy(() => import("./components/project-calculator").then(m => ({default:m.ProjectCalculator})));
 const BriefWizard = React.lazy(() => import("./components/brief-wizard").then(m => ({default:m.BriefWizard})));
@@ -130,7 +131,7 @@ function App() {
     [authReady, setAuthReady] = useState(false);
   function loadContent() {
     setContentStatus('loading');
-    api("content").then(data=>{setContent(data);setContentStatus('ready');})
+    api("content").then(data=>{setContent({...data,projects:data.projects.map((p:Content['projects'][number])=>p.slug==='motor-pskov'&&p.title==='Мотор'?{...p,title:'Мотор Псков'}:p)});setContentStatus('ready');})
       .catch(()=>setContentStatus('error'));
   }
   useEffect(() => {
@@ -192,10 +193,6 @@ function App() {
   const catalogPath = location.pathname === "/price" || location.pathname === "/service" || location.pathname.startsWith("/service/");
   const dashboard = !publicOnly && (route.startsWith("#cabinet") || accountPage || location.pathname === "/admin");
   const isHome = location.pathname === "/" && !dashboard;
-  const hasProjectContact = isHome || catalogPath || /^\/portfolio(?:\/|$)/.test(location.pathname) ||
-    ["/about","/contacts","/faq","/calculator"].includes(location.pathname);
-  const isInterior = ["/about","/contacts","/account","/portfolio"].includes(location.pathname) || location.pathname.startsWith("/portfolio/");
-  const hasArchiveFooter = isHome || catalogPath || ["/portfolio","/about","/account","/contacts"].includes(location.pathname);
   const integratedNav = catalogPath || ["/portfolio","/about","/contacts"].includes(location.pathname)
     || accountPage;
   const knownRoute = document.getElementById("root")?.dataset.httpStatus !== "404" && !(publicOnly && /^\/(account|register|admin|cabinet|brief|personal-data-consent|marketing-consent|cookies)(?:\/|$)/.test(location.pathname)) && (os5Route || ["/","/about","/account","/register","/admin","/contacts","/faq","/brief","/calculator","/service","/price","/portfolio",...Object.keys(legalTitles)].includes(location.pathname) || /^\/(service|portfolio)\/[a-z0-9-]+$/.test(location.pathname));
@@ -273,7 +270,7 @@ function App() {
           {!publicOnly && <button className="login-link" aria-label={user ? "Личный кабинет" : "Вход"} onClick={openLogin}>
             <UserRound size={16} aria-hidden="true"/><span className="login-label">{user ? "Кабинет" : "Вход"}</span>
           </button>}
-          <a className="archive-header-contact" href={hasProjectContact?"#request":"/contacts#request"}>Связаться с нами</a>
+          <a className="archive-header-contact" href="/contacts"><span>Связаться с нами</span></a>
         </div>
       </header>
       {!knownRoute ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Страница не найдена</main>}><NotFound /></React.Suspense> : (location.pathname === "/admin" && user && user.role!=="admin") ? <main className="catalog-page" id="main"><h1>Доступ только для команды</h1><a className="catalog-home-link" href="/account">Открыть свой кабинет →</a></main> : (location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/")) ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>}><PortfolioPage content={content} status={contentStatus} onRetry={loadContent} effectsPaused={effectsPaused} /></React.Suspense> : location.pathname === "/about" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main>}><AboutPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/contacts" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем контакты…</main>}><ContactsPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/faq" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем вопросы…</main>}><FaqPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/brief" ? (!authReady ? <main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main> : user ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем бриф…</main>}><BriefWizard user={user} /></React.Suspense> : <PublicBriefRedirect/>) : location.pathname === "/calculator" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем параметры проекта…</main>}><ProjectCalculator prices={content.prices} contacts={content.contacts} /></React.Suspense> : catalogPath ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем продукты и решения…</main>}><ServiceCatalog effectsPaused={effectsPaused} path={location.pathname} prices={content.prices} contacts={content.contacts} /></React.Suspense> : legalPath ? <LegalPage path={legalPath} contacts={content.contacts} /> : accountPage && authReady && (!user || registrationPage) ? <AccountEntry register={registrationPage}><Auth initialTab={registrationPage?"register":"login"} standalone onSuccess={enterAccount}/></AccountEntry> : dashboard ? (!authReady ? <main id="main" className="cabinet-entry site-route-loading" role="status">Загружаем личный кабинет…</main> :
@@ -289,13 +286,13 @@ function App() {
       ) : (
         <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем главную…</main>}><HomePage content={content} openLogin={openLogin} effectsPaused={effectsPaused} prefill={homeLead} onRequest={order}/></React.Suspense>
       )}
-      {(!accountPage || (authReady && user && !registrationPage)) && <footer className={hasArchiveFooter ? "studio-footer overtake-footer archive-footer" + (isHome ? " archive-home-footer" : "") : isInterior ? "studio-footer overtake-footer interior-footer" : "studio-footer overtake-footer"}>
-        {(isHome || isInterior) && <ArchiveBackground variant="footer"/>}
+      <footer className="studio-footer overtake-footer archive-footer archive-home-footer">
+
         <div className="studio-footer-main">
           <div className="footer-brand"><a href="/" aria-label="ENOWAVE — главная"><Logo/></a><p>Цифровое агентство</p></div>
           <nav aria-label="Начать проект"><h2>Начать проект</h2><a href="/calculator">Калькулятор</a><a href="/contacts">Контакты</a>{!publicOnly&&<a href={os5Enabled?"/cabinet":"/account"}>Личный кабинет</a>}</nav>
           <nav aria-label="Агентство"><h2>Агентство</h2><a href="/service">Продукты и решения</a><a href="/portfolio">Портфолио</a><a href="/about">О компании</a></nav>
-          <div className="footer-connect"><h2>Связаться</h2><a href="tel:+79517506700">+7 (951) 750-67-00</a><a href="/contacts">Контакты</a><a href="/faq">Вопросы и ответы</a><a href="/legal">Реквизиты</a></div>
+          <div className="footer-connect"><h2>Связаться</h2><a href="tel:+79517506700">+7 (951) 750-67-00</a><a href="tel:+79052950349">+7 (905) 295-03-49</a><a href="/contacts">Контакты</a><a href="/faq">Вопросы и ответы</a><a href="/legal">Реквизиты</a></div>
         </div>
         <div className="studio-footer-legal">
           <span>© {new Date().getFullYear()} ENOWAVE</span>
@@ -307,7 +304,7 @@ function App() {
           </nav>
           <button className="motion-control" aria-pressed={effectsPaused} onClick={() => setEffectsPaused(!effectsPaused)}>{effectsPaused ? "Включить анимации" : "Приостановить анимации"}</button>
         </div>
-      </footer>}
+      </footer>
       <div className="notice-dock">
         {!publicOnly&&<CookiePreferences effectsPaused={effectsPaused}/>}
       </div>

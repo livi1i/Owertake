@@ -118,3 +118,18 @@ html[data-theme] .account-showcase .auth-form > .btn {background:linear-gradient
 html[data-theme] .effects-paused .account-showcase .account-form-frame {animation:none}
 .effects-paused .demo-details {animation:none}
 .effects-paused .account-feature-grid button {transition:none;transform:none}
+.account-features .account-feature-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,32px)}
+.account-feature-grid #account-feature-title {grid-column:1/-1;border:0;padding:0;font-size:clamp(28px,3.2vw,52px);color:#062747;margin-bottom:12px;text-wrap:balance}
+.account-features .account-feature-grid button {
+  flex-direction:column;justify-content:space-between;width:100%;border-radius:24px;
+  background:radial-gradient(ellipse at 70% 0%,#08637b,transparent 70%),#042643;
+  border:1px solid #589bb4;color:white;padding:clamp(18px,2vw,32px);box-shadow:0 12px 32px #0037531a;
+}
+.account-feature-grid button img {width:100%;height:clamp(125px,13vw,205px);object-fit:contain}
+.account-feature-grid button>div {width:100%}
+.account-features .account-feature-grid button strong {display:flex;align-items:center;justify-content:space-between;font-size:clamp(19px,1.7vw,28px)}
+.account-feature-grid strong svg {color:#81ffdd}
+.account-features .account-feature-grid button p {color:#dbf4ff;font-size:16px;line-height:1.45;margin-top:8px}
+.account-features .account-demo-note .demo-action {background:#083955;color:white;border:1px solid #126684;padding:15px 23px;border-radius:32px}
+.account-features .account-demo-note .demo-action:hover {background:#095a71}
+@media(max-width:760px){.account-features .account-feature-grid {grid-template-columns:1fr}}

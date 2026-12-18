@@ -56,7 +56,7 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
       art={<ContactArtwork name="hero" eager/>}/>
     <section className="interior-wrap contact-channels" aria-labelledby="contact-channels-title">
       <div className="contact-channel-heading"><h2 id="contact-channels-title">Выберите удобный<br/>способ связи</h2>
-      <p>Мы на связи в удобных для вас форматах. Выберите подходящий способ, и мы ответим.</p></div>
+      </div>
       <div className="contact-channel-grid">{channels.map(({title,text,art,href})=><a className="contact-channel" href={href} key={title}>
         <img src={art} alt="" width={136} height={110} loading="lazy" decoding="async"/>
         <h3>{title}</h3><p>{text}</p><span className="contact-round-arrow" aria-hidden="true"><ArrowRight size={20}/></span>

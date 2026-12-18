@@ -1,5 +1,6 @@
 .archive-portfolio.home-showcase {
   --showcase-gutter:var(--site-gutter);
+  overflow:clip;
   --showcase-aqua:#75eeed;
   padding:clamp(28px,3vw,64px) var(--showcase-gutter) clamp(22px,3.3vw,60px);
   background:radial-gradient(ellipse at 59% 83%,#b4eaf36e,transparent 58%),linear-gradient(125deg,#f2f8fe,#e4f0fb 42%,#cfe6f8);
@@ -11,7 +12,8 @@
 .home-showcase-carousel {position:relative}
 .home-showcase-stage {
   container-type:inline-size;position:relative;height:clamp(465px,44vw,770px);
-  touch-action:pan-y pinch-zoom;overflow:clip;user-select:none;isolation:isolate;
+  --slide-distance:32cqw;
+  touch-action:pan-y pinch-zoom;overflow:visible;user-select:none;isolation:isolate;
 }
 .home-showcase-stage::before {
   content:"";position:absolute;inset:auto 10% 1% 10%;height:28%;z-index:-1;
@@ -59,7 +61,7 @@
 }
 @media(max-width:600px) {
   .home-showcase-head a {font-size:12px;min-height:42px;padding:8px 13px}
-  .home-showcase-stage {height:390px}
+  .home-showcase-stage {height:390px;--slide-distance:28cqw}
   .home-showcase-slide {width:85%;top:22px}
   .home-showcase-project {gap:18px}
   .home-showcase-slide:not([data-active]) {pointer-events:none}

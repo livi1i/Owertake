@@ -1,38 +1,128 @@
-/* V5.11 E Combined optical layers for the ENOWAVE homepage. */
-:where(.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact),.archive-home-footer) {
+/* Keep the same optical paths at each sampling density. */
+.archive-home, .archive-home ~ .archive-home-footer {
+  --wave-company:url('../assets/home-backgrounds/filament-reference/company.webp');
+  --wave-services:url('../assets/home-backgrounds/filament-reference/services.webp');
+  --wave-idea:url('../assets/home-backgrounds/filament-reference/idea.webp');
+  --wave-process:url('../assets/home-backgrounds/filament-reference/process.webp');
+  --wave-calculator:url('../assets/home-backgrounds/filament-reference/calculator.webp');
+  --wave-calculator-top:url('../assets/home-backgrounds/filament-reference/calculator-top.webp');
+  --wave-contact:url('../assets/home-backgrounds/filament-reference/contact.webp');
+  --wave-footer:url('../assets/home-backgrounds/filament-reference/footer.webp');
+}
+@media (max-width:1920px) and (max-resolution:1dppx), (max-width:960px) and (max-resolution:2dppx), (max-width:640px) and (max-resolution:3dppx) {
+  .archive-home, .archive-home ~ .archive-home-footer {
+    --wave-company:url('../assets/home-backgrounds/filament-reference/desktop/company.webp');
+    --wave-services:url('../assets/home-backgrounds/filament-reference/desktop/services.webp');
+    --wave-idea:url('../assets/home-backgrounds/filament-reference/desktop/idea.webp');
+    --wave-process:url('../assets/home-backgrounds/filament-reference/desktop/process.webp');
+    --wave-calculator:url('../assets/home-backgrounds/filament-reference/desktop/calculator.webp');
+    --wave-calculator-top:url('../assets/home-backgrounds/filament-reference/desktop/calculator-top.webp');
+    --wave-contact:url('../assets/home-backgrounds/filament-reference/desktop/contact.webp');
+    --wave-footer:url('../assets/home-backgrounds/filament-reference/desktop/footer.webp');
+  }
+}
+@media (max-width:800px) and (max-resolution:1dppx), (max-width:480px) and (max-resolution:2dppx) {
+  .archive-home, .archive-home ~ .archive-home-footer {
+    --wave-company:url('../assets/home-backgrounds/filament-reference/mobile/company.webp');
+    --wave-services:url('../assets/home-backgrounds/filament-reference/mobile/services.webp');
+    --wave-idea:url('../assets/home-backgrounds/filament-reference/mobile/idea.webp');
+    --wave-process:url('../assets/home-backgrounds/filament-reference/mobile/process.webp');
+    --wave-calculator:url('../assets/home-backgrounds/filament-reference/mobile/calculator.webp');
+    --wave-calculator-top:url('../assets/home-backgrounds/filament-reference/mobile/calculator-top.webp');
+    --wave-contact:url('../assets/home-backgrounds/filament-reference/mobile/contact.webp');
+    --wave-footer:url('../assets/home-backgrounds/filament-reference/mobile/footer.webp');
+  }
+}
+@media (min-width:2561px), (min-width:1921px) and (min-resolution:1.25dppx), (min-width:1440px) and (min-resolution:1.5dppx), (min-width:1024px) and (min-resolution:2dppx) {
+  .archive-home, .archive-home ~ .archive-home-footer {
+    --wave-idea:url('../assets/home-backgrounds/filament-reference/4k/idea.webp');
+    --wave-process:url('../assets/home-backgrounds/filament-reference/4k/process.webp');
+    --wave-calculator-top:url('../assets/home-backgrounds/filament-reference/4k/calculator-top.webp');
+    --wave-contact:url('../assets/home-backgrounds/filament-reference/4k/contact.webp');
+    --wave-footer:url('../assets/home-backgrounds/filament-reference/4k/footer.webp');
+  }
+}
+
+/* Each join and its neighbour are cropped from one ENOWAVE Filament master. */
+.archive-home :is(.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-contact),
+.archive-home ~ .archive-home-footer {
   position:relative;
   isolation:isolate;
 }
-:where(.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact),.archive-home-footer)::after {
+.archive-home :is(.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-contact)::after,
+.archive-home ~ .archive-home-footer::after {
   content:"";
   position:absolute;
   inset:0;
   z-index:-1;
   pointer-events:none;
-  border-radius:inherit;
   background:var(--home-filament) center / 100% 100% no-repeat;
-  opacity:.86;
+  opacity:var(--filament-opacity,.85);
   mix-blend-mode:screen;
 }
-.archive-home :is(.archive-company,.archive-services,.archive-process,.archive-portfolio)::after {
+.archive-home :is(.archive-company,.archive-services,.archive-process)::after {
   mix-blend-mode:normal;
-  opacity:.59;
 }
-@media (max-width:680px) {
-  :where(.archive-home :is(.archive-hero,.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-portfolio,.archive-contact),.archive-home-footer)::after {
+.archive-home .archive-company {
+  --home-filament:var(--wave-company);
+}
+.archive-home .archive-services {
+  --home-filament:var(--wave-services);
+}
+.archive-home .archive-services::after {
+  mask-image:radial-gradient(ellipse 44% 11% at 32% 13%,#0002 50%,#000);
+}
+.archive-home .archive-idea {
+  --home-filament:var(--wave-idea);
+}
+.archive-home .archive-process {
+  --home-filament:var(--wave-process);
+  --filament-opacity:.73;
+}
+.archive-home .archive-calculator::after {
+  background:
+    var(--wave-calculator-top) top / 100% clamp(80px,8.33vw,150px) no-repeat,
+    var(--wave-calculator) center / 100% 100% no-repeat;
+  background-blend-mode:screen;
+}
+.archive-home .archive-contact {
+  --home-filament:var(--wave-contact);
+}
+.archive-home ~ .archive-home-footer {
+  --home-filament:var(--wave-footer);
+}
+@media(max-width:700px) {
+  .archive-home :is(.archive-company,.archive-services,.archive-idea,.archive-process,.archive-calculator,.archive-contact)::after,
+  .archive-home ~ .archive-home-footer::after {
     opacity:.53;
-    background-size:auto 100%;
   }
-  .archive-home :is(.archive-company,.archive-services,.archive-process,.archive-portfolio)::after {
-    opacity:.41;
+  .archive-home .archive-services::after {
+    mask-image:linear-gradient(to bottom,#0005,#000 38%);
   }
 }
-.archive-home .archive-hero {--home-filament:url('../assets/home-backgrounds/filament-reference/hero.webp')}
-.archive-home .archive-company {--home-filament:url('../assets/home-backgrounds/filament-reference/company.webp')}
-.archive-home .archive-services {--home-filament:url('../assets/home-backgrounds/filament-reference/services.webp')}
-.archive-home .archive-idea {--home-filament:url('../assets/home-backgrounds/filament-reference/idea.webp')}
-.archive-home .archive-process {--home-filament:url('../assets/home-backgrounds/filament-reference/process.webp')}
-.archive-home .archive-calculator {--home-filament:url('../assets/home-backgrounds/filament-reference/calculator.webp')}
-.archive-home .archive-portfolio {--home-filament:url('../assets/home-backgrounds/filament-reference/portfolio.webp')}
-.archive-home .archive-contact {--home-filament:url('../assets/home-backgrounds/filament-reference/contact.webp')}
-.archive-home-footer {--home-filament:url('../assets/home-backgrounds/filament-reference/footer.webp')}
+/* Keep the bright cores clear of small text and the transparent sign-in button. */
+.archive-home .archive-calculator .archive-outline {
+  background-color:#054768;
+}
+.archive-home ~ .archive-home-footer::after {
+  background-position:top;
+  background-size:100% 84%;
+  mask-image:linear-gradient(#000 64%,transparent 75%);
+}
+@media(max-width:900px) {
+  .archive-home .archive-contact::after {
+    mask-image:linear-gradient(#000, #0003 9%, #0004 80%, #000);
+  }
+  .archive-home ~ .archive-home-footer::after {
+    background-size:100% 100%;
+    mask-image:linear-gradient(#000, #0008 40%, #0009 69%,transparent 80%);
+  }
+}
+/* Keep the diagonal visible between columns and soften it behind the copy and fields. */
+@media(min-width:901px) {
+  .archive-home .archive-contact::after {
+    mask-image:
+      linear-gradient(90deg,#000 1%,#0005 6% 23%,#000 37% 56%,#0003 61% 86%,#000 96%),
+      linear-gradient(#000,transparent 11% 82%,#000 97%);
+  }
+}

@@ -1,3 +1,8 @@
+import tasksArt from '../assets/account-showcase/tasks.webp';
+import chatArt from '../assets/account-showcase/chat.webp';
+import galleryArt from '../assets/account-showcase/gallery.webp';
+import filesArt from '../assets/contacts-showcase/brief.webp';
+const featureArt = {projects:galleryArt, requests:tasksArt, messages:chatArt, documents:filesArt};
 import {useRef, useState, type ReactNode} from 'react';
 import {ArrowRight, Bell, Check, ChevronRight, CircleHelp, FileText, Folder, House, Inbox, Layers3, MessageSquare, UserRound} from 'lucide-react';
 
@@ -82,7 +87,7 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
       <div className="account-inner">
         <div className="account-feature-grid">
           <h2 id="account-feature-title">{register?'Ваши проекты в одном пространстве':'Познакомьтесь с кабинетом до регистрации'}</h2>
-          {features.filter(feature=>feature.id!==(register?'requests':'documents')).map(({id,title,text,icon:Icon})=><button type="button" key={id} onClick={()=>navigate(id,true)}><span><Icon size={23}/></span><div><strong>{title}</strong><p>{text}</p></div></button>)}
+          {features.filter(feature=>feature.id!==(register?'requests':'documents')).map(({id,title,text})=><button type="button" key={id} onClick={()=>navigate(id,true)}><img src={featureArt[id]} alt="" loading="lazy"/><div><strong>{title}<ArrowRight size={20}/></strong><p>{text}</p></div></button>)}
         </div>
         <p className="account-demo-note"><button type="button" className="demo-action" onClick={()=>navigate(register?'documents':'projects',true)}>Попробовать без регистрации <ArrowRight size={16}/></button> Переключайте разделы. Все данные в демо вымышлены.</p>
       </div>

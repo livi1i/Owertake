@@ -59,11 +59,34 @@ html[data-theme] .archive-nav .login-link .login-label {display:inline}
 html[data-theme] .archive-nav :is(.login-link,.theme-switch,.menu-toggle):is(:hover,:focus-visible) {color:white;background:#155a76}
 .archive-header-contact {
   display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:clamp(13px,1.7vw,27px);
-  border-radius:100px;border:1px solid #a4ffe1;background:linear-gradient(110deg,#a4ffe1,#ceffd6);
+  border-radius:100px;border:1px solid transparent;position:relative;isolation:isolate;
   color:#08293b;font-size:clamp(12px,1.12vw,18px);font-weight:750;white-space:nowrap;
-  box-shadow:none;transition:background .2s,transform .15s;
+  box-shadow:none;
 }
-.archive-header-contact:hover {background:#ceffd6;transform:translateY(-1px)}
+/* The link keeps its hit area while its face lifts. */
+.archive-header-contact::before {
+  content:"";
+  position:absolute;
+  inset:-1px;
+  z-index:-1;
+  border:1px solid #a4ffe1;
+  border-radius:inherit;
+  background:linear-gradient(110deg,#a4ffe1,#ceffd6);
+}
+.archive-header-contact::before,
+.archive-header-contact > span {
+  pointer-events:none;
+  transition:transform .34s cubic-bezier(.22,.68,.26,1),box-shadow .34s ease;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  html:not(.effects-paused) .archive-header-contact:is(:hover,:focus-visible):not(:active)::before,
+  html:not(.effects-paused) .archive-header-contact:is(:hover,:focus-visible):not(:active) > span {
+    transform:translateY(-2px);
+  }
+  html:not(.effects-paused) .archive-header-contact:is(:hover,:focus-visible):not(:active)::before {
+    box-shadow:0 6px 16px #47e5cf30;
+  }
+}
 html[data-theme] .header.archive-nav .nav > a[aria-current=page] {
   color:#08293b;background:linear-gradient(110deg,#a4ffe1,#b7f4ff);
 }

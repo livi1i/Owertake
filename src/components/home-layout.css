@@ -249,8 +249,11 @@
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:clamp(22px,5vw,91px);
   margin:0;padding:0;border:0;border-radius:0;color:#f5fcff;background:none;box-shadow:none
 }
-.archive-contact .lead-intro {padding-top:clamp(12px,1.35vw,24px);max-width:650px}
-html[data-theme] .archive-contact .lead-intro h2 {color:#f5fcff;font-size:clamp(35px,4.23vw,71px);margin:clamp(18px,3vw,48px) 0 14px}
+.archive-contact {--archive-gutter:var(--site-gutter);font-family:Onest,Arial,sans-serif}
+.archive-contact .lead-intro h2 {font-family:"Archive Montserrat",Onest,Arial,sans-serif;font-weight:770;line-height:1.04;letter-spacing:-.055em;text-wrap:balance}
+.archive-contact .lead-intro > p {margin:0}
+.archive-contact .lead-intro {padding-top:0;max-width:650px}
+html[data-theme] .archive-contact .lead-intro h2 {color:#f5fcff;font-size:clamp(35px,4.23vw,71px);margin:0 0 14px}
 .archive-contact .lead-intro > p {color:#d8f4ff;max-width:34ch;font-size:clamp(17px,1.8vw,25px);line-height:1.36;letter-spacing:-.018em}
 .archive-contact .lead-surface {
   min-width:0;padding:clamp(19px,2.7vw,44px);border:1px solid #a2f5ef8c;border-radius:clamp(21px,3vw,44px);
@@ -343,4 +346,43 @@ html[data-theme] .archive-contact .lead-fields .btn {width:100%;justify-content:
 .archive-contact .lead-fields textarea {min-height:76px;padding-block:9px}
 @media (min-width:750px) {
   .archive-contact .lead-fields-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.archive-home .archive-hero {
+  background-image:url('../assets/home-backgrounds/enowave-hero.webp'),
+    linear-gradient(125deg,#021b3e,#03476c 73%,#035775);
+  background-size:100% 100%;
+  background-blend-mode:screen,normal;
+}
+@media(min-width:671px) and (max-width:1920px) and (max-resolution:1dppx) {
+  .archive-home .archive-hero {
+    background-image:url('../assets/home-backgrounds/enowave-hero-desktop.webp'),
+      linear-gradient(125deg,#021b3e,#03476c 73%,#035775);
+  }
+}
+@media(max-width:670px) {
+  .archive-home .archive-hero {
+    background-image:url('../assets/home-backgrounds/enowave-hero-mobile.webp'),
+      linear-gradient(125deg,#021b3e,#03476c 73%,#035775);
+    background-size:110% 63%,100% 100%;
+    background-position:center 31%,center;
+    background-repeat:no-repeat;
+  }
+}
+/* Position the filament end behind the upper-left stroke of the O. */
+.archive-hero .archive-wordmark-name::before {
+  content:"";
+  position:absolute;
+  right:calc(50% + .81em);
+  bottom:65%;
+  width:calc(50vw - .81em);
+  height:clamp(60px,calc(var(--hero-origin) + 291 * var(--hero-unit) - 89px),245px);
+  pointer-events:none;
+  background:url('../assets/home-backgrounds/enowave-letter.webp') center / 100% 100% no-repeat;
+}
+@media(max-width:670px) {
+  .archive-hero .archive-wordmark-name::before {
+    height:13vw;
+    bottom:68%;
+  }
 }

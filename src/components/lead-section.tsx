@@ -5,7 +5,6 @@ import {contactEmail,contactTelegram} from '../lib/contact-links';
 import {publicOnly} from '../lib/public-only';
 import {ConsentLabel,LEGAL_VERSION} from './legal-pages';
 import {StudioSelect} from './studio-select';
-import {Logo} from './logo';
 import './home-layout.css';
 
 const projectTypes = ['Лендинг','Корпоративный сайт','Интернет-магазин','Telegram-бот','CRM и автоматизация','Редизайн и доработки','Хостинг и домены','Поддержка','Индивидуальная задача'];
@@ -135,7 +134,6 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
   </div>;
   return <section className={'lead-section'+(layout==='compact'?' lead-section-compact':'')} id={id} aria-labelledby={id+"-title"}>
     <div className="lead-intro">
-      {layout==='home'&&<div className="lead-brand" aria-hidden="true"><Logo/></div>}
       <h2 id={id+"-title"}>{heading}</h2>
       <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':<>Расскажите, что хотите реализовать.<br/>Подберём решение и уточним, сколько займёт работа.</>}</p>
       {layout==='standard' && <ol className="lead-steps">

@@ -22,8 +22,8 @@ import amoreternoCover from '../assets/portfolio-showcase/amoreterno.webp';
 import holodilkaCover from '../assets/portfolio-showcase/holodilka.webp';
 import wheelCover from '../assets/portfolio-showcase/wheel.webp';
 import xploreCover from '../assets/portfolio-showcase/xplore.webp';
-import motorArt from '../assets/portfolio-showcase/motor-art.webp';
-import sharikiArt from '../assets/portfolio-showcase/shariki-art.webp';
+import motorArt from '../assets/portfolio-showcase/motor-site-mascot.webp';
+import sharikiArt from '../assets/portfolio-showcase/shariki-balloons.png';
 import glassPanels from '../assets/portfolio-showcase/browser-glass.webp';
 import arrowArt from '../assets/portfolio-showcase/cta-glass-arrow.webp';
 import designArt from '../assets/portfolio-showcase/process-glass.webp';
@@ -46,7 +46,7 @@ const laptopCaseSummaries:Readonly<Record<string,string>> = {
   'motor-pskov':'Каталог автотоваров и карта точек',
   'shariki-pskov':'Каталог шаров и праздничного декора',
 };
-const laptopCaseArt:Readonly<Record<string,string>> = {'motor-pskov':motorArt,'shariki-pskov':sharikiArt};
+const laptopCaseArt:Readonly<Record<string,string>> = {'motor-pskov':motorArt};
 
 function CaseDevice({slug,index,eager=false}:{slug:string;index:number;eager?:boolean}) {
   const accent=laptopCaseArt[slug];

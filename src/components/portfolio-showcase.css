@@ -117,13 +117,6 @@ html[data-theme] .portfolio-showcase > .interior-hero,
 .portfolio-cta-copy h2 {font-size:clamp(31px,5.5vw,89px);line-height:.98;margin:.25em 0 .32em;max-width:13ch}
 .portfolio-cta-copy p {font-size:clamp(.98rem,1.7vw,1.52rem);max-width:40ch;line-height:1.42;margin:0 0 1.35em}
 .portfolio-cta-arrow img {display:block;width:100%;max-height:clamp(200px,30vw,490px);height:auto;object-fit:contain;pointer-events:none}
-html[data-theme] .portfolio-showcase + .archive-footer {background:linear-gradient(117deg,#021b3e,#034057)}
-.portfolio-showcase + .archive-footer > .archive-background {display:none}
-html[data-theme] .portfolio-showcase + .archive-footer .studio-footer-main {padding:clamp(22px,3vw,53px) 3%;gap:clamp(12px,2vw,34px)}
-.portfolio-showcase + .archive-footer .footer-brand {align-self:start}
-.portfolio-showcase + .archive-footer .studio-footer-main h2::before {display:none}
-.portfolio-showcase + .archive-footer .studio-footer-main h2 {font-size:clamp(15px,1.5vw,23px)}
-.portfolio-showcase + .archive-footer .studio-footer-main .logo {font-size:clamp(18px,2vw,32px)}
 @media(prefers-reduced-motion:reduce) {
   .portfolio-showcase .interior-case-tile:is(:hover,:focus-visible) .interior-case-image {transform:none}
 }
@@ -184,4 +177,78 @@ html.effects-paused .portfolio-showcase .interior-case-tile:is(:hover,:focus-vis
 .portfolio-showcase .interior-case-art:has(.case-device-accent) {inset-block:0 6%}
 @media (max-width:700px) {
   .portfolio-showcase .case-device-accent {width:75%;bottom:42%}
+}
+
+html[data-theme] .portfolio-showcase > .portfolio-projects {margin-bottom:0}
+html[data-theme] .portfolio-showcase > .portfolio-process {padding-top:clamp(46px,6vw,100px)}
+.portfolio-showcase .interior-case-tile[data-case-theme=wheel] .interior-case-art {inset:10% 1% 5% 53%}
+.portfolio-showcase .portfolio-wheel-name {font-size:.76em}
+.portfolio-showcase .interior-case-tile:is([data-case-theme=motor],[data-case-theme=shariki]) .interior-case-art {
+  inset:4% 7% 9% 41%;align-items:end
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=shariki] {
+  background:linear-gradient(135deg,#fcf8f6,#ebe9f7 65%,#e0eafa);
+}
+.portfolio-showcase [data-case-theme=shariki] .case-device-composition::before,
+.portfolio-showcase [data-case-theme=shariki] .case-device-composition::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:8% -10% -4% -13%;
+  border-radius:50%;
+  transform:rotate(-16deg);
+  background:conic-gradient(from 25deg,#f9f1fb,#f9e5e9,#baafe2,#fdf5ec,#ead6ef,#f9f1fb);
+  mask-image:radial-gradient(ellipse,transparent 44%,#000 46% 65%,transparent 73%);
+}
+.portfolio-showcase [data-case-theme=shariki] .case-device-composition::after {
+  inset:34% -8% -10% -17%;
+  transform:rotate(11deg);
+  opacity:.64;
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=shariki] .portfolio-device {
+  transform:perspective(900px) rotateY(-12deg) rotateZ(5deg);
+  filter:drop-shadow(0 13px 15px #72638655);
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=motor] {
+  background:linear-gradient(132deg,#f6f7fa,#e5ebf5 60%,#c9d4e4);
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=motor] .portfolio-device {
+  width:89%;
+  aspect-ratio:1.55;
+  transform:perspective(800px) rotateY(-14deg) rotateZ(-7deg);
+  border:2px solid #fcfdff;
+  border-radius:6% / 9%;
+  overflow:hidden;
+  background:linear-gradient(145deg,#f8fbff,#97a8c0);
+  box-shadow:0 6px 0 #66788f,0 16px 27px #192c4a4d;
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=motor] .portfolio-photo-body {display:none}
+.portfolio-showcase .interior-case-tile[data-case-theme=motor] .portfolio-device .portfolio-photo-display {
+  inset:10% 1.5% 2%;
+  clip-path:none;
+  border-radius:0 0 5% 5%;
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=motor] .portfolio-device::before {
+  content:"";
+  position:absolute;
+  top:3%;
+  left:5%;
+  width:2.4%;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:#e83947;
+  box-shadow:.8em 0 #f7bd63,1.6em 0 #67c8ab;
+  font-size:clamp(7px,1vw,15px);
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=motor] .case-device-accent {
+  bottom:4%;
+  right:-12%;
+  width:44%;
+  height:105%;
+  object-position:bottom right;
+  z-index:2;
+}
+.portfolio-showcase [data-case-theme=shariki] .case-device-composition::before {
+  inset:-12% -12% -9% -14%;
+  background:conic-gradient(from 25deg,#f9f1fb,#f9d5e0,#a79bd7,#fff8eb,#d6b3e8,#f9f1fb);
 }

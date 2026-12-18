@@ -257,3 +257,47 @@ html[data-theme] .modal-close { background: var(--ui-soft); color: var(--ink); b
 @media(prefers-reduced-motion: no-preference) {
   html:not(.effects-paused) .section-reveal[data-reveal-ready="true"]:not([data-visible="true"]):not(:focus-within) { opacity: 0; }
 }
+html[data-theme] .studio-footer .studio-footer-main .footer-brand {
+  display:flex;flex-direction:column;align-items:center;width:fit-content;max-width:100%;
+}
+html[data-theme] .studio-footer .footer-brand p {text-align:center;margin-inline:0;padding-inline:0;width:100%}
+.archive-home .archive-background,.archive-contact .archive-background {display:none}
+html[data-theme] .archive-footer .studio-footer-main::before,
+html[data-theme] .archive-footer .studio-footer-main h2::before {content:none}
+.archive-portfolio.home-showcase .home-showcase-carousel {
+  width:calc(100% + 2 * var(--showcase-gutter));margin-inline:calc(-1 * var(--showcase-gutter));max-width:none
+}
+.home-showcase-carousel .home-showcase-stage {--slide-distance:35cqw}
+.home-showcase-stage .home-showcase-slide {width:43%}
+.home-showcase-carousel .showcase-progress-wrap {width:86%}
+@media(max-width:700px){
+  .home-showcase-carousel .home-showcase-stage {--slide-distance:84cqw}
+  .home-showcase-stage .home-showcase-slide {width:80%}
+  .home-showcase-carousel .showcase-progress-wrap {width:calc(100% - 120px)}
+}
+html[data-theme] .interior-page:is(.products-showcase,.portfolio-showcase,.about-showcase) .interior-hero .interior-hero-copy h1 {
+  font-size:clamp(32px,6.6vw,112px);line-height:1.02;letter-spacing:-.055em
+}
+html[data-theme] .header.integrated-nav + .account-showcase > .account-stage {
+  box-sizing:border-box;min-height:100svh;display:grid;align-content:center
+}
+html[data-theme] .lead-fields .btn.purple[type=submit] {
+  animation:none;transform:none;translate:none;transition:transform .32s ease,box-shadow .32s ease,filter .32s ease
+}
+html[data-theme] .lead-fields .btn.purple[type=submit]::before,
+html[data-theme] .lead-fields .btn.purple[type=submit]::after {content:none;animation:none}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ html[data-theme] .lead-fields .btn.purple[type=submit]:enabled:hover {transform:translateY(-2px);filter:brightness(1.04)}
+}
+html[data-theme] .lead-fields label.checkbox input[type=checkbox] {
+  appearance:none;display:grid;place-items:center;flex:0 0 21px;width:21px;height:21px;min-height:0;
+  padding:0;border:1.5px solid #78cfea;border-radius:7px;background:#ffffff16;cursor:pointer;transition:background .22s,border-color .22s
+}
+html[data-theme] .lead-fields label.checkbox input[type=checkbox]:checked {background:#9df6df;border-color:#9df6df}
+html[data-theme] .lead-fields label.checkbox input[type=checkbox]::after {
+  content:"";position:static;width:6px;height:11px;border:solid #083857;border-width:0 2px 2px 0;
+  transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .26s cubic-bezier(.2,1.6,.45,1)
+}
+html[data-theme] .lead-fields label.checkbox input[type=checkbox]:checked::after {transform:translateY(-1px) rotate(45deg) scale(1)}
+html[data-theme] .lead-fields label.checkbox input:focus-visible {outline:2px solid #78cfea;outline-offset:3px}
+.archive-home .showcase-project-copy::after {content:none}

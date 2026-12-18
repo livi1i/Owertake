@@ -200,10 +200,10 @@ function ShowcaseSlide({item,index,count,active,position,onChoose}:{
     const raw=index-value;
     return wrap(raw+count/2,count)-count/2;
   });
-  const x=useTransform(offset,value=>String(value*37)+'cqw');
+  const x=useTransform(offset,value=>'calc('+value+' * var(--slide-distance))');
   const y=useTransform(offset,value=>String(Math.min(1,Math.abs(value))*68)+'px');
-  const scale=useTransform(offset,value=>1-Math.min(1.7,Math.abs(value))*.32);
-  const opacity=useTransform(offset,[-1.49,-1,0,1,1.49],[0,.49,1,.49,0]);
+  const scale=useTransform(offset,value=>1-Math.min(1.7,Math.abs(value))*.44);
+  const opacity=useTransform(offset,[-1.49,-1,0,1,1.49],[0,.89,1,.89,0]);
   const zIndex=useTransform(offset,value=>Math.abs(value)<.5?2:1);
   const visible=index===active||wrap(index-active,count)===1||wrap(active-index,count)===1;
   const frame=portfolioFrames[item.frame];

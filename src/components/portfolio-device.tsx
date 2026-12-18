@@ -6,7 +6,7 @@ import xploreAction from '../assets/portfolio-xplore-action.webp';
 import motor from '../assets/portfolio-showcase/motor-pskov.webp';
 import shariki from '../assets/portfolio-showcase/shariki-pskov.webp';
 import macbook from '../assets/portfolio-showcase/device-macbook.webp';
-import iphone from '../assets/portfolio-showcase/device-iphone.webp';
+import iphone from '../assets/portfolio-showcase/device-iphone.svg';
 import type {PortfolioProject} from '../lib/portfolio';
 import {projectUrl} from '../lib/project-url';
 import {BatteryFull,Wifi} from 'lucide-react';

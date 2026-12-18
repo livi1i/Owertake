@@ -18,8 +18,9 @@ import crmArt from '../assets/redesign-crm.webp';
 import aiArt from '../assets/redesign-ai.webp';
 import integrationsArt from '../assets/redesign-integrations.webp';
 import './home-layout.css';
-import './home-process.css';
 import './home-filament-reference.css';
+import './home-process.css';
+
 
 const masters=import.meta.glob<string>('../assets/redesign-*-4k.webp',{eager:true,query:'?url',import:'default'});
 const master=(name:string,preview:string)=>masters[`../assets/redesign-${name}-4k.webp`] ?? preview;

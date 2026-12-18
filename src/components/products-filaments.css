@@ -1,0 +1,155 @@
+/* ENOWAVE Filament V5.11 E. The product index and its own footer only. */
+.products-index, .products-index ~ .archive-footer {
+  --product-wave-intro:url('../assets/product-filaments/intro.webp');
+  --product-wave-goals:url('../assets/product-filaments/goals.webp');
+  --product-wave-catalog:url('../assets/product-filaments/catalog.webp');
+  --product-wave-price:url('../assets/product-filaments/price.webp');
+  --product-wave-story:url('../assets/product-filaments/story.webp');
+  --product-wave-packages:url('../assets/product-filaments/packages.webp');
+  --product-wave-builder:url('../assets/product-filaments/builder.webp');
+  --product-wave-support:url('../assets/product-filaments/support.webp');
+  --product-wave-request:url('../assets/product-filaments/request.webp');
+  --product-wave-footer:url('../assets/product-filaments/footer.webp');
+}
+@media (max-width:1920px) and (max-resolution:1dppx), (max-width:960px) and (max-resolution:2dppx), (max-width:640px) and (max-resolution:3dppx) {
+  .products-index, .products-index ~ .archive-footer {
+    --product-wave-intro:url('../assets/product-filaments/desktop/intro.webp');
+    --product-wave-goals:url('../assets/product-filaments/desktop/goals.webp');
+    --product-wave-catalog:url('../assets/product-filaments/desktop/catalog.webp');
+    --product-wave-price:url('../assets/product-filaments/desktop/price.webp');
+    --product-wave-story:url('../assets/product-filaments/desktop/story.webp');
+    --product-wave-packages:url('../assets/product-filaments/desktop/packages.webp');
+    --product-wave-builder:url('../assets/product-filaments/desktop/builder.webp');
+    --product-wave-support:url('../assets/product-filaments/desktop/support.webp');
+    --product-wave-request:url('../assets/product-filaments/desktop/request.webp');
+    --product-wave-footer:url('../assets/product-filaments/desktop/footer.webp');
+  }
+}
+@media (max-width:900px) and (max-resolution:1dppx), (max-width:600px) and (max-resolution:2dppx), (max-width:400px) and (max-resolution:3dppx) {
+  .products-index, .products-index ~ .archive-footer {
+    --product-wave-intro:url('../assets/product-filaments/mobile/intro.webp');
+    --product-wave-goals:url('../assets/product-filaments/mobile/goals.webp');
+    --product-wave-catalog:url('../assets/product-filaments/mobile/catalog.webp');
+    --product-wave-price:url('../assets/product-filaments/mobile/price.webp');
+    --product-wave-story:url('../assets/product-filaments/mobile/story.webp');
+    --product-wave-packages:url('../assets/product-filaments/mobile/packages.webp');
+    --product-wave-builder:url('../assets/product-filaments/mobile/builder.webp');
+    --product-wave-support:url('../assets/product-filaments/mobile/support.webp');
+    --product-wave-request:url('../assets/product-filaments/mobile/request.webp');
+    --product-wave-footer:url('../assets/product-filaments/mobile/footer.webp');
+  }
+}
+@media (min-width:2561px), (min-width:1921px) and (min-resolution:1.25dppx), (min-width:1440px) and (min-resolution:1.5dppx), (min-width:1024px) and (min-resolution:2dppx) {
+  .products-index, .products-index ~ .archive-footer {
+    --product-wave-intro:url('../assets/product-filaments/4k/intro.webp');
+    --product-wave-footer:url('../assets/product-filaments/4k/footer.webp');
+  }
+}
+.products-index :is(.products-showcase-hero, .solution-light, .products-directions, .product-price-preview, .product-story, :where(.products-packages) .solutions-grid, .quote-builder, .products-support-layout, .archive-contact),
+.products-index ~ .archive-footer {
+  position:relative;
+  isolation:isolate;
+}
+.products-index :is(.products-showcase-hero, .solution-light, .products-directions, .product-price-preview, .product-story, :where(.products-packages) .solutions-grid, .quote-builder, .products-support-layout, .archive-contact)::before,
+.products-index ~ .archive-footer::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  background:var(--product-light-layer) center / 100% 100% no-repeat;
+  opacity:var(--product-light-alpha,.8);
+  mix-blend-mode:var(--product-composite,screen);
+}
+.products-index .products-showcase-hero {
+  --product-light-layer:var(--product-wave-intro);
+  --product-light-alpha:.92;
+}
+.products-index .solution-light {
+  --product-light-layer:var(--product-wave-goals);
+  --product-composite:normal;
+  --product-light-alpha:.63;
+}
+.products-index .products-directions {
+  --product-light-layer:var(--product-wave-catalog);
+  --product-composite:normal;
+  --product-light-alpha:.88;
+}
+.products-index .product-price-preview {
+  --product-light-layer:var(--product-wave-price);
+  --product-composite:normal;
+  --product-light-alpha:.82;
+}
+.products-index .product-story {
+  --product-light-layer:var(--product-wave-story);
+  --product-light-alpha:.73;
+}
+.products-index .products-packages .solutions-grid {
+  --product-light-layer:var(--product-wave-packages);
+  --product-composite:normal;
+  --product-light-alpha:.88;
+}
+.products-index .quote-builder {
+  --product-light-layer:var(--product-wave-builder);
+  --product-light-alpha:.74;
+}
+.products-index .products-support-layout {
+  --product-light-layer:var(--product-wave-support);
+  --product-composite:normal;
+  --product-light-alpha:.82;
+}
+.products-index .archive-contact {
+  --product-light-layer:var(--product-wave-request);
+  --product-light-alpha:.78;
+}
+.products-index ~ .archive-footer {
+  --product-light-layer:var(--product-wave-footer);
+  --product-light-alpha:.72;
+}
+.products-index .product-story::before {
+  mask-image:radial-gradient(ellipse 66% 33% at 20% 12%,#0002 56%,#000);
+}
+.products-index .products-showcase-hero::before {
+  mask-image:linear-gradient(90deg,#000 0%,#0005 12% 33%,#000 49%);
+}
+.products-index .archive-contact::before {
+  mask-image:linear-gradient(90deg,#000 1%,#0006 8% 29%,#000 46% 54%,#0006 62% 89%,#000 98%);
+}
+
+/* Anchor the crest in a real row gap, even if a card grows taller. */
+.products-index .products-packages .solutions-grid {
+  --bundle-gap:clamp(28px,3vw,54px);
+  row-gap:var(--bundle-gap);
+}
+.products-index .products-packages .solutions-grid::before {
+  grid-row:2 / 3;
+  inset:auto -3% auto;
+  top:calc(var(--bundle-gap) / -2);
+  height:clamp(150px,27vw,400px);
+  transform:translateY(-52%);
+  mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent);
+}
+@media (max-width:1000px) {
+  .products-index .products-packages .solutions-grid::before {grid-row:3 / 4}
+}
+@media (max-width:600px) {
+  .products-index .products-packages .solutions-grid::before {grid-row:5 / 6}
+}
+@media (max-width:800px) {
+  .products-index :is(.products-showcase-hero,.solution-light,.product-price-preview,.product-story,.products-support-layout,.quote-builder,.archive-contact)::before,
+  .products-index ~ .archive-footer::before {
+    opacity:.46;
+  }
+}
+.products-index ~ .archive-footer::before {
+  background-size:100% 82%;
+  background-position:top;
+  mask-image:linear-gradient(#000 58%,transparent 73%);
+}
+@media (max-width:900px) {
+  .products-index ~ .archive-footer::before {
+    background-size:100% 100%;
+    mask-image:linear-gradient(#000 38%,#0007 61%,transparent 84%);
+  }
+}

@@ -19,6 +19,7 @@ import {ProductDialog,type ProductDetails} from './product-dialog';
 import './service-catalog.css';
 import './products-showcase.css';
 import './solution-flow.css';
+import './products-filaments.css';
 import heroGlass from '../assets/products/catalog-glass-clear.webp';
 const previewArtwork=import.meta.glob<string>('../assets/products/price-preview-*.webp',{eager:true,query:'?url',import:'default'});
 
@@ -132,7 +133,7 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
   const pageService=items.find(item=>item.slug===path.split('/')[2] && item.status!=='Скрыта');
   const servicePage=pageService && serviceSearchContent[pageService.slug];
   const serviceOffers=pageService ? offersFor(pageService.slug,prices).slice(0,3) : [];
-  return <main id="main" className="interior-page products-showcase">
+  return <main id="main" className={'interior-page products-showcase' + (path==='/service'||path==='/service/'?' products-index':'')}>
     <header className="interior-hero products-showcase-hero site-hero-with-discuss">
       <div className="interior-hero-grid">
         <div className="interior-hero-copy products-hero-copy">
@@ -184,7 +185,6 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
       </div>
       </div>
     </section>
-    {!pageService && <section className="interior-wrap service-search-detail" aria-label="Услуги агентства в Пскове"><div className="service-search-copy"><h2>Разработка сайтов и автоматизация бизнеса в Пскове</h2><p>ENOWAVE создаёт корпоративные сайты, интернет-магазины, CRM, Telegram-ботов и веб-приложения. В каталоге можно ознакомиться с составом работ, примерами стоимости и дополнительными возможностями. Сотрудничаем с компаниями Пскова и дистанционно.</p><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта').map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul></div><aside><h2>Стоимость и примеры работ</h2><p>Сравните решения в <a href="/price">прайсе</a> и посмотрите <a href="/portfolio">реальные проекты</a>. Для оценки вашей задачи <a href="/contacts">свяжитесь с агентством</a>.</p></aside></section>}
     <PricePreview prices={prices} open={setProduct}/>
     <ProductScenario effectsPaused={effectsPaused}/>
     <ProductPricing prices={prices} configure={offers=>toBuilder(offers.map(selectOffer),true)}/>

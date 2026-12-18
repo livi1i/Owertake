@@ -75,11 +75,6 @@ html[data-theme] .about-showcase > .interior-hero,.about-showcase .company-night
 .company-introduce .interior-primary {margin-top:clamp(13px,1.95vw,32px)}
 .company-introduce .company-scene-cta {width:min(78%,440px);justify-self:center}
 .company-scene-cta img {max-height:clamp(155px,20vw,325px)}
-html[data-theme] .about-showcase + .archive-footer {background:linear-gradient(117deg,#021b3e,#034057)}
-html[data-theme] .about-showcase + .archive-footer .studio-footer-main {padding:clamp(22px,3vw,53px) 5%;gap:clamp(12px,2vw,34px)}
-.about-showcase + .archive-footer .footer-brand {align-self:start}
-.about-showcase + .archive-footer .studio-footer-main h2::before {display:none}
-.about-showcase + .archive-footer .studio-footer-main h2 {font-size:clamp(15px,1.5vw,23px)}
 @media(max-width:750px) {
   .about-showcase .interior-hero-grid,.company-split,.about-showcase > .company-principles {grid-template-columns:minmax(0,1fr)}
   .about-showcase .interior-hero-grid {gap:18px;padding-block:22px 35px}
