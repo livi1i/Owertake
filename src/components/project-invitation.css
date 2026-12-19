@@ -27,7 +27,7 @@ html[data-theme=dark] .invitation-sheet{background:#272032;border-color:#9376b36
 @media(prefers-reduced-motion:reduce){.invitation-scene *,.all-services-link *{animation:none!important;transition:none!important}.invitation-sheet{transform:none}.process-item:hover{transform:none}}
 /* Keep the conversation, office and project invitation in one composition. */
 .contact-section .contact-layout{display:grid;grid-template-columns:1fr 1.05fr;align-items:center;gap:clamp(30px,5vw,80px)}
-.contact-story{min-width:0}.contact-section .contact-story h2{font-size:clamp(32px,3.8vw,58px);letter-spacing:-.045em;line-height:1.1;margin:24px 0}
+.contact-story{min-width:0}.contact-section .contact-story h2{font-size:clamp(32px,3.8vw,58px);letter-spacing:var(--tracking-heading);line-height:1.1;margin:24px 0}
 .contact-intro{max-width:440px;font-size:14px;line-height:1.85;color:#e1d9ee}
 .contact-promises{display:flex;gap:15px 22px;flex-wrap:wrap;margin:23px 0 27px}.contact-promises>span{display:flex;align-items:center;gap:8px;font-size:10px;color:#e2d9ed}.contact-promises svg{color:#cfb7ec;flex-shrink:0}
 .contact-office{padding:19px 0 0;border-top:1px solid #ffffff24;max-width:440px}.contact-office>span{font-size:8px;letter-spacing:.12em;color:#cbbddd}.contact-office p{font-size:13px;line-height:1.75;color:#e0d6eb;margin:10px 0 6px}.contact-office small{font-size:10px;color:#cbbddd;line-height:1.7;display:block}.contact-office .contact-email{margin-top:12px;font-size:12px}.contact-layout>.invitation-scene{width:100%;min-width:0}

@@ -1,7 +1,7 @@
 
 .price-index { scroll-margin-top: 108px; }
 .price-index-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:22px; padding-bottom:24px; border-bottom:1px solid var(--line); }
-.price-index-heading h2 { margin:0 0 10px; font-size:clamp(2rem,4.8vw,4rem); letter-spacing:-.065em; line-height:1.04; }
+.price-index-heading h2 { margin:0 0 10px; font-size:clamp(2rem,4.8vw,4rem); letter-spacing:var(--tracking-heading); line-height:1.04; }
 .price-index-heading p { max-width:68ch; margin:0; color:var(--muted); line-height:1.55; }
 .price-index-heading .pricing-print { flex:none; min-height:42px; margin:0; }
 .price-index-layout { display:grid; grid-template-columns:minmax(196px, .34fr) minmax(0,1fr); align-items:start; gap:clamp(20px,4vw,60px); padding-top:25px; scroll-margin-top:108px; }
@@ -15,7 +15,7 @@
 .price-index-content { min-width:0; }
 .price-index-count { font-size:.8rem; color:var(--muted); margin:12px 0 20px; }
 .price-index-group { margin-bottom:26px; }
-.price-index-group h3 { font-size:clamp(1.15rem,2vw,1.5rem); letter-spacing:-.032em; margin:0; padding:12px 15px; border-radius:9px; border-left:3px solid var(--azure); background:var(--azure-soft); color:var(--azure); }
+.price-index-group h3 { font-size:clamp(1.15rem,2vw,1.5rem); letter-spacing:var(--tracking-heading); margin:0; padding:12px 15px; border-radius:9px; border-left:3px solid var(--azure); background:var(--azure-soft); color:var(--azure); }
 .price-index-entries { list-style:none; margin:0; padding:0; }
 .price-index-entries li { display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:start; gap:14px; padding:15px 3px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
 .price-index-entries strong { font-size:.96rem; }
@@ -65,7 +65,7 @@
 }
 
 .product-section-heading { margin:0 0 16px; }
-.product-section-heading h2 { font-size:clamp(1.65rem,3vw,2.7rem); letter-spacing:-.05em; line-height:1.08; }
+.product-section-heading h2 { font-size:clamp(1.65rem,3vw,2.7rem); letter-spacing:var(--tracking-heading); line-height:1.08; }
 .product-section-heading p { max-width:66ch; margin:6px 0 0; color:var(--muted); line-height:1.5; }
 .product-section-heading a { color:var(--azure); text-decoration:underline; }
 .solutions-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1.65vw,24px); }
@@ -90,8 +90,8 @@
   flex:none; display:grid; place-items:center; width:47px; height:47px; border-radius:13px;
   color:var(--azure); background:var(--ui-soft); border:1px solid var(--line);
 }
-.solution-top > strong { color:var(--azure); font-variant-numeric:tabular-nums; font-size:clamp(1.52rem,2.6vw,2.4rem); letter-spacing:-.061em; white-space:nowrap; }
-.solution-bundle h3 { font-size:clamp(1.25rem,1.8vw,1.68rem); line-height:1.13; letter-spacing:-.048em; margin:0; }
+.solution-top > strong { color:var(--azure); font-variant-numeric:tabular-nums; font-size:clamp(1.52rem,2.6vw,2.4rem); letter-spacing:var(--tracking-heading); white-space:nowrap; }
+.solution-bundle h3 { font-size:clamp(1.25rem,1.8vw,1.68rem); line-height:1.13; letter-spacing:var(--tracking-heading); margin:0; }
 .solution-bundle p { color:var(--muted); margin:7px 0 12px; line-height:1.48; font-size:.91rem; }
 .solution-bundle ul { list-style:none; padding:0; margin:auto 0 4px; border-top:1px solid var(--line); }
 .solution-bundle li { padding:9px 0; display:flex; align-items:start; justify-content:space-between; gap:7px; border-bottom:1px solid var(--line); font-size:.84rem; line-height:1.35; }
@@ -121,7 +121,7 @@
 .product-dialog::backdrop { background:#06112688; backdrop-filter:blur(4px); }
 .product-dialog-content { display:grid; gap:12px; padding:clamp(14px,3vw,24px); }
 .product-dialog header { display:grid; align-items:start; grid-template-columns:minmax(0,1fr) auto; gap:10px; }
-.product-dialog h2 { font-size:clamp(1.35rem,3.7vw,2.05rem); letter-spacing:-.05em; margin:0; line-height:1.12; }
+.product-dialog h2 { font-size:clamp(1.35rem,3.7vw,2.05rem); letter-spacing:var(--tracking-heading); margin:0; line-height:1.12; }
 .product-dialog header button { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; color:var(--azure); background:var(--ui-soft); }
 .product-dialog p { color:var(--muted); margin:0; line-height:1.5; }
 .product-dialog .public-offers { margin:0; }
@@ -168,7 +168,7 @@ html[data-theme] .solutions-grid > :first-child .solution-bundle .secondary-pane
 .solution-calculator-total ul {padding-left:19px}
 .solution-calculator-total button {gap:8px}
 .products-page .catalog-contact {margin-top:clamp(28px,5vw,72px);padding-inline:clamp(15px,4vw,64px);border-radius:26px;scroll-margin-top:108px}
-.products-page .catalog-contact .lead-intro h2 {line-height:1.04;letter-spacing:-.055em;font-family:Archive Montserrat,Onest,Arial,sans-serif}
+.products-page .catalog-contact .lead-intro h2 {line-height:1.04;letter-spacing:var(--tracking-heading);font-family:Archive Montserrat,Onest,Arial,sans-serif}
 @media(max-width:700px) {
   .solution-calculator,.products-page .catalog-contact .lead-section {grid-template-columns:minmax(0,1fr)}
 }

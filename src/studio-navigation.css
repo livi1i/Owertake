@@ -29,7 +29,7 @@ html[data-theme] .header .login-link { min-height:42px; border-radius:99px; padd
 }
 .help-popover[hidden] { display:none; }
 .help-heading { display:flex; justify-content:space-between; gap:8px; align-items:center; }
-.help-heading h2 { margin:0; font-size:1rem; letter-spacing:-.023em; }
+.help-heading h2 { margin:0; font-size:1rem; letter-spacing:var(--tracking-heading); }
 .help-heading button { display:grid; place-items:center; width:34px; height:34px; border-radius:8px; color:var(--muted); }
 .help-heading button:hover { background:var(--ui-soft); color:var(--azure); }
 .help-popover :is(p,a) { display:flex; align-items:center; gap:8px; margin:0; }
@@ -76,7 +76,7 @@ html[data-theme] .nav .product-nav .service-menu > summary { padding-inline:7px;
 
 .about-capabilities > div:nth-child(2) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .about-capabilities article { height:100%; padding:clamp(13px,2.3vw,24px); border-top:1px solid var(--line); }
-.about-capabilities h3 { margin:11px 0 5px; line-height:1.15; letter-spacing:-.03em; }
+.about-capabilities h3 { margin:11px 0 5px; line-height:1.15; letter-spacing:var(--tracking-heading); }
 .about-capabilities p { color:var(--muted); line-height:1.55; max-width:65ch; }
 .contact-support { display:grid; gap:6px; flex:none; color:var(--azure); padding:14px 21px; border:1px solid var(--line); border-radius:15px; background:var(--ui-surface); }
 .contact-support strong { font-size:1.06rem; color:var(--ink); }

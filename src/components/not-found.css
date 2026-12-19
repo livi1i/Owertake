@@ -18,7 +18,7 @@
   max-width:12ch;
   color:inherit;
   font:800 clamp(40px,6vw,90px)/1.02 "Archive Montserrat",Onest,sans-serif;
-  letter-spacing:-.05em;
+  letter-spacing:var(--tracking-heading);
   margin:0;
 }
 .missing-copy p {max-width:37ch;margin:18px 0 0;color:#ddf4ff;font-size:clamp(1rem,1.45vw,1.25rem);line-height:1.55}

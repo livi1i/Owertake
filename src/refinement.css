@@ -276,7 +276,7 @@ html[data-theme] .archive-footer .studio-footer-main h2::before {content:none}
   .home-showcase-carousel .showcase-progress-wrap {width:calc(100% - 120px)}
 }
 html[data-theme] .interior-page:is(.products-showcase,.portfolio-showcase,.about-showcase) .interior-hero .interior-hero-copy h1 {
-  font-size:clamp(32px,6.6vw,112px);line-height:1.02;letter-spacing:-.055em
+  font-size:clamp(32px,6.6vw,112px);line-height:1.02;letter-spacing:var(--tracking-heading)
 }
 html[data-theme] .header.integrated-nav + .account-showcase > .account-stage {
   box-sizing:border-box;min-height:100svh;display:grid;align-content:center

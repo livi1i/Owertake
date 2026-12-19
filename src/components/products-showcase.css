@@ -5,7 +5,7 @@
   --product-dark:#05273f;
 }
 .products-showcase :is(h1,h2,h3) {font-family:var(--product-heading);font-weight:800}
-.products-showcase :is(h1,h2,h3):not(.product-dialog *) {letter-spacing:-.02em}
+.products-showcase :is(h1,h2,h3):not(.product-dialog *) {letter-spacing:var(--tracking-heading)}
 .products-showcase .products-support-intro h2 {letter-spacing:0}
 .products-showcase > :is(.products-chapter,.products-directions,.products-estimate,.catalog-contact),
 .products-showcase .price-index {scroll-margin-top:100px}
@@ -24,7 +24,7 @@ html[data-theme] .products-showcase > .products-showcase-hero {
   min-height:clamp(475px,42vw,674px);gap:clamp(8px,2vw,32px);
   padding-block:clamp(32px,5vw,78px);
 }
-.products-showcase-hero h1 {font-size:clamp(50px,6.55vw,104px);margin-bottom:.22em;letter-spacing:-.064em}
+.products-showcase-hero h1 {font-size:clamp(50px,6.55vw,104px);margin-bottom:.22em;letter-spacing:var(--tracking-heading)}
 .products-actions {display:flex;gap:12px;flex-wrap:wrap}
 .site-hero-with-discuss .products-hero-actions {grid-column:1/-1;justify-self:start}
 .site-hero-with-discuss .products-hero-actions .site-hero-discuss {position:static}
@@ -416,3 +416,6 @@ html[data-theme] .products-showcase .product-dialog .btn {color:#08293b;backgrou
 }
 .full-price-page .interior-hero-grid {grid-template-columns:minmax(0,1fr);min-height:290px}
 @media(max-width:480px) {.price-list-item {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px) {
+  .price-first-catalog .price-direction-filters {grid-template-columns:minmax(0,1fr)}
+}

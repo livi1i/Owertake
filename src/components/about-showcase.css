@@ -2,7 +2,7 @@ html[data-theme] .about-showcase {
   background:radial-gradient(ellipse at 87% 35%,#d1e8fa,transparent 58%),#e2f1fc;
   font-family:Onest,Arial,sans-serif;
 }
-.about-showcase :is(h1,h2,h3) {font-family:"Archive Montserrat",Onest,Arial,sans-serif;font-weight:800;letter-spacing:-.055em}
+.about-showcase :is(h1,h2,h3) {font-family:"Archive Montserrat",Onest,Arial,sans-serif;font-weight:800;letter-spacing:var(--tracking-heading)}
 html[data-theme] .about-showcase > .interior-hero,.about-showcase .company-night {
   color:#f1fcff;
   background:radial-gradient(ellipse at 90% 86%,#065b73,transparent 56%),linear-gradient(115deg,#021b3e,#032a47 78%,#03476c);
@@ -98,3 +98,6 @@ html[data-theme] .about-showcase > .interior-hero,.about-showcase .company-night
   .company-principles-grid {gap:12px}
 }
 @media(prefers-reduced-motion:reduce) {.company-tile-arrow,.company-tile-arrow svg,.company-competency {transition:none}}
+.about-showcase .interior-hero h1 {white-space:normal}
+.about-showcase :is(.company-split,.company-principles-grid) > * {min-width:0}
+#company-introduce-title {overflow-wrap:anywhere}

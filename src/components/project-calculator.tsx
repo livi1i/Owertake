@@ -71,8 +71,8 @@ export function ProjectCalculator({prices,contacts,embedded=false,onRequest}:{pr
   const Container=embedded?"div":"main";
   return <Container id={embedded?undefined:"main"} className="project-calculator">
     {embedded ? <p className="embedded-calculator-intro">Выберите параметры проекта. Предварительная сумма обновится сразу.</p> : <>
-      <a className="catalog-back" href="/service#calculator"><ArrowLeft size={17}/> Продукты и решения</a>
-      <header className="page-banner config-heading" data-enter><div><h1>Сколько стоит<br/>ваш проект?</h1><p>Выберите задачу и функции. Расчёт обновится сразу и перейдёт в заявку вместе с составом работ.</p></div><CalculatorArt/></header>
+      <a className="catalog-back" href="/service#calculator"><ArrowLeft size={17}/> Продукты и решения</a>
+      <header className="page-banner config-heading" data-enter><div><h1>Сколько стоит<br/>ваш проект?</h1><p>Выберите задачу и функции. Расчёт обновится сразу и перейдёт в заявку вместе с составом работ.</p></div><CalculatorArt/></header>
     </>}
     {loading ? <p role="status" className="config-empty">Загружаем прайс…</p> : error ? <div role="alert" className="config-empty"><p>{error}</p><button className="btn purple" onClick={load}>Повторить</button></div> : <div className="config-layout">
       <div className="config-controls">
@@ -83,7 +83,7 @@ export function ProjectCalculator({prices,contacts,embedded=false,onRequest}:{pr
         </section>
         <section className="config-panel"><div className="config-step"><span>02</span><h2>Объём работ</h2></div>
           {quote.variants.length ? <div className="quote-pills quote-volume" aria-label="Объём работ">{quote.variants.map(item => <button type="button" key={item.code}
-            aria-pressed={item.code===quote.base?.code} onClick={() => {setCode(item.code);if ([offerCode(6),offerCode(7)].includes(item.code)) setDesign('current');}}>{item.name}</button>)}</div> : <p>Уточним объём по описанию задачи.</p>}
+            aria-pressed={item.code===quote.base?.code} onClick={() => {setCode(item.code);if ([offerCode(6),offerCode(7)].includes(item.code)) setDesign('current');}}>{item.name}</button>)}</div> : <p>Уточним объём по описанию задачи.</p>}
           {quote.base && <p className="config-hint">{quote.base.scope}</p>}
         </section>
         {adjustableDesign && <section className="config-panel"><div className="config-step"><span>03</span><h2>Дизайн</h2></div>
@@ -104,7 +104,7 @@ export function ProjectCalculator({prices,contacts,embedded=false,onRequest}:{pr
         <div key={quote.totals.join()+quote.timeline} className="quote-totals" aria-live="polite"><strong>{quote.totals.join(' + ') || 'По согласованию'}</strong><p>{quote.timeline}</p></div>
         {quote.urgentFee>0 && <p className="quote-fee">Доплата за срочный запуск · {formatPrice(quote.urgentFee)}</p>}
         {quote.lines.length>0 && <ul className="quote-lines">{quote.lines.map(item => <li key={item.code}><Check size={15}/><span>{item.name}<small>{offerPrice(item)}</small></span></li>)}</ul>}
-        <p className="config-hint">Это ориентир по прайсу и планированию. Итоговую стоимость и доступную дату запуска подтвердим после обсуждения.</p>
+        <p className="config-hint">Это ориентир по прайсу и планированию. Итоговую стоимость и доступную дату запуска подтвердим после обсуждения.</p>
         <button className="btn purple full" onClick={requestQuote}>Получить расчёт</button>
       </aside>
     </div>}

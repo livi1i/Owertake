@@ -213,7 +213,7 @@ export function SupportGrowth({effectsPaused,discuss}:{effectsPaused:boolean;dis
   return <section className="products-support-panel" aria-labelledby="products-support-title">
     <div className="interior-wrap products-support-layout">
       <div className="products-support-intro">
-        <h2 id="products-support-title">Поддержка<br/>и развитие</h2>
+        <h2 id="products-support-title">Поддержка и развитие</h2>
         <p>Обеспечиваем стабильную работу, быструю помощь и решение вопросов 24/7.</p>
         <ul className="products-support-benefits">{supportBenefits.map(({Icon,first,second})=>
           <li key={first}><Icon size={24} aria-hidden="true"/><span>{first}<br/>{second}</span></li>)}</ul>

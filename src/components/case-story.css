@@ -6,7 +6,7 @@ html[data-theme] .case-edition {padding-top:0;background:#e4f3ff}
 .story-grid {display:grid;grid-template-columns:1fr 1.08fr;align-items:center;gap:5%;margin-top:32px}
 .story-grid>* {min-width:0}
 .story-label {display:inline-block;border:1px solid #90def579;border-radius:30px;padding:9px 16px;background:#06294888}
-.story .story-head h1 {font-size:clamp(30px,5.25vw,85px);letter-spacing:-.06em;line-height:1.04;margin:22px 0;color:white}
+.story .story-head h1 {font-size:clamp(30px,5.25vw,85px);letter-spacing:var(--tracking-heading);line-height:1.04;margin:22px 0;color:white}
 .story p {font-size:clamp(17px,1.35vw,23px);line-height:1.46;color:inherit;margin:0}
 .story .story-head p {color:#e1f4ff;max-width:48ch}
 .story-head a.studio-live-link,.story-screen button {margin-top:30px;background:#a5ffe0;color:#042944;border:0;border-radius:40px;padding:16px 25px;font-weight:700;cursor:pointer;transition:transform .35s}
@@ -14,8 +14,8 @@ html[data-theme] .case-edition {padding-top:0;background:#e4f3ff}
 .story-head a:hover,.story-screen button:hover {transform:translateY(-3px)}
 .story-art {display:block;width:100%;height:clamp(310px,31vw,510px);object-fit:contain;filter:drop-shadow(0 22px 22px #02173255)}
 .story-goal {display:grid;grid-template-columns:30% 1fr;gap:4%;padding:clamp(36px,5vw,82px) 0}
-.story h2 {font-size:clamp(30px,3.3vw,54px);line-height:1.04;letter-spacing:-.05em;color:inherit;margin:0}
-.story-goal p {font-size:clamp(19px,1.8vw,30px);letter-spacing:-.025em}
+.story h2 {font-size:clamp(30px,3.3vw,54px);line-height:1.04;letter-spacing:var(--tracking-heading);color:inherit;margin:0}
+.story-goal p {font-size:clamp(19px,1.8vw,30px);letter-spacing:var(--tracking-heading)}
 .story-tour {margin:0 0 5vw;grid-template-columns:1.12fr 1fr}
 .story-screen {padding:7%;border-radius:36px;border:2px solid #ffffffac;background:radial-gradient(ellipse at 85% 20%,color-mix(in srgb,var(--tint) 32%,white),transparent 75%),#c2eaff;display:grid;justify-items:center;box-shadow:0 12px 30px #174b7020}
 .story-screen img {width:100%;border-radius:15px;box-shadow:0 14px 32px #06183b40}
@@ -103,7 +103,7 @@ html[data-theme] .case-edition {padding-top:0;background:#e4f3ff}
 }
 [data-approved=shariki-pskov] .approved-copy {background:linear-gradient(90deg,#eef0fa 88%,transparent)}
 .approved-copy .portfolio-case-tag {font-size:clamp(10px,2.4cqw,27px);padding:.8cqw 1.8cqw}
-.approved-copy h3 {margin:3.1cqw 0 2.4cqw;font-size:6.25cqw;line-height:1;letter-spacing:-.055em;color:inherit}
+.approved-copy h3 {margin:3.1cqw 0 2.4cqw;font-size:6.25cqw;line-height:1;letter-spacing:var(--tracking-heading);color:inherit}
 .approved-copy p {font-size:2.8cqw;line-height:1.28;margin:0;max-width:29cqw;color:inherit}
 .approved-copy .interior-case-arrow {position:absolute;top:71%;left:6cqw;width:9cqw;height:9cqw;margin:0}
 .approved-copy {width:36%;background:linear-gradient(90deg,#e7f1fc 88%,#e7f1fc00)}
@@ -225,3 +225,9 @@ html[data-theme] .case-edition {padding-top:0;background:#e4f3ff}
 @media(max-width:800px){
  .holodilka-goal,.holodilka-interface,.holodilka-journey .holodilka-options {grid-template-columns:1fr}
 }
+@media(max-width:480px) {
+  .story-row button {gap:8px}
+  .story-row button svg:first-child {width:18px}
+}
+.story-row button {display:grid;grid-template-columns:auto minmax(0,1fr) auto;white-space:normal}
+.story-row button > span {min-width:0;overflow-wrap:break-word}

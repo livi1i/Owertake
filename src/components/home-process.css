@@ -8,7 +8,7 @@
   width:min(95%,530px);aspect-ratio:1.04;justify-self:end;margin-inline-end:3%;transform:none;
 }
 .archive-idea .archive-idea-reflection {top:89%;opacity:.27}
-.archive-home .archive-idea h2 {font-size:clamp(36px,4.35vw,94px);line-height:1.02;letter-spacing:-.055em}
+.archive-home .archive-idea h2 {font-size:clamp(36px,4.35vw,94px);line-height:1.02;letter-spacing:var(--tracking-heading)}
 .archive-home .archive-idea p {max-width:none;color:#edf8ff;font-size:clamp(16px,1.76vw,38px)}
 .archive-idea .archive-idea-copy {padding-inline:3vw max(28px,6.7vw)}
 .archive-idea .archive-action {min-width:clamp(200px,21.5vw,470px)}
@@ -79,8 +79,8 @@
 .archive-home .archive-process {border:0;border-radius:0}
 @media(min-width:1051px) {
   .archive-process .archive-step-map {margin-top:clamp(-72px,-3.3vw,-35px)}
-  .archive-home .archive-process .archive-step-copy h3 {font-size:clamp(17px,1.66vw,36px);letter-spacing:-.055em}
-  .archive-process .archive-steps li:nth-child(2) .archive-step-copy h3 {white-space:nowrap}
+  .archive-home .archive-process .archive-step-copy h3 {font-size:clamp(17px,1.66vw,36px);letter-spacing:var(--tracking-heading)}
+  .archive-process .archive-steps li:nth-child(2) .archive-step-copy h3 {white-space:normal}
   .archive-idea .archive-idea-object {width:min(99%,620px)}
 }
 

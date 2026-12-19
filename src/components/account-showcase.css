@@ -10,7 +10,7 @@ html[data-theme] .account-showcase .account-form-frame {
   border:1px solid #e8faff;border-radius:clamp(19px,2.4vw,34px);
   background:linear-gradient(145deg,#eef8ff,#b9e2f9);box-shadow:0 12px 32px #0005,inset 0 1px #fff;
 }
-.account-showcase .account-form-frame h1 {font-size:clamp(29px,3.55vw,59px);line-height:1;letter-spacing:-.055em;font-weight:850;margin:0 0 18px;max-width:none}
+.account-showcase .account-form-frame h1 {font-size:clamp(29px,3.55vw,59px);line-height:1;letter-spacing:var(--tracking-heading);font-weight:850;margin:0 0 18px;max-width:none}
 html[data-theme] .account-showcase .auth-form {color:#081a2e;--auth-warning-ink:#8b3548;--auth-warning-line:#bd6375;--auth-warning-wash:#fcebef}
 html[data-theme] .account-showcase .auth-form label {color:#19374f}
 html[data-theme] .account-showcase .auth-form input:not([type=checkbox]) {min-height:43px;width:100%;border-radius:13px;border:1px solid #89b6d2;background:#e6f5ff55;color:#081a2e}
@@ -42,7 +42,7 @@ html[data-theme] .account-showcase .auth-form > .btn {background:linear-gradient
 .demo-nav button:hover,.demo-filters button:hover,.demo-shortcuts button:hover {background:#185273}
 .demo-nav button[aria-current],.demo-filters button[aria-pressed=true] {background:linear-gradient(115deg,#abffe5,#70eace);color:#042638;font-weight:750}
 .demo-content {min-width:0;padding:clamp(10px,1.5vw,24px)}
-.demo-content h2 {font-size:clamp(22px,2.45vw,38px);letter-spacing:-.04em;margin:0 0 12px;color:#f2fbff;scroll-margin-top:12px}
+.demo-content h2 {font-size:clamp(22px,2.45vw,38px);letter-spacing:var(--tracking-heading);margin:0 0 12px;color:#f2fbff;scroll-margin-top:12px}
 .demo-details {display:grid;gap:10px;animation:account-panel-in .22s ease-out both}
 @keyframes account-panel-in {from {opacity:0;transform:translateY(4px)}to {opacity:1;transform:none}}
 .demo-panel,.demo-shortcuts button {border:1px solid #64c3e554;border-radius:12px;background:linear-gradient(150deg,#123b55,#06263d);color:#eafaff;padding:clamp(9px,1.3vw,18px)}
@@ -74,7 +74,7 @@ html[data-theme] .account-showcase .auth-form > .btn {background:linear-gradient
 .demo-action:hover {background:#0b597b}
 .account-features {padding:clamp(20px,3.5vw,45px) 0;background:linear-gradient(150deg,#d9effe,#ecf8ff)}
 .account-feature-grid {display:grid;grid-template-columns:1fr repeat(3,minmax(0,1fr));align-items:stretch;gap:clamp(10px,1.5vw,23px)}
-.account-feature-grid h2 {font-size:clamp(19px,2.25vw,34px);line-height:1.04;letter-spacing:-.045em;border-left:3px solid #2bbda5;padding-inline-start:14px;align-self:center;margin:0}
+.account-feature-grid h2 {font-size:clamp(19px,2.25vw,34px);line-height:1.04;letter-spacing:var(--tracking-heading);border-left:3px solid #2bbda5;padding-inline-start:14px;align-self:center;margin:0}
 .account-feature-grid button {display:flex;align-items:flex-start;gap:10px;text-align:left;color:#09263b;background:linear-gradient(140deg,#f3fbff,#cde9fb);padding:clamp(11px,1.45vw,22px);border:1px solid white;border-radius:16px;box-shadow:0 8px 17px #228fc81c;transition:box-shadow .2s,transform .2s;min-width:0}
 .account-feature-grid button:hover {transform:translateY(-3px);box-shadow:0 12px 24px #228fc838}
 .account-feature-grid button > span {display:grid;place-items:center;width:37px;height:37px;border-radius:10px;background:#a6ffe4;flex:none}
@@ -89,7 +89,7 @@ html[data-theme] .account-showcase .auth-form > .btn {background:linear-gradient
 }
 @media (max-width:560px) {
   html[data-theme] .account-showcase .account-form-frame {padding:clamp(14px,4vw,22px);animation:account-panel-in .25s ease-out both}
-  .account-showcase .account-form-frame h1 {font-size:clamp(25px,7vw,34px);line-height:1.13;letter-spacing:-.03em;margin-bottom:16px;text-wrap:balance}
+  .account-showcase .account-form-frame h1 {font-size:clamp(25px,7vw,34px);line-height:1.13;letter-spacing:var(--tracking-heading);margin-bottom:16px;text-wrap:balance}
   .account-showcase .account-field-label {position:static;display:block;width:auto;height:auto;margin-bottom:5px;overflow:visible;clip-path:none;white-space:normal;font-size:.84rem;font-weight:650}
   html[data-theme] .account-showcase .auth-form input:not([type=checkbox]) {min-height:48px;margin-top:0;font-size:16px}
   .account-showcase .account-form-frame .auth-password {margin-top:0}

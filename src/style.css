@@ -250,7 +250,7 @@ a {
 .hero h1 {
   font-size: clamp(62px, 6.5vw, 106px);
   font-weight: 600;
-  letter-spacing: -6px;
+  letter-spacing:var(--tracking-heading);
   line-height: 1.05;
   position: relative;
 }
@@ -667,7 +667,7 @@ h2 {
 .service-card h3 {
   font-size: 17px;
   font-weight: 650;
-  letter-spacing: -0.6px;
+  letter-spacing:var(--tracking-heading);
   margin-bottom: 14px;
 }
 .service-card p {
@@ -794,7 +794,7 @@ h2 {
 }
 .project-info h3 {
   font-size: 15px;
-  letter-spacing: -0.5px;
+  letter-spacing:var(--tracking-heading);
 }
 .project-info > span {
   font-size: 9px;
@@ -849,7 +849,7 @@ h2 {
   font-weight: 400;
   font-size: 27px;
   line-height: 1.1;
-  letter-spacing: -1px;
+  letter-spacing:var(--tracking-heading);
   margin: 10px 0;
 }
 .mock-store small {
@@ -1390,7 +1390,7 @@ details > p {
 }
 .contact-section h2 {
   font-size: clamp(35px, 5vw, 78px);
-  letter-spacing: -3px;
+  letter-spacing:var(--tracking-heading);
   margin: 28px 0 38px;
   position: relative;
 }
@@ -1489,7 +1489,7 @@ details > p {
 }
 .modal h2 {
   font-size: 30px;
-  letter-spacing: -1px;
+  letter-spacing:var(--tracking-heading);
   margin: 20px 0 24px;
   padding-right: 15px;
 }
@@ -1687,7 +1687,7 @@ input[type="checkbox"] {
 }
 .cabinet-login h1 {
   font-size: 32px;
-  letter-spacing: -1px;
+  letter-spacing:var(--tracking-heading);
   font-weight: 550;
 }
 .cabinet-login p {
@@ -1749,7 +1749,7 @@ input[type="checkbox"] {
 }
 .dashboard-heading h1 {
   font-size: 29px;
-  letter-spacing: -1px;
+  letter-spacing:var(--tracking-heading);
   font-weight: 550;
   margin: 17px 0 10px;
 }
@@ -1875,7 +1875,7 @@ input[type="checkbox"] {
 }
 .panel-title h2 {
   font-size: 25px;
-  letter-spacing: -1px;
+  letter-spacing:var(--tracking-heading);
 }
 .project-description {
   font-size: 12px;
@@ -1983,7 +1983,7 @@ input[type="checkbox"] {
 .estimate-result h2 {
   font-size: 33px;
   margin: 30px 0;
-  letter-spacing: -1px;
+  letter-spacing:var(--tracking-heading);
 }
 .estimate-result p {
   font-size: 11px;
@@ -2069,7 +2069,7 @@ input[type="checkbox"] {
     min-height: 600px;
   }
   .hero h1 {
-    letter-spacing: -4px;
+    letter-spacing:var(--tracking-heading);
   }
   .sculpture {
     transform: scale(0.88);
@@ -2474,7 +2474,7 @@ input[type="checkbox"] {
   .hero h1 {
     font-size: clamp(58px, 15.5vw, 82px);
     line-height: 1.04;
-    letter-spacing: -4px;
+    letter-spacing:var(--tracking-heading);
   }
   .heading-dot {
     margin-left: 18px;

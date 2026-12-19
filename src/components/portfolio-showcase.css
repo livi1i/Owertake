@@ -3,7 +3,7 @@ html[data-theme] .portfolio-showcase {
   background:var(--portfolio-paper);
 }
 .portfolio-showcase {font-family:Onest,Arial,sans-serif}
-.portfolio-showcase :is(h1,h2,h3) {font-family:"Archive Montserrat",Onest,Arial,sans-serif;font-weight:800;letter-spacing:-.055em}
+.portfolio-showcase :is(h1,h2,h3) {font-family:"Archive Montserrat",Onest,Arial,sans-serif;font-weight:800;letter-spacing:var(--tracking-heading)}
 html[data-theme] .portfolio-showcase > .interior-hero,
 .portfolio-project-cta {
   position:relative;overflow:hidden;isolation:isolate;

@@ -64,7 +64,7 @@ const rubles = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const periodLabels = {once:'',month:' / мес.',year:' / год',hour:' / ч',km:' / км'};
 
 export function formatPrice(amount:number, period:PricePeriod = 'once') {
-  return rubles.format(amount)+' ₽'+periodLabels[period];
+  return rubles.format(amount)+'\u00a0₽'+periodLabels[period];
 }
 
 export function offerPrice(offer:PublicOffer) {

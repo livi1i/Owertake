@@ -21,7 +21,7 @@ const artwork={
 } as const;
 
 const competencies=[
-  {id:'plan',Icon:Layers3,title:'Проектирование',text:'Анализируем задачи, продумываем структуру и сценарии, проектируем удобные цифровые решения.',href:'/service/ui-ux#service-products'},
+  {id:'plan',Icon:Layers3,title:'Проектирование',text:'Изучаем задачу, составляем структуру продукта и продумываем сценарии пользователей.',href:'/service/ui-ux#service-products'},
   {id:'design',Icon:PenTool,title:'Дизайн',text:'Создаём современный и понятный интерфейс с акцентом на удобство и бизнес-результат.',href:'/service?category='+encodeURIComponent('Дизайн')+'#service-products'},
   {id:'build',Icon:Workflow,title:'Разработка и интеграции',text:'Реализуем надёжные и масштабируемые решения, интегрируем их с нужными сервисами и системами.',href:'/service/integrations#service-products'},
 ] as const;
@@ -47,12 +47,12 @@ function AboutArtwork({name,eager=false}:{name:keyof typeof artwork;eager?:boole
 export function AboutPage({contacts}:{contacts:Record<string,string>}) {
   return <main id="main" className="interior-page company-interior about-showcase">
     <InteriorHero title="О компании"
-      description={<><h2>Создаём цифровые продукты под задачи бизнеса</h2><p>Мы современное независимое цифровое агентство ENOWAVE. Проектируем, дизайним и разрабатываем веб-сервисы, Mini Apps и интеграции, которые помогают бизнесу развиваться.</p></>}
+      description={<><h2>Создаём цифровые продукты под задачи бизнеса</h2><p>Мы современное независимое цифровое агентство ENOWAVE. Проектируем, дизайним и разрабатываем веб-сервисы, Mini Apps и интеграции, которые помогают бизнесу развиваться.</p></>}
       discuss
       art={<AboutArtwork name="hero" eager/>}/>
     <section className="interior-wrap company-intro company-split" aria-labelledby="company-intro-title">
-      <div><h2 id="company-intro-title">Больше, чем<br/>разработка</h2>
-      <p>Мы решаем бизнес-задачи через цифровые продукты. Объединяем аналитику, дизайн и технологии, чтобы запускать эффективные и удобные решения.</p></div>
+      <div><h2 id="company-intro-title">Больше, чем разработка</h2>
+      <p>Мы решаем бизнес-задачи через цифровые продукты. Объединяем аналитику, дизайн и технологии, чтобы запускать эффективные и удобные решения.</p></div>
       <AboutArtwork name="intro"/>
     </section>
     <section className="interior-wrap company-competencies" aria-labelledby="company-competencies-title">
@@ -67,7 +67,7 @@ export function AboutPage({contacts}:{contacts:Record<string,string>}) {
     </section>
     <section className="interior-wrap company-principles company-split company-night" aria-labelledby="company-principles-title">
       <AboutArtwork name="principles"/>
-      <div><h2 id="company-principles-title">Принципы<br/>нашей работы</h2>
+      <div><h2 id="company-principles-title">Принципы нашей работы</h2>
         <div className="company-principles-grid">{principles.map(({Icon,title,text},index)=><article key={title}>
           <span className="company-tile-icon company-principle-mark" data-mark={index} aria-hidden="true"><Icon strokeWidth={2} /></span><div><h3>{title}</h3><p>{text}</p></div>
         </article>)}</div>
@@ -82,8 +82,8 @@ export function AboutPage({contacts}:{contacts:Record<string,string>}) {
       <AboutArtwork name="terms"/>
     </section>
     <section className="interior-wrap company-introduce company-split company-night" aria-labelledby="company-introduce-title">
-      <div><h2 id="company-introduce-title">Давайте<br/>познакомимся</h2>
-        <p>Расскажите о своей задаче, а мы подберём оптимальное решение и реализуем его.</p>
+      <div><h2 id="company-introduce-title">Давайте познакомимся</h2>
+        <p>Расскажите о своей задаче, а мы подберём оптимальное решение и реализуем его.</p>
         <a className="interior-primary" href={request}>Обсудить проект <ArrowRight size={18} aria-hidden="true"/></a>
       </div>
       <AboutArtwork name="cta"/>

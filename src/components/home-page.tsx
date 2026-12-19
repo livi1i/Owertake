@@ -100,9 +100,9 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
 
         <div className="archive-company-grid">
           <div className="archive-company-copy">
-            <h2>О компании</h2>
+            <h2>О компании</h2>
             <h3>Создаём цифровые продукты под задачи бизнеса</h3>
-            <p><span>ENOWAVE — цифровое агентство из Пскова.</span><span>Минимум затрат, максимум возможностей.</span></p>
+            <p><span>ENOWAVE — цифровое агентство из Пскова.</span><span>Разрабатываем сайты, приложения и CRM.</span></p>
           </div>
           <PointerArtwork className="archive-company-art" paused={reduce}>
             <img src={companyArt} width="1280" height="1120" loading="lazy" decoding="async" alt="" draggable={false}/>
@@ -114,7 +114,7 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
       <section className="archive-services" id="services">
 
         <div className="archive-container">
-        <div className="archive-section-heading"><h2>Что мы создаём для бизнеса</h2><a className="archive-action archive-mint" href="/service#service-products">Открыть каталог</a></div>
+        <div className="archive-section-heading"><h2>Что мы создаём для бизнеса</h2><a className="archive-action archive-mint" href="/service#service-products">Открыть каталог</a></div>
         <div className="archive-service-grid">{services.map(({kind,title,href,art})=>
           <a className="archive-service" key={title} href={href+"#service-products"}>
             <h3>{title}</h3><span className="archive-service-arrow"><ArrowRight size={19} aria-hidden="true"/></span>
@@ -126,7 +126,7 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
       <section className="archive-idea" id="project-idea">
 
         <ArchiveIdeaObject paused={reduce}/>
-        <div className="archive-idea-copy"><h2>Есть идея для проекта?</h2><p>Коротко расскажите о задаче — подскажем, с чего начать.</p>
+        <div className="archive-idea-copy"><h2>Есть идея для проекта?</h2><p>Коротко расскажите о задаче — подскажем, с чего начать.</p>
           <button className="archive-action archive-mint" onClick={()=>onRequest()}>Обсудить проект</button></div>
       </section>
 
@@ -136,10 +136,10 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
     <section className="archive-calculator" id="calculator">
 
       <div className="archive-container archive-calculator-inner">
-        <div><h2>Рассчитайте<br/> стоимость проекта</h2><p>Выберите тип проекта, объём работ и дополнительные функции.</p>
+        <div><h2>Рассчитайте стоимость проекта</h2><p>Выберите тип проекта, объём работ и дополнительные функции.</p>
           <div className="archive-actions">
             <a className="archive-action archive-mint" href="/calculator">Открыть калькулятор</a>
-            {!publicOnly&&<button className="archive-action archive-outline" onClick={openLogin}>Войти в кабинет</button>}
+            {!publicOnly&&<button className="archive-action archive-outline" onClick={openLogin}>Войти в кабинет</button>}
           </div>
         </div>
         <ArchiveEstimator paused={reduce}/>

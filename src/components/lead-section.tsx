@@ -23,7 +23,7 @@ export function ProjectContact({prefill,containerRef}:{
   return <div className="archive-contact" id="contacts" ref={containerRef}>
     <div className="archive-container">
       {publicOnly?<section id="request" className="lead-section" aria-labelledby="request-title">
-        <div className="lead-intro"><h2 id="request-title">Давайте обсудим ваш проект</h2><p>Свяжитесь с нами напрямую.</p></div>
+        <div className="lead-intro"><h2 id="request-title">Давайте обсудим ваш проект</h2><p>Свяжитесь с нами напрямую.</p></div>
         <div className="lead-contact"><ul>{projectContacts.map(({name,phone,displayPhone,telegram})=><li key={name}>
           <strong>{name}</strong><div><a href={'tel:'+phone}>{displayPhone}</a><a href={'https://t.me/'+telegram} target="_blank" rel="noopener noreferrer">@{telegram}</a></div>
         </li>)}</ul></div>
@@ -135,11 +135,11 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
   return <section className={'lead-section'+(layout==='compact'?' lead-section-compact':'')} id={id} aria-labelledby={id+"-title"}>
     <div className="lead-intro">
       <h2 id={id+"-title"}>{heading}</h2>
-      <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':<>Расскажите, что хотите реализовать.<br/>Подберём решение и уточним, сколько займёт работа.</>}</p>
+      <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':<>Расскажите, что хотите реализовать.<br/>Подберём решение и уточним, сколько займёт работа.</>}</p>
       {layout==='standard' && <ol className="lead-steps">
         <li><MessageSquare size={20}/><div><strong>Уточним задачу</strong><span>Свяжемся удобным для вас способом.</span></div></li>
-        <li><ClipboardList size={20}/><div><strong>Подготовим предложение</strong><span>Опишем состав работ, стоимость и сроки.</span></div></li>
-        <li><CheckCircle2 size={20}/><div><strong>Согласуем старт</strong><span>Зафиксируем договорённости и начнём работу.</span></div></li>
+        <li><ClipboardList size={20}/><div><strong>Подготовим предложение</strong><span>Опишем состав работ, стоимость и сроки.</span></div></li>
+        <li><CheckCircle2 size={20}/><div><strong>Согласуем старт</strong><span>Зафиксируем договорённости и начнём работу.</span></div></li>
       </ol>}
       {layout==='home' && contactLinks}
       {introExtra}
@@ -148,7 +148,7 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
       {result ? <div className="lead-success lead-request-confirmation" ref={status} tabIndex={-1} role="status">
         <CheckCircle2 size={36} aria-hidden="true"/>
         <h3>Заявка принята</h3>
-        <p>Мы свяжемся с вами по указанному контакту.</p>
+        <p>Мы свяжемся с вами по указанному контакту.</p>
         <div className="lead-request-number"><span>Номер заявки</span><strong>{result}</strong></div>
       </div> :
       <form className="lead-fields" onSubmit={submit}>
@@ -163,7 +163,7 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
             placeholder={{Телефон:'+7 (___) ___-__-__',Почта:'name@example.ru',Telegram:'@имя',ВКонтакте:'vk.com/id'}[method]}/>
         </label>
         <StudioSelect label="Что нужно" value={service} onChange={setService} placeholder="Выберите услугу" groups={[{choices:selectOptions.map(value => ({value,label:value}))}]}/>
-        <label>Коротко о задаче<textarea name="description" rows={layout==='home' ? (prefill?.description ? 6 : 3) : (prefill ? 7 : 4)} minLength={10} maxLength={4400} value={description}
+        <label>Коротко о задаче<textarea name="description" rows={layout==='home' ? (prefill?.description ? 6 : 3) : (prefill ? 7 : 4)} minLength={10} maxLength={4400} value={description}
           onChange={event => setDescription(event.target.value)} placeholder={layout==='home'?'Опишите задачу, цели и важные детали':'Что должно получиться и когда это нужно?'} required/></label>
         <ConsentLabel purpose="для ответа на обращение"/>
         {error && <p role="alert" className="error">{error}</p>}

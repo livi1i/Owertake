@@ -24,7 +24,7 @@ html[data-theme="dark"] .interior-page {
 .interior-page > .interior-wrap {margin-block:clamp(26px,4.2vw,68px)}
 .interior-page :is(h1,h2,h3) {
   font-family:"Golos Text",system-ui,sans-serif;
-  letter-spacing:-.048em;
+  letter-spacing:var(--tracking-heading);
   line-height:1.06;
 }
 .interior-page h2 {font-size:clamp(27px,3.3vw,48px);margin:0 0 .3em;font-weight:750}

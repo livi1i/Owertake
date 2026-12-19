@@ -64,21 +64,21 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
               <div className="demo-content">
                 <h2 tabIndex={-1} ref={titleRef}>{sections.find(item=>item.id===section)?.title}</h2>
                 <div className="demo-details" key={section}>
-                  {section==='overview'&&<div className="demo-panel"><strong>Ваше рабочее пространство</strong><p>Один активный проект, две заявки и три документа.</p><button className="demo-action" onClick={()=>navigate('projects')}>Открыть проект <ArrowRight size={15}/></button></div>}
+                  {section==='overview'&&<div className="demo-panel"><strong>Ваше рабочее пространство</strong><p>Один активный проект, две заявки и три документа.</p><button className="demo-action" onClick={()=>navigate('projects')}>Открыть проект <ArrowRight size={15}/></button></div>}
                   {section==='projects'&&<>
                     <div className="demo-panel demo-project">
-                      <div className="demo-project-title"><div className="demo-project-art"><Layers3 size={27}/></div><div><strong>Редизайн корпоративного сайта</strong><p><span className="demo-tag">В разработке</span> Веб-дизайн · UX/UI</p><div className="demo-progress"><progress value={72} max={100} aria-label="Готовность проекта"/> <b>72%</b></div></div></div>
+                      <div className="demo-project-title"><div className="demo-project-art"><Layers3 size={27}/></div><div><strong>Редизайн корпоративного сайта</strong><p><span className="demo-tag">В разработке</span> Веб-дизайн · UX/UI</p><div className="demo-progress"><progress value={72} max={100} aria-label="Готовность проекта"/> <b>72%</b></div></div></div>
                       <ol className="demo-stages">{stages.map((stage,index)=><li key={stage} data-state={index<2?'done':index===2?'current':'next'}><span>{index<2?<Check size={12}/>:index+1}</span>{stage}</li>)}</ol>
                     </div>
                     <div className="demo-shortcuts"><button onClick={()=>navigate('messages')}><MessageSquare size={16}/> Последние сообщения <ChevronRight size={13}/></button><button onClick={()=>navigate('documents')}><Folder size={16}/> Файлы проекта <ChevronRight size={13}/></button></div>
                   </>}
                   {section==='requests'&&requests.map(request=><details className="demo-panel demo-disclosure" key={request.title}><summary>{request.title}<span className="demo-tag">{request.status}</span></summary><p>{request.description}</p></details>)}
-                  {section==='messages'&&<div className="demo-panel"><strong>Команда ENOWAVE</strong><p>Привет! Макеты главной страницы согласованы. Начинаем разработку и сообщим, когда будет готова тестовая версия.</p><small>Сегодня, 14:27 · Редизайн корпоративного сайта</small></div>}
+                  {section==='messages'&&<div className="demo-panel"><strong>Команда ENOWAVE</strong><p>Привет! Макеты главной страницы согласованы. Начинаем разработку и сообщим, когда будет готова тестовая версия.</p><small>Сегодня, 14:27 · Редизайн корпоративного сайта</small></div>}
                   {section==='documents'&&<>
                     <div className="demo-filters" aria-label="Папки документов"><button type="button" aria-pressed={folder===null} onClick={()=>setFolder(null)}>Все документы</button>{folders.map((item,index)=><button type="button" key={item.title} aria-pressed={folder===index} onClick={()=>setFolder(index)}>{item.title}</button>)}</div>
                     <div className="demo-panel demo-files">{folders.filter((_,index)=>folder===null||folder===index).map(item=><details key={item.title} className="demo-disclosure"><summary><FileText size={16}/> {item.file}<span className="demo-tag">{item.type}</span></summary><p>{item.description}</p></details>)}</div>
                   </>}
-                  {section==='help'&&<div className="demo-panel"><strong>Как пользоваться кабинетом</strong><p>В «Проектах» видны этапы, в «Заявках» — ход дополнительных работ, а в «Документах» — материалы по проекту.</p></div>}
+                  {section==='help'&&<div className="demo-panel"><strong>Как пользоваться кабинетом</strong><p>В «Проектах» видны этапы, в «Заявках» — ход дополнительных работ, а в «Документах» — материалы по проекту.</p></div>}
                 </div>
               </div>
             </div>
@@ -92,7 +92,7 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
           <h2 id="account-feature-title">{register?'Ваши проекты в одном пространстве':'Познакомьтесь с кабинетом до регистрации'}</h2>
           {features.filter(feature=>feature.id!==(register?'requests':'documents')).map(({id,title,text})=><button type="button" key={id} onClick={()=>navigate(id,true)}><img src={featureArt[id]} alt="" loading="lazy"/><div><strong>{title}<ArrowRight size={20}/></strong><p>{text}</p></div></button>)}
         </div>
-        <p className="account-demo-note"><button type="button" className="demo-action" onClick={()=>navigate(register?'documents':'projects',true)}>Попробовать без регистрации <ArrowRight size={16}/></button> Переключайте разделы. Все данные в демо вымышлены.</p>
+        <p className="account-demo-note"><button type="button" className="demo-action" onClick={()=>navigate(register?'documents':'projects',true)}>Попробовать без регистрации <ArrowRight size={16}/></button> Переключайте разделы. Все данные в демо вымышлены.</p>
       </div>
     </section>
   </main>;

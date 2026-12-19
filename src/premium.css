@@ -323,7 +323,7 @@ h2 {
 }
 .service-card h3 {
   font-size: 19px;
-  letter-spacing: -0.65px;
+  letter-spacing:var(--tracking-heading);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -1109,7 +1109,7 @@ h2 {
 .website-design h3 em {
   font-family: Georgia, serif;
   font-weight: 400;
-  letter-spacing: -2px;
+  letter-spacing:var(--tracking-heading);
 }
 .architecture {
   position: absolute;
@@ -1317,13 +1317,13 @@ h2 {
 }
 .design-2 h3 {
   font-size: 59px;
-  letter-spacing: -3px;
+  letter-spacing:var(--tracking-heading);
   z-index: 2;
 }
 .design-2 h3 em {
   color: #7d67ad;
   font-style: italic;
-  letter-spacing: -4px;
+  letter-spacing:var(--tracking-heading);
 }
 .form-ribbon {
   position: absolute;
@@ -1491,7 +1491,7 @@ h2 {
 .project-info h3 {
   font-size: 21px;
   font-weight: 450;
-  letter-spacing: -0.7px;
+  letter-spacing:var(--tracking-heading);
 }
 .project-info > span {
   font-size: 10px;
@@ -1617,7 +1617,7 @@ h2 {
 .process-item h3 {
   font-size: 18px;
   font-weight: 450;
-  letter-spacing: -0.6px;
+  letter-spacing:var(--tracking-heading);
 }
 .process-item p {
   font-size: 13px;
@@ -1673,7 +1673,7 @@ h2 {
 }
 .contact-section h2 {
   font-weight: 450;
-  letter-spacing: -3px;
+  letter-spacing:var(--tracking-heading);
 }
 .contact-section:after {
   animation: contact-breathe 12s ease-in-out infinite;
@@ -2469,7 +2469,7 @@ h2 {
     letter-spacing: -2.6px;
   }
   .design-2 h3 em {
-    letter-spacing: -3px;
+    letter-spacing:var(--tracking-heading);
   }
   .form-ribbon {
     scale: 0.7;
@@ -2843,7 +2843,7 @@ h2 {
   }
   .service-card h3 {
     font-size: 21px;
-    letter-spacing: -0.7px;
+    letter-spacing:var(--tracking-heading);
   }
   .service-card p {
     font-size: 14px;

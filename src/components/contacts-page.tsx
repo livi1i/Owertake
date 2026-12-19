@@ -60,11 +60,11 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
   };
   return <main className="interior-page contact-interior contacts-showcase" id="main">
     <InteriorHero title="Контакты"
-      description={<><h2>Давайте обсудим вашу задачу</h2><p>Расскажите о проекте, идее или задаче — мы свяжемся с вами, уточним детали и предложим подходящее решение.</p></>}
+      description={<><h2>Давайте обсудим вашу задачу</h2><p>Кратко опишите задачу. Мы свяжемся с вами, уточним детали и предложим, с чего начать.</p></>}
       discuss
       art={<ContactArtwork name="hero" eager/>}/>
     <section className="interior-wrap contact-channels" aria-labelledby="contact-channels-title">
-      <div className="contact-channel-heading"><h2 id="contact-channels-title">Выберите удобный<br/>способ связи</h2>
+      <div className="contact-channel-heading"><h2 id="contact-channels-title">Выберите удобный способ связи</h2>
       </div>
       <div className="contact-channel-grid">{channels.map(({title,text,art},index)=><button type="button" className="contact-channel" aria-haspopup="dialog" onClick={()=>showChannel(index)} key={title}>
         <img src={art} alt="" width={136} height={110} loading="lazy" decoding="async"/>
@@ -77,10 +77,10 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
             <h2 id="contact-picker-title">{channels[selected].title}</h2>
             <button type="button" autoFocus aria-label="Закрыть окно" onClick={()=>dialog.current?.close()}><X size={20}/></button>
           </div>
-          {selected===3&&<p>Напишите или позвоните нам. Договоримся о времени личной встречи в Пскове.</p>}
+          {selected===3&&<p>Напишите или позвоните нам. Договоримся о времени личной встречи в Пскове.</p>}
           {selected===1 ? <div className="contact-email-actions">
             <a className="contact-picker-link" href={webmailCompose.href} target="_blank" rel="noopener noreferrer"><Mail size={19} aria-hidden="true"/>{agencyEmail}</a>
-            <p>Откроется черновик в Почте Mail. Может потребоваться вход.</p>
+            <p>Откроется черновик в Почте Mail. Может потребоваться вход.</p>
           </div> :
             people.map(person=><div className="contact-picker-person" key={person.name}>
               <strong>{person.name}</strong>
@@ -99,22 +99,22 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
       </section>
     </div>
     <section className="interior-wrap contact-meetings" id="meetings" aria-labelledby="contact-meetings-title">
-      <div><h2 id="contact-meetings-title">Встречаемся<br/>лично и онлайн</h2>
-        <p>Проводим встречи в Пскове по предварительной договорённости и в онлайн-формате в удобное для вас время.</p>
-        <div className="contact-meeting-actions"><a href={publicOnly?"#request":"#office-map"} onClick={()=>{if(!publicOnly)setMapOpen(true);}}><span><MapPin size={22} aria-hidden="true"/></span>Встречи<br/>в Пскове</a>
+      <div><h2 id="contact-meetings-title">Встречаемся лично и онлайн</h2>
+        <p>Проводим встречи в Пскове по предварительной договорённости и в онлайн-формате в удобное для вас время.</p>
+        <div className="contact-meeting-actions"><a href={publicOnly?"#request":"#office-map"} onClick={()=>{if(!publicOnly)setMapOpen(true);}}><span><MapPin size={22} aria-hidden="true"/></span>Встречи в Пскове</a>
         <a href="#request"><span><Video size={22} aria-hidden="true"/></span>Онлайн-<br/>конференции</a></div>
       </div>
       <ContactArtwork name="meeting"/>
       {!publicOnly&&<details className="contact-map-details" id="office-map" open={mapOpen} onToggle={event=>setMapOpen(event.currentTarget.open)}>
-        <summary><MapPin size={22} aria-hidden="true"/><span>Офис на карте</span><Plus size={19} aria-hidden="true"/></summary>
+        <summary><MapPin size={22} aria-hidden="true"/><span>Офис на карте</span><Plus size={19} aria-hidden="true"/></summary>
         {contacts.hours&&<p>Часы приёма · {contacts.hours}</p>}
         {mapOpen && <OfficeMap address={address}/>}
       </details>}
     </section>
     <section className="contact-faq" aria-labelledby="contact-faq-title">
       <div className="interior-wrap contact-faq-grid">
-        <div><h2 id="contact-faq-title">Частые<br/>вопросы</h2>
-          <p>Ответы на популярные вопросы о сотрудничестве, процессе работы и запуске проектов.</p>
+        <div><h2 id="contact-faq-title">Частые вопросы</h2>
+          <p>Ответы на популярные вопросы о сотрудничестве, процессе работы и запуске проектов.</p>
           <ContactArtwork name="faq"/>
         </div>
         <div className="contact-faq-items">{questions.map(({Icon,title,answer})=><details key={title}>

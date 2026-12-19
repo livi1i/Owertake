@@ -141,7 +141,7 @@ function PortfolioProcess({effectsPaused}:{effectsPaused:boolean}) {
   const paused=useArchivePause(effectsPaused);
   const {track,active}=useStageCycle(stages.length,paused);
   return <section className="interior-wrap portfolio-process" aria-labelledby="portfolio-process-heading">
-    <div className="portfolio-process-heading"><h2 id="portfolio-process-heading">От идеи до результата</h2><p>Превращаем задачу в готовый цифровой продукт — поэтапно и с вниманием к деталям.</p></div>
+    <div className="portfolio-process-heading"><h2 id="portfolio-process-heading">От идеи до результата</h2><p>Превращаем задачу в готовый цифровой продукт — поэтапно и с вниманием к деталям.</p></div>
     <ol ref={track} data-playing={!paused}>{stages.map(({title,text,visual},index)=><li key={title}
       data-current={!paused&&active===index} data-complete={paused||active>=index}>
       <div className="portfolio-process-art" aria-hidden="true">{visual}{index<stages.length-1&&<span className="portfolio-process-arrow"><ArrowRight size={19}/></span>}</div>
@@ -166,7 +166,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
   const wheel=botAddress?.hostname==='t.me'&&botAddress.pathname==='/randweelore_bot';
 
   if(status==='loading') return <main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>;
-  const feedback=status==='error'?<div role="alert"><p>Не удалось загрузить проекты.</p>
+  const feedback=status==='error'?<div role="alert"><p>Не удалось загрузить проекты.</p>
     <button type="button" className="interior-primary" onClick={onRetry}>Повторить</button></div>:null;
 
   if (slug && project && !feedback && !project.concept && storyData[slug]) {
@@ -180,7 +180,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
   return <main className={`interior-page portfolio-interior${slug?'':' portfolio-showcase'}`} id="main">
     {!slug&&<>
       <InteriorHero title="Портфолио"
-        description={<p>Реальные проекты для бизнеса: сайты, Mini Apps, CRM и интеграции, которые решают задачи и помогают достигать бизнес-целей.</p>}
+        description={<p>Реальные проекты для бизнеса: сайты, Mini Apps, CRM и интеграции, которые решают задачи и помогают достигать бизнес-целей.</p>}
         discuss
         art={<PortfolioGlass/>}/>
       <section className="interior-wrap portfolio-projects" id="portfolio-cases" aria-labelledby="portfolio-cases-heading">
@@ -192,13 +192,13 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
         {feedback||<>
           {filtered.length?<div className="interior-case-grid" data-filtered={category!=='Все проекты'}>
             {filtered.map((item,index)=><Reveal className="interior-case-reveal" key={projectSlug(item)} delay={Math.min(index,3)*75}><CaseTile project={item}/></Reveal>)}
-          </div>:<p>В этой категории пока нет опубликованных проектов.</p>}
+          </div>:<p>В этой категории пока нет опубликованных проектов.</p>}
         </>}
       </section>
       <PortfolioProcess effectsPaused={effectsPaused}/>
       <section className="interior-wrap portfolio-project-cta" aria-labelledby="portfolio-cta-heading">
         <div className="portfolio-cta-copy"><h2 id="portfolio-cta-heading">Ваш проект<br/>следующий</h2>
-        <p>Так давайте же добавим его в наше портфолио.</p>
+        <p>Так давайте же добавим его в наше портфолио.</p>
         <a className="interior-primary" href="#request">Обсудить проект <ArrowRight size={18}/></a></div>
         <PointerArtwork className="portfolio-cta-arrow">
           <img src={arrowArt} alt="" loading="lazy" decoding="async" draggable={false}/>
@@ -223,6 +223,6 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
       </div>
       <InteriorCTA title="Есть похожая задача?" description="Расскажите, какую задачу должен решить ваш продукт."/>
       <ProjectContact contacts={contacts}/>
-    </>:<div className="interior-wrap interior-case-status"><h1>Проект не найден</h1><a className="interior-primary" href="/portfolio">Открыть портфолио</a></div>)}
+    </>:<div className="interior-wrap interior-case-status"><h1>Проект не найден</h1><a className="interior-primary" href="/portfolio">Открыть портфолио</a></div>)}
   </main>;
 }

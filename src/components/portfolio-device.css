@@ -45,7 +45,7 @@
 .portfolio-scroll-head,.portfolio-scroll-footer {
   margin-inline:var(--portfolio-edge);display:flex;gap:18px;align-items:center;justify-content:space-between;
 }
-.home-portfolio-scroll .portfolio-scroll-head h2 {font-size:clamp(36px,6vw,94px);line-height:1;letter-spacing:-.065em;margin:0}
+.home-portfolio-scroll .portfolio-scroll-head h2 {font-size:clamp(36px,6vw,94px);line-height:1;letter-spacing:var(--tracking-heading);margin:0}
 .portfolio-scroll-count {margin-left:auto;color:#0a4569;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
 .portfolio-scroll-mask {overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0}
 .portfolio-scroll-track {
@@ -62,7 +62,7 @@
 .portfolio-scroll-card .portfolio-device {width:min(90%,calc(66svh - 10px),640px);margin-block:auto}
 .portfolio-scroll-card .portfolio-device[data-device=phone] {width:min(45%,calc(26svh - 18px),234px)}
 .portfolio-scroll-copy {display:flex;justify-content:space-between;align-items:start;gap:8px}
-.portfolio-scroll-copy h3 {margin:0;font-size:clamp(19px,2.4vw,38px);letter-spacing:-.04em;line-height:1.12}
+.portfolio-scroll-copy h3 {margin:0;font-size:clamp(19px,2.4vw,38px);letter-spacing:var(--tracking-heading);line-height:1.12}
 .portfolio-scroll-copy p {margin:5px 0 0;color:#34576f;font-size:clamp(.8rem,1.1vw,1rem)}
 .portfolio-device-open,.portfolio-scroll-controls button {
   flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid #77b7d2;
@@ -114,7 +114,7 @@ html:has(.home-case-dialog[open]) {overflow:hidden}
   border:1px solid #90c6df;border-radius:50%;background:#f1fcff;color:#064673;cursor:pointer;
 }
 .home-case-close:hover {background:#a4ffe1}
-.home-case-copy h2 {font-size:clamp(25px,4vw,51px);line-height:1.05;letter-spacing:-.045em;margin:0 0 12px;overflow-wrap:anywhere}
+.home-case-copy h2 {font-size:clamp(25px,4vw,51px);line-height:1.05;letter-spacing:var(--tracking-heading);margin:0 0 12px;overflow-wrap:anywhere}
 .home-case-copy h3 {font-size:1rem;margin:0 0 4px}
 .home-case-copy p {color:#243b58;line-height:1.55;margin:0 0 14px}
 .home-case-copy .btn {margin-top:4px}

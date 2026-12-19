@@ -17,7 +17,7 @@ html[data-theme] .header .service-menu[open] .service-menu-panel {animation:prod
 .service-menu-heading {padding-bottom:14px}
 html[data-theme] .header .service-menu .service-menu-heading > strong {
   font-family:"Archive Montserrat","Golos Text",system-ui,sans-serif;font-weight:800;
-  color:#08293b;font-size:clamp(.93rem,2vw,1.3rem);letter-spacing:-.035em;
+  color:#08293b;font-size:clamp(.93rem,2vw,1.3rem);letter-spacing:var(--tracking-heading);
 }
 html[data-theme] .header .nav .service-menu .service-menu-heading .menu-catalog-link {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;flex:none;
@@ -107,7 +107,7 @@ html[data-theme] .header .service-menu .service-menu-grid > a {
   background:none;
   box-shadow:none;
 }
-html[data-theme] .header .service-menu .service-menu-grid > a strong {font-size:clamp(12px,1vw,16px);letter-spacing:-.03em}
+html[data-theme] .header .service-menu .service-menu-grid > a strong {font-size:clamp(12px,1vw,16px);letter-spacing:var(--tracking-heading)}
 html[data-theme] .header .service-menu .service-menu-grid .service-menu-icon {
   width:76px;height:66px;background:none;border:0;box-shadow:none;
 }

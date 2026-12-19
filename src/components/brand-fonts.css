@@ -16,3 +16,10 @@
   font-family:Archive Outfit;font-style:normal;font-weight:800;font-display:swap;
   src:url('../assets/outfit-latin-800-normal.woff2') format('woff2');
 }
+
+/* Use built-in font spacing for heavy headings. */
+:root {--tracking-heading:0;--tracking-body:normal}
+:lang(ru) :is(h1,h2,h3) {text-wrap:balance}
+:lang(ru) :is(p,li) {text-wrap:pretty}
+:lang(ru) :is(code,a[href^="mailto:"],a[href^="https://"]) {overflow-wrap:anywhere}
+html[data-theme] :is(main,footer) :is(h1,h2,h3,h4,h5,h6):not(.archive-wordmark) {letter-spacing:var(--tracking-heading)}

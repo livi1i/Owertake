@@ -1,5 +1,5 @@
 html[data-theme] .contacts-showcase {background:#e2f1fc;font-family:Onest,Arial,sans-serif}
-.contacts-showcase :is(h1,h2,h3) {font-family:"Archive Montserrat",Onest,Arial,sans-serif;font-weight:800;letter-spacing:-.055em}
+.contacts-showcase :is(h1,h2,h3) {font-family:"Archive Montserrat",Onest,Arial,sans-serif;font-weight:800;letter-spacing:var(--tracking-heading)}
 html[data-theme] .contacts-showcase > .interior-hero,.contact-faq,.contacts-showcase .lead-section-compact {
   color:#f1fcff;background:radial-gradient(ellipse at 87% 90%,#06566e,transparent 58%),linear-gradient(112deg,#021b3e,#032a44 82%,#034864);
 }
@@ -169,3 +169,4 @@ button.contact-channel {
 @keyframes contact-backdrop-in {from{opacity:0}}
 .contact-email-actions p {margin:14px 0 0;font-size:.88rem;color:#31546c}
 @media(prefers-reduced-motion:reduce) {.contact-picker[open]::backdrop {animation:none}}
+.contact-channel-heading h2,.contact-meetings h2 {white-space:normal}

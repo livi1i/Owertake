@@ -137,7 +137,7 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
     <header className="interior-hero products-showcase-hero site-hero-with-discuss">
       <div className="interior-hero-grid">
         <div className="interior-hero-copy products-hero-copy">
-          <h1>{servicePage?.title ?? pageService?.name ?? <>Продукты<br/>и решения</>}</h1>
+          <h1>{servicePage?.title ?? pageService?.name ?? <>Продукты<br/>и решения</>}</h1>
           <p>{servicePage?.description ?? pageService?.description ?? 'Готовые продукты, комплекты и индивидуальные решения для бизнеса. Проектируем, интегрируем и сопровождаем системы под ваши задачи.'}</p>
         </div>
         <PointerArtwork className="interior-hero-art products-hero-art"><img src={heroGlass} alt="" width={1671} height={941} fetchPriority="high"/></PointerArtwork>
@@ -150,8 +150,8 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
     {servicePage && <section className="interior-wrap service-search-detail" aria-label="Об услуге">
       <div className="service-search-copy">
         {servicePage.sections.map(([title,description])=><section key={title}><h2>{title}</h2><p>{description}</p></section>)}
-        {pageService && <section><h2>Что входит в услугу</h2><p>{pageService.includes.split(';').join(', ')}.</p>{pageService.options && <p>Дополнительно по согласованию: {pageService.options.split(';').join(', ')}.</p>}</section>}
-        <section><h2>Другие решения для бизнеса</h2><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта'&&item.slug!==pageService?.slug&&(item.category===pageService?.category||['corporate','crm','telegram'].includes(item.slug))).slice(0,6).map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul><a href="/portfolio">Посмотреть выполненные проекты</a> · <a href="/contacts">Обсудить задачу в Пскове</a></section>
+        {pageService && <section><h2>Что входит в услугу</h2><p>{pageService.includes.split(';').join(', ')}.</p>{pageService.options && <p>Дополнительно по согласованию: {pageService.options.split(';').join(', ')}.</p>}</section>}
+        <section><h2>Другие решения для бизнеса</h2><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта'&&item.slug!==pageService?.slug&&(item.category===pageService?.category||['corporate','crm','telegram'].includes(item.slug))).slice(0,6).map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul><a href="/portfolio">Посмотреть выполненные проекты</a> · <a href="/contacts">Обсудить задачу в Пскове</a></section>
       </div>
       {serviceOffers.length>0 && <aside aria-label="Примеры стоимости">
         <h2>Примеры стоимости</h2>
@@ -163,7 +163,7 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
     <section className="products-directions" id="service-products" aria-labelledby="product-list-title">
       <div className="interior-wrap products-chapter">
       <div className="product-section-heading"><h2 id="product-list-title">Каталог продуктов</h2>
-        <p>Выберите направление, чтобы сравнить услуги, состав работ и цены.</p></div>
+        <p>Выберите направление, чтобы сравнить услуги, состав работ и цены.</p></div>
       <div className="product-catalog-layout">
       <div className="product-catalog-filters" role="group" aria-label="Фильтр направлений">
         <button type="button" aria-pressed={category==='Все'} onClick={()=>selectCategory('Все')}><LayoutGrid size={19} aria-hidden="true"/>Все продукты</button>
@@ -178,7 +178,7 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
             <ServiceCard key={service.slug} service={service} prices={prices} onSelect={()=>selectService(service)}/>)}</div> :
           <DirectionOffers key={category} services={found} selected={selectedSlug} select={setSelectedSlug} prices={prices}
             configure={configureOffer} category={category}/> :
-        <div className="catalog-empty"><h3>В этом направлении пока нет решений</h3><button className="secondary-panel" onClick={()=>selectCategory('Все')}>Сбросить фильтр</button></div>}
+        <div className="catalog-empty"><h3>В этом направлении пока нет решений</h3><button className="secondary-panel" onClick={()=>selectCategory('Все')}>Сбросить фильтр</button></div>}
       {!loading && !error && category==='Все' &&
         <CatalogPager page={activePage} pages={catalogPages} change={setCatalogPage} label="Страницы каталога продуктов"/>}
       </div>
@@ -239,7 +239,7 @@ function DirectionOffers({services,selected,select,prices,configure,category}:{
               <img src={offerArt} width={480} height={320} loading="lazy" decoding="async" alt=""/>}</div>
             <h4>{offer.name}</h4><p>{offer.scope}</p>
             <strong>{offerPrice(offer)}</strong>
-            <button type="button" className="interior-primary" disabled={!available} onClick={()=>configure(offer)}>Добавить в расчёт</button>
+            <button type="button" className="interior-primary" disabled={!available} onClick={()=>configure(offer)}>Добавить в расчёт</button>
           </article>;
         })}
         {!offers.length && <article className="website-offer">
@@ -271,7 +271,7 @@ function FullPrice({prices,contacts}:{prices:PriceOverrides;contacts:Record<stri
       <div className="interior-hero-grid">
         <div className="interior-hero-copy products-hero-copy">
           <h1>Прайс услуг</h1>
-          <p>Посмотрите состав работ и цены. У ежемесячных, годовых и почасовых услуг указан период оплаты.</p>
+          <p>Посмотрите состав работ и цены. У ежемесячных, годовых и почасовых услуг указан период оплаты.</p>
           <div className="products-actions"><a className="interior-primary" href="#pricebook">Смотреть услуги <ArrowRight size={17}/></a><a className="products-outline" href="/service#calculator">Собрать решение</a></div>
         </div>
         <HeroDiscussLink/>
@@ -293,7 +293,7 @@ function PricePreview({prices,open}:{prices:PriceOverrides;open:(product:Product
   return <section className="product-price-preview" id="pricebook" aria-labelledby="price-preview-title">
     <div className="interior-wrap price-preview-layout">
       <header><h2 id="price-preview-title">Прайс услуг</h2>
-        <p>Прозрачное ценообразование с понятной структурой — все услуги сгруппированы по направлениям.</p>
+        <p>Прозрачное ценообразование с понятной структурой — все услуги сгруппированы по направлениям.</p>
         <a href="/price" className="interior-primary">Открыть полный прайс</a></header>
       <div className="price-preview-grid">
         {items.map(item=>{

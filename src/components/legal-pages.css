@@ -16,7 +16,7 @@
   margin:.28em 0;
   max-width:22ch;
   font:800 clamp(1.95rem,5.5vw,5.3rem)/1.04 "Archive Montserrat",Onest,sans-serif;
-  letter-spacing:-.05em;
+  letter-spacing:var(--tracking-heading);
   overflow-wrap:anywhere;
 }
 .legal-hero p {max-width:62ch;margin:.8rem 0 0;color:#e3f5ff;font-size:clamp(1rem,1.6vw,1.26rem);line-height:1.55}
@@ -58,7 +58,7 @@
 .legal-page .legal-panel {padding:clamp(18px,4vw,56px);min-width:0}
 html[data-theme] .legal-page article.legal-panel {background:#f4faff;color:#080e23;border-color:#c8e4ed;box-shadow:none}
 .legal-panel section {max-width:76ch;padding:clamp(20px,3vw,34px) 0;border-bottom:1px solid #c8e4ed}
-.legal-panel h2,.legal-contact h2 {margin:0 0 .65em;font:750 clamp(1.15rem,2.1vw,1.8rem)/1.2 "Archive Montserrat",Onest,sans-serif;letter-spacing:-.023em}
+.legal-panel h2,.legal-contact h2 {margin:0 0 .65em;font:750 clamp(1.15rem,2.1vw,1.8rem)/1.2 "Archive Montserrat",Onest,sans-serif;letter-spacing:var(--tracking-heading)}
 .legal-panel p {margin:0 0 .8em;color:#243b58;font-size:clamp(.97rem,1.24vw,1.1rem);line-height:1.68}
 .legal-panel p:last-child {margin-bottom:0}
 .legal-summary {max-width:76ch;padding:clamp(14px,2.1vw,25px);border:1px solid #9de0ce;border-radius:17px;background:#def6f0}

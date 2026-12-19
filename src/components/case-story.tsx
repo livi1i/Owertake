@@ -79,7 +79,7 @@ export function CaseStory({project,slug,next,paused,cover}:{project:PortfolioPro
         <div><h2>Как это работает</h2>
           {review.features.map(({Icon,title,text},i)=><div className="story-row" key={title}>
             <button aria-expanded={open===i} aria-controls={'feature-'+i} onClick={()=>setOpen(open===i?-1:i)}>
-              <Icon size={22}/>{title}<Plus size={20}/>
+              <Icon size={22}/><span>{title}</span><Plus size={20}/>
             </button>
             <div id={'feature-'+i} aria-hidden={open!==i}><p>{text}</p></div>
           </div>)}
@@ -128,7 +128,7 @@ function HolodilkaStory({project,next,cover,screen,paused}:{project:PortfolioPro
         <div className="holodilka-interface">
           <a className="holodilka-screen" href={screen} target="_blank" rel="noopener noreferrer">
             <img src={screen} alt="Интерфейс каталога холодильного оборудования"/>
-            <span>Открыть скриншот в полном размере</span>
+            <span>Открыть скриншот в полном размере</span>
           </a>
           <div>
             <div className="holodilka-options" role="group" aria-label="Возможности каталога">
@@ -142,7 +142,7 @@ function HolodilkaStory({project,next,cover,screen,paused}:{project:PortfolioPro
         </div>
       </section>
       <section className="holodilka-panel holodilka-journey">
-        <h2>От поиска до заявки</h2>
+        <h2>От поиска до заявки</h2>
         <div className="holodilka-options" role="group" aria-label="Этапы подбора">
           {review.path.map((title,index)=><button type="button" key={title} aria-pressed={step===index}
             aria-controls="holodilka-step" onClick={()=>setStep(index)}>{title}</button>)}
