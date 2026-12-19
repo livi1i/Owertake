@@ -46,13 +46,13 @@ function AboutArtwork({name,eager=false}:{name:keyof typeof artwork;eager?:boole
 
 export function AboutPage({contacts}:{contacts:Record<string,string>}) {
   return <main id="main" className="interior-page company-interior about-showcase">
-    <InteriorHero title="О компании"
-      description={<><h2>Создаём цифровые продукты под задачи бизнеса</h2><p>Мы современное независимое цифровое агентство ENOWAVE. Проектируем, дизайним и разрабатываем веб-сервисы, Mini Apps и интеграции, которые помогают бизнесу развиваться.</p></>}
+    <InteriorHero title="О компании"
+      description={<><h2>Создаём цифровые продукты под задачи бизнеса</h2><p>Мы современное независимое цифровое агентство ENOWAVE. Проектируем, дизайним и разрабатываем веб-сервисы, Mini Apps и интеграции, которые помогают бизнесу развиваться.</p></>}
       discuss
       art={<AboutArtwork name="hero" eager/>}/>
     <section className="interior-wrap company-intro company-split" aria-labelledby="company-intro-title">
       <div><h2 id="company-intro-title">Больше, чем разработка</h2>
-      <p>Мы решаем бизнес-задачи через цифровые продукты. Объединяем аналитику, дизайн и технологии, чтобы запускать эффективные и удобные решения.</p></div>
+      <p>Мы решаем бизнес-задачи через цифровые продукты. Объединяем аналитику, дизайн и технологии, чтобы запускать эффективные и удобные решения.</p></div>
       <AboutArtwork name="intro"/>
     </section>
     <section className="interior-wrap company-competencies" aria-labelledby="company-competencies-title">

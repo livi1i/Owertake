@@ -89,8 +89,8 @@ export function Dashboard({
         <section className="page-banner cabinet-entry-panel" data-enter>
           <div>
             <h1>Личный кабинет</h1>
-            <p>Проверяйте статус проекта, обсуждайте правки и находите материалы в одном месте.</p>
-            <button className="btn purple" onClick={login}><ArrowUpRight size={18}/> Войти в кабинет</button>
+            <p>Проверяйте статус проекта, обсуждайте правки и находите материалы в одном месте.</p>
+            <button className="btn purple" onClick={login}><ArrowUpRight size={18}/> Войти в кабинет</button>
           </div>
           <span className="page-illustration" aria-hidden="true"><LockKeyhole size={48}/></span>
         </section>
@@ -151,7 +151,7 @@ export function Dashboard({
           transition={{duration:.28,ease:[.22,1,.36,1]}}>
           <div>
             <h1>{tab === "overview" ? "Обзор проектов" : tabs.find(t => t.id === tab)?.label}</h1>
-            {tab === "overview" && <p>Статусы проектов, документы и переписка с командой.</p>}
+            {tab === "overview" && <p>Статусы проектов, документы и переписка с командой.</p>}
           </div>
           <button className="btn purple" onClick={order}><Plus size={17}/> Новая заявка</button>
         </motion.header>
@@ -167,7 +167,7 @@ export function Dashboard({
               </div>
               <div>
                 <Clock size={20} />
-                <span>В работе</span>
+                <span>В работе</span>
                 <b>
                   {
                     leads.filter(
@@ -634,7 +634,7 @@ function ContentEditor({
         }
       }}
     >
-      <h3>Контакты и реквизиты</h3>
+      <h3>Контакты и реквизиты</h3>
       <div className="form-grid">
         {[
           ["email", "Электронная почта"],
@@ -663,7 +663,7 @@ function ContentEditor({
         ))}
       </div>
       <h3>Публичные цены</h3>
-      <p className="muted">Укажите сумму в рублях. Пустое поле возвращает цену из исходной таблицы. Период оплаты и состав работ указаны в прайсе.</p>
+      <p className="muted">Укажите сумму в рублях. Пустое поле возвращает цену из исходной таблицы. Период оплаты и состав работ указаны в прайсе.</p>
       {[...defaultAgencyServices,{slug:"extra-work",name:"Дополнительные работы"}].map(service => {
         const offers = offersFor(service.slug);
         if (!offers.length) return null;
@@ -684,8 +684,8 @@ function ContentEditor({
           </div>
         </details>;
       })}
-      <h3>Реальные сайты и проекты</h3>
-      <p className="muted">Для живого просмотра достаточно названия, описания и HTTPS-ссылки. Скриншот не обязателен; внешний сайт загружается только по нажатию посетителя. Некоторые сайты запрещают встраивание — прямая ссылка остаётся доступной.</p>
+      <h3>Реальные сайты и проекты</h3>
+      <p className="muted">Для живого просмотра достаточно названия, описания и HTTPS-ссылки. Скриншот не обязателен; внешний сайт загружается только по нажатию посетителя. Некоторые сайты запрещают встраивание — прямая ссылка остаётся доступной.</p>
       <p className="muted">
         После подтверждения работы появятся в отдельной витрине реальных сайтов. Публикуйте
         только согласованные материалы. До отметки подтверждения проект виден только команде.
@@ -720,7 +720,7 @@ function ContentEditor({
             ),
           )}
           {([['slug','Адрес страницы (латиница, необязательно)'],['task','Задача'],['result','Результат — только подтверждённые сведения'],['technologies','Технологии — через запятую']] as const).map(([key,label])=><label key={key}>{label}<input maxLength={key==='slug'?60:1500} pattern={key==='slug'?'[a-z0-9]+(-[a-z0-9]+)*':undefined} value={p[key]||''} onChange={e=>setDraft({...draft,projects:draft.projects.map((v,j)=>i===j?{...v,[key]:e.target.value}:v)})}/></label>)}
-          <label className="checkbox"><input type="checkbox" checked={!!p.confirmed} onChange={e=>setDraft({...draft,projects:draft.projects.map((v,j)=>i===j?{...v,confirmed:e.target.checked}:v)})}/> Подтверждаю реальность проекта и согласование публикации материалов</label>
+          <label className="checkbox"><input type="checkbox" checked={!!p.confirmed} onChange={e=>setDraft({...draft,projects:draft.projects.map((v,j)=>i===j?{...v,confirmed:e.target.checked}:v)})}/> Подтверждаю реальность проекта и согласование публикации материалов</label>
           <button
             type="button"
             className="text-link"

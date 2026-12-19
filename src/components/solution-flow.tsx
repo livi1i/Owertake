@@ -63,7 +63,7 @@ export function BusinessGoals({choose,prices}:{choose:(items:Selection[])=>void;
   return <section id="business-goals" className="solution-light" aria-labelledby="business-goals-title">
     <div className="interior-wrap solution-split business-goals-layout">
       <div><h2 id="business-goals-title">Какую задачу хотите решить?</h2>
-      <p>Выберите цель — подберём подходящее решение и поможем с реализацией.</p>
+      <p>Выберите цель — подберём подходящее решение и поможем с реализацией.</p>
       <div className="goal-buttons" role="group" aria-label="Задача бизнеса">{goals.map(({id,name,description},i)=><button type="button" key={id} onClick={()=>setActive(i)} aria-pressed={i===active}>
         <img src={goalArtwork[`../assets/products/goal-${id}.webp`]} alt="" width={96} height={76} loading="lazy" decoding="async"/>
         <span><strong>{name}</strong><small>{description}</small></span>
@@ -102,8 +102,8 @@ export function SolutionBuilder({selection,change,prices,order}:{selection:Selec
   }
   return <div className="solution-night solution-builder quote-builder">
     <header className="quote-heading"><h2 id="catalog-calculator-title" tabIndex={-1}>Соберите своё решение</h2>
-      <p>Выберите нужные услуги и получите предварительный расчёт. Детали уточним при обсуждении.</p></header>
-    <div className="quote-options"><div className="quote-options-heading"><h3>Выберите продукты и решения</h3>
+      <p>Выберите нужные услуги и получите предварительный расчёт. Детали уточним при обсуждении.</p></header>
+    <div className="quote-options"><div className="quote-options-heading"><h3>Выберите продукты и решения</h3>
       <div className="quote-filters" role="group" aria-label="Направления калькулятора">{quoteFilters.map(option=>
         <button type="button" key={option} aria-pressed={filter===option} onClick={()=>{setFilter(option);setPage(0);}}>{option}</button>)}</div></div>
       <div className="quote-choices" key={filter+page}>{visibleChoices.map(choice=>{
@@ -139,7 +139,7 @@ export function SolutionBuilder({selection,change,prices,order}:{selection:Selec
       <div className="quote-total" role="status"><p>Примерная стоимость</p>
         {totals.map(({period,label,amount})=><div key={period}><strong>от {formatPrice(amount,period)}</strong>{totals.length>1&&<small>{label}</small>}</div>)}
         {!totals.length&&!unknown&&<div><strong>—</strong></div>}
-        {unknown&&<small>Уточним стоимость отдельных работ по задаче.</small>}
+        {unknown&&<small>Уточним стоимость отдельных работ по задаче.</small>}
       </div>
       {onsite&&<p className="quote-onsite-note">{onsitePriceTerms}</p>}
       <button type="button" className="interior-primary" disabled={!entries.length} onClick={send}>Обсудить расчёт</button>
@@ -161,8 +161,8 @@ export function ProductScenario({effectsPaused}:{effectsPaused:boolean}) {
   const {track,active}=useStageCycle(scenarioSteps.length,paused);
   return <section className="product-story" id="scenario" aria-labelledby="product-story-title">
     <div className="interior-wrap product-story-inner">
-      <header><h2 id="product-story-title">Как продукты работают вместе</h2>
-        <p>Единый процесс от заявки до ответа клиенту — быстро, автоматически и без потери обращений.</p></header>
+      <header><h2 id="product-story-title">Как продукты работают вместе</h2>
+        <p>Единый процесс от заявки до ответа клиенту — быстро, автоматически и без потери обращений.</p></header>
       <ol className="story-cards" ref={track}>
         {scenarioSteps.map((copy,index)=><li key={copy} data-current={!paused&&active===index} data-complete={paused||active>=index}>
           <div className="story-art" aria-hidden="true">
@@ -178,7 +178,7 @@ export function ProductScenario({effectsPaused}:{effectsPaused:boolean}) {
             </div>}
             {index===2&&<div className="story-device story-notification">
               <div className="story-notification-bar"><Send/> Telegram</div>
-              <div className="story-message"><strong>Новая заявка</strong><span><UserRound/> Клиент оставил контакты</span><span><Inbox/> Заявка уже в CRM</span></div>
+              <div className="story-message"><strong>Новая заявка</strong><span><UserRound/> Клиент оставил контакты</span><span><Inbox/> Заявка уже в CRM</span></div>
             </div>}
             {index===3&&<div className="story-device story-payment">
               <div className="story-notification-bar"><CreditCard/> Оплата</div>
@@ -214,7 +214,7 @@ export function SupportGrowth({effectsPaused,discuss}:{effectsPaused:boolean;dis
     <div className="interior-wrap products-support-layout">
       <div className="products-support-intro">
         <h2 id="products-support-title">Поддержка и развитие</h2>
-        <p>Обеспечиваем стабильную работу, быструю помощь и решение вопросов 24/7.</p>
+        <p>Обеспечиваем стабильную работу, быструю помощь и решение вопросов 24/7.</p>
         <ul className="products-support-benefits">{supportBenefits.map(({Icon,first,second})=>
           <li key={first}><Icon size={24} aria-hidden="true"/><span>{first}<br/>{second}</span></li>)}</ul>
         <div className="products-actions"><button type="button" onClick={discuss} className="interior-primary">Обсудить поддержку</button><a href="/service/support#service-products" className="products-outline">Подробнее</a></div>

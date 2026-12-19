@@ -12,7 +12,7 @@ const compactNotes = ['Уточняем цели и задачу.','Соглас
 
 export function ProcessSteps({compact=false}:{compact?:boolean}) {
   return <section className="section studio-process" id="approach" aria-labelledby="approach-title">
-    <Reveal><div className="studio-section-head"><h2 id="approach-title">Как мы работаем</h2>{!compact && <p>На каждом этапе вы видите результат и знаете, что дальше.</p>}</div></Reveal>
+    <Reveal><div className="studio-section-head"><h2 id="approach-title">Как мы работаем</h2>{!compact && <p>На каждом этапе вы видите результат и знаете, что дальше.</p>}</div></Reveal>
     <ol className="studio-process-grid">
       {steps.map(({Icon,title,text},index) => <li key={title}>
         <Reveal delay={index*95}>

@@ -13,7 +13,7 @@ export function SolutionCalculator({prices,onRequest}:{prices:PriceOverrides;onR
       <h3>Расчёт комплекта</h3>
       <div className="quote-pills" aria-label="Готовые комплекты">{businessSolutions.map((item,index)=>
         <button key={item.id} type="button" aria-pressed={selected===index} onClick={()=>{setSelected(index);setAddons([]);}}>{item.name}</button>)}</div>
-      <fieldset><legend>Добавить к комплекту</legend>
+      <fieldset><legend>Добавить к комплекту</legend>
         {solution.options.map(row=>{
           const offer=offerAt(row,prices);
           if(offer.period!=='once')return null;
@@ -24,7 +24,7 @@ export function SolutionCalculator({prices,onRequest}:{prices:PriceOverrides;onR
     <div className="solution-calculator-total">
       <p>Разовые работы</p><strong aria-live="polite">{quote.total}</strong>
       <ul>{quote.items.map(item=><li key={item.code}>{item.name}</li>)}</ul>
-      <button className="archive-action archive-mint" type="button" onClick={()=>onRequest(solution.name,quote.description)}>Перенести в заявку <ArrowRight size={16} aria-hidden="true"/></button>
+      <button className="archive-action archive-mint" type="button" onClick={()=>onRequest(solution.name,quote.description)}>Перенести в заявку <ArrowRight size={16} aria-hidden="true"/></button>
     </div>
   </div>;
 }

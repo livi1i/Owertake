@@ -8,7 +8,7 @@ import {Logo} from './logo';
 
 export function AllServicesLink({paused}:{paused:boolean}){
  const ref=useRef<HTMLAnchorElement>(null),visible=useInView(ref,{amount:.2}),reduced=useReducedMotion();
- return <a ref={ref} className={'all-services-link'+(visible?' invitation-visible':'')} href="/service"><OrbitStars/><span><small>НА ГЛАВНОЙ — ТОЛЬКО НАЧАЛО</small><strong>Все услуги агентства</strong><span>Больше решений для вашего бизнеса — в полном каталоге</span></span><span className="all-services-arrow"><ArrowUpRight size={29}/></span>{visible&&!paused&&!reduced&&<BorderBeam size={110} duration={10} colorFrom="#ad83e3" colorTo="#7fbde8"/>}</a>;
+ return <a ref={ref} className={'all-services-link'+(visible?' invitation-visible':'')} href="/service"><OrbitStars/><span><small>НА ГЛАВНОЙ — ТОЛЬКО НАЧАЛО</small><strong>Все услуги агентства</strong><span>Больше решений для вашего бизнеса — в полном каталоге</span></span><span className="all-services-arrow"><ArrowUpRight size={29}/></span>{visible&&!paused&&!reduced&&<BorderBeam size={110} duration={10} colorFrom="#ad83e3" colorTo="#7fbde8"/>}</a>;
 }
 export function ProjectInvitation({onDiscuss,paused}:{onDiscuss:()=>void;paused:boolean}){
  const ref=useRef<HTMLDivElement>(null),visible=useInView(ref,{amount:.25,once:true}),reduced=useReducedMotion();

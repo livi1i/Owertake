@@ -77,7 +77,7 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
             <h2 id="contact-picker-title">{channels[selected].title}</h2>
             <button type="button" autoFocus aria-label="Закрыть окно" onClick={()=>dialog.current?.close()}><X size={20}/></button>
           </div>
-          {selected===3&&<p>Напишите или позвоните нам. Договоримся о времени личной встречи в Пскове.</p>}
+          {selected===3&&<p>Напишите или позвоните нам. Договоримся о времени личной встречи в Пскове.</p>}
           {selected===1 ? <div className="contact-email-actions">
             <a className="contact-picker-link" href={webmailCompose.href} target="_blank" rel="noopener noreferrer"><Mail size={19} aria-hidden="true"/>{agencyEmail}</a>
             <p>Откроется черновик в Почте Mail. Может потребоваться вход.</p>
@@ -93,14 +93,14 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
     <ProjectContact contacts={contacts}/>
     <div className="interior-wrap contact-request-grid contact-next-only">
       <section className="contact-next" aria-labelledby="contact-next-title">
-        <h2 id="contact-next-title">Что будет дальше?</h2>
+        <h2 id="contact-next-title">Что будет дальше?</h2>
         <ol>{steps.map(([title,text],i)=><li key={title}><span className="contact-step">0{i+1}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
         <ContactArtwork name="steps"/>
       </section>
     </div>
     <section className="interior-wrap contact-meetings" id="meetings" aria-labelledby="contact-meetings-title">
       <div><h2 id="contact-meetings-title">Встречаемся лично и онлайн</h2>
-        <p>Проводим встречи в Пскове по предварительной договорённости и в онлайн-формате в удобное для вас время.</p>
+        <p>Проводим встречи в Пскове по предварительной договорённости и в онлайн-формате в удобное для вас время.</p>
         <div className="contact-meeting-actions"><a href={publicOnly?"#request":"#office-map"} onClick={()=>{if(!publicOnly)setMapOpen(true);}}><span><MapPin size={22} aria-hidden="true"/></span>Встречи в Пскове</a>
         <a href="#request"><span><Video size={22} aria-hidden="true"/></span>Онлайн-<br/>конференции</a></div>
       </div>

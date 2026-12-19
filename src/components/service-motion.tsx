@@ -22,7 +22,7 @@ export function ServiceMotion({ index }: { index: number }) {
             <span>your-next.site</span>
           </div>
           <div className="mini-site-content">
-            <span>ВЫХОДИТЕ ЗА РАМКИ</span>
+            <span>ВЫХОДИТЕ ЗА РАМКИ</span>
             <b>
               Новый взгляд.
               <br />
@@ -61,7 +61,7 @@ export function ServiceMotion({ index }: { index: number }) {
             <i />
           </div>
           <div>
-            <span>В РАБОТЕ</span>
+            <span>В РАБОТЕ</span>
             <i />
           </div>
           <div>
@@ -83,7 +83,7 @@ export function ServiceMotion({ index }: { index: number }) {
           </div>
           <div className="app-piece p-two">
             <b>Ваш продукт</b>
-            <span>Всё начинается с идеи</span>
+            <span>Всё начинается с идеи</span>
             <div className="assembly-bars">
               <i />
               <i />
@@ -94,7 +94,7 @@ export function ServiceMotion({ index }: { index: number }) {
           </div>
           <div className="app-piece p-three">
             <Check size={18} />
-            <span>Готов к запуску</span>
+            <span>Готов к запуску</span>
           </div>
           <span className="assembly-cross">
             <Plus size={30} />
@@ -113,7 +113,7 @@ export function ServiceMotion({ index }: { index: number }) {
             <span>
               Есть
               <br />
-              <em>что сказать.</em>
+              <em>что сказать.</em>
             </span>
             <Heart size={17} />
           </div>

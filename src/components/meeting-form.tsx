@@ -55,9 +55,9 @@ export function MeetingForm() {
   }
 
   return <section className="catalog-panel contacts-meeting" aria-labelledby="meeting-title">
-    <h2 id="meeting-title">Договориться о встрече</h2>
-    <p>Оставьте контакт. Подтвердим время встречи по Москве.</p>
-    {sent ? <div ref={result} className="lead-success" role="status" tabIndex={-1}><CheckCircle2 size={26}/><h3>Запрос отправлен</h3><p>Свяжемся с вами и подтвердим встречу.</p></div> :
+    <h2 id="meeting-title">Договориться о встрече</h2>
+    <p>Оставьте контакт. Подтвердим время встречи по Москве.</p>
+    {sent ? <div ref={result} className="lead-success" role="status" tabIndex={-1}><CheckCircle2 size={26}/><h3>Запрос отправлен</h3><p>Свяжемся с вами и подтвердим встречу.</p></div> :
       <form className="lead-fields meeting-fields" onSubmit={submit}>
         <fieldset><legend>Формат встречи</legend><div className="meeting-formats">{formats.map(({label,Icon})=><label key={label}>
           <input type="radio" name="meeting-format" checked={format===label} onChange={()=>setFormat(label)}/>

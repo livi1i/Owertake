@@ -78,7 +78,7 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
                     <div className="demo-filters" aria-label="Папки документов"><button type="button" aria-pressed={folder===null} onClick={()=>setFolder(null)}>Все документы</button>{folders.map((item,index)=><button type="button" key={item.title} aria-pressed={folder===index} onClick={()=>setFolder(index)}>{item.title}</button>)}</div>
                     <div className="demo-panel demo-files">{folders.filter((_,index)=>folder===null||folder===index).map(item=><details key={item.title} className="demo-disclosure"><summary><FileText size={16}/> {item.file}<span className="demo-tag">{item.type}</span></summary><p>{item.description}</p></details>)}</div>
                   </>}
-                  {section==='help'&&<div className="demo-panel"><strong>Как пользоваться кабинетом</strong><p>В «Проектах» видны этапы, в «Заявках» — ход дополнительных работ, а в «Документах» — материалы по проекту.</p></div>}
+                  {section==='help'&&<div className="demo-panel"><strong>Как пользоваться кабинетом</strong><p>В «Проектах» видны этапы, в «Заявках» — ход дополнительных работ, а в «Документах» — материалы по проекту.</p></div>}
                 </div>
               </div>
             </div>

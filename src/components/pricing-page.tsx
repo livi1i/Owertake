@@ -18,7 +18,7 @@ export function ProductPricing({configure,prices}:{
   configure:(offers:PublicOffer[])=>void;prices:PriceOverrides;
 }) {
   return <section className="interior-wrap products-chapter products-packages" id="formats" aria-labelledby="product-packages-title">
-      <div className="product-section-heading"><h2 id="product-packages-title">Комплекты для бизнеса</h2>
+      <div className="product-section-heading"><h2 id="product-packages-title">Комплекты для бизнеса</h2>
         <p>У каждого комплекта указан состав работ и итоговая сумма. Лицензии и сторонние сервисы оплачиваются отдельно.</p></div>
       <div className="solutions-grid">
         {businessSolutions.map((bundle,index)=>{
@@ -29,7 +29,7 @@ export function ProductPricing({configure,prices}:{
               <div className="solution-top"><span>{bundle.stack}</span><strong>{total}</strong></div>
               <h3>{bundle.name}</h3><p>{bundle.summary}</p>
               <ul>{items.map(item=><li key={item.code}><Check size={16} aria-hidden="true"/><span>{item.name}</span><b>{offerPrice(item)}</b></li>)}</ul>
-              <details><summary>Что входит в работы</summary><dl>{items.map(item=><div key={item.code}><dt>{item.name}</dt><dd>{item.scope}</dd></div>)}</dl></details>
+              <details><summary>Что входит в работы</summary><dl>{items.map(item=><div key={item.code}><dt>{item.name}</dt><dd>{item.scope}</dd></div>)}</dl></details>
               <button className="interior-primary" type="button" onClick={()=>configure(items)}>Рассчитать</button>
             </article>
           </Reveal>;

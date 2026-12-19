@@ -1,3 +1,5 @@
+import {mailCode} from './lib/mail-code';
+import {bindTypography} from './lib/russian-type';
 import React, { useEffect, useId, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { LoadBoundary } from "./components/load-boundary";
@@ -77,7 +79,7 @@ const Dashboard = React.lazy(() => import("./components/dashboard").then(m=>({de
 const Os5Workspace=React.lazy(()=>import("./components/os5-workspace").then(m=>({default:m.Os5Workspace})));
 function PublicBriefRedirect() {
   useEffect(() => { location.replace("/#request"); },[]);
-  return <main id="main" className="catalog-page site-route-loading"><a href="/#request">Перейти к контактам</a></main>;
+  return <main id="main" className="catalog-page site-route-loading"><a href="/#request">Перейти к контактам</a></main>;
 }
 function App() {
   const [effectsPaused, setEffectsPaused] = useState(false);
@@ -193,16 +195,16 @@ function App() {
   const catalogPath = location.pathname === "/price" || location.pathname === "/service" || location.pathname.startsWith("/service/");
   const dashboard = !publicOnly && (route.startsWith("#cabinet") || accountPage || location.pathname === "/admin");
   const isHome = location.pathname === "/" && !dashboard;
-  const integratedNav = catalogPath || ["/portfolio","/about","/contacts"].includes(location.pathname)
+  const integratedNav = location.pathname.startsWith("/portfolio/") || catalogPath || ["/portfolio","/about","/contacts"].includes(location.pathname)
     || accountPage;
   const knownRoute = document.getElementById("root")?.dataset.httpStatus !== "404" && !(publicOnly && /^\/(account|register|admin|cabinet|brief|personal-data-consent|marketing-consent|cookies)(?:\/|$)/.test(location.pathname)) && (os5Route || ["/","/about","/account","/register","/admin","/contacts","/faq","/brief","/calculator","/service","/price","/portfolio",...Object.keys(legalTitles)].includes(location.pathname) || /^\/(service|portfolio)\/[a-z0-9-]+$/.test(location.pathname));
   const legalPath = legalTitles[location.pathname] ? location.pathname : "";
   if(os5Route && !publicOnly) {
     if(!authReady||os5Enabled===null) return <main id="main" className="catalog-page"><p role="status">Загружаем рабочее пространство…</p></main>;
     if(os5Enabled && user) return <React.Suspense fallback={<p role="status">Загружаем CRM…</p>}><Os5Workspace user={user} logout={logout}/></React.Suspense>;
-    return <main id="main" className="catalog-page"><a href="/">На сайт ENOWAVE</a><h1>Рабочее пространство ENOWAVE</h1>
-      {user?<p>CRM 5.0 пока недоступна. <a href={user.role==="admin"?"/admin":"/account"}>Перейти в существующий кабинет</a></p>:
-        <a className="btn purple" href="/account">Войти в кабинет</a>}
+    return <main id="main" className="catalog-page"><a href="/">На сайт ENOWAVE</a><h1>Рабочее пространство ENOWAVE</h1>
+      {user?<p>CRM 5.0 пока недоступна. <a href={user.role==="admin"?"/admin":"/account"}>Перейти в существующий кабинет</a></p>:
+        <a className="btn purple" href="/account">Войти в кабинет</a>}
       {modal==="auth"&&<Modal effectsPaused={effectsPaused} close={()=>setModal("")} title="Вход"><Auth onSuccess={async()=>{const data=await api("me");setUser(data.user);setModal("");}}/></Modal>}
     </main>;
   }
@@ -233,7 +235,7 @@ function App() {
             }}>
               <div className="service-menu-scroll">
               <div className="service-menu-catalog">
-                <div className="service-menu-heading"><strong>Продукты и решения</strong><a className="menu-catalog-link" href="/service#service-products">Весь каталог</a></div>
+                <div className="service-menu-heading"><strong>Продукты и решения</strong><a className="menu-catalog-link" href="/service#service-products">Весь каталог</a></div>
                 <div className="service-menu-grid">{directions.map(({category,name,text,slug}) => <a key={category} href={serviceCategoryUrl(category)+"#service-products"}>
                   <span className="service-menu-icon"><img src={catalogArt(slug) ?? directionArtwork(category,undefined,true).src} alt="" width={42} height={42} loading="lazy"/></span><span><strong>{name}</strong><small>{text}</small></span>
                 </a>)}</div>
@@ -241,7 +243,7 @@ function App() {
               <div className="menu-calculator">
                 <div className="menu-estimate-art" aria-hidden="true"><img src={menuEstimateArt} alt="" loading="lazy"/></div>
                 <strong className="menu-estimate-heading"><Calculator aria-hidden="true"/> Калькулятор проекта</strong>
-                <p>Подберите объём, функции и сроки под вашу задачу. Смета обновится сразу.</p>
+                <p>Подберите объём, функции и сроки под вашу задачу. Смета обновится сразу.</p>
                 <ol className="menu-estimate-steps">
                   {([[SlidersHorizontal,"Выберите услуги"],[Clock,"Настройте объём"],[Database,"Получите расчёт"]] as const).map(([StepIcon,label])=>{
                     return <li key={label}><StepIcon size={18} aria-hidden="true"/>{label}</li>;
@@ -251,7 +253,7 @@ function App() {
               </div>
               <div className="menu-recommendations" aria-label="Рекомендуем">
                 <strong><Sparkles size={18} aria-hidden="true"/> Рекомендуем</strong>
-                <a href="/service#formats"><Zap size={18} aria-hidden="true"/> Готовые комплекты для бизнеса</a>
+                <a href="/service#formats"><Zap size={18} aria-hidden="true"/> Готовые комплекты для бизнеса</a>
                 <a href="/service#service-products"><Layers size={18} aria-hidden="true"/> Популярные решения</a>
                 <a href="/service#request"><Gem size={18} aria-hidden="true"/> Индивидуальная разработка</a>
               </div>
@@ -263,17 +265,17 @@ function App() {
             <span>Портфолио</span>
           </a>
           <a href="/about" aria-current={location.pathname==="/about"?"page":undefined}>
-            <span>О компании</span>
+            <span>О компании</span>
           </a>
         </nav>
         <div className="header-actions">
           {!publicOnly && <button className="login-link" aria-label={user ? "Личный кабинет" : "Вход"} onClick={openLogin}>
             <UserRound size={16} aria-hidden="true"/><span className="login-label">{user ? "Кабинет" : "Вход"}</span>
           </button>}
-          <a className="archive-header-contact" href="/contacts"><span>Связаться с нами</span></a>
+          <a className="archive-header-contact" href="/contacts"><span>Связаться с нами</span></a>
         </div>
       </header>
-      {!knownRoute ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Страница не найдена</main>}><NotFound /></React.Suspense> : (location.pathname === "/admin" && user && user.role!=="admin") ? <main className="catalog-page" id="main"><h1>Доступ только для команды</h1><a className="catalog-home-link" href="/account">Открыть свой кабинет →</a></main> : (location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/")) ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>}><PortfolioPage content={content} status={contentStatus} onRetry={loadContent} effectsPaused={effectsPaused} /></React.Suspense> : location.pathname === "/about" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main>}><AboutPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/contacts" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем контакты…</main>}><ContactsPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/faq" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем вопросы…</main>}><FaqPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/brief" ? (!authReady ? <main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main> : user ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем бриф…</main>}><BriefWizard user={user} /></React.Suspense> : <PublicBriefRedirect/>) : location.pathname === "/calculator" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем параметры проекта…</main>}><ProjectCalculator prices={content.prices} contacts={content.contacts} /></React.Suspense> : catalogPath ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем продукты и решения…</main>}><ServiceCatalog effectsPaused={effectsPaused} path={location.pathname} prices={content.prices} contacts={content.contacts} /></React.Suspense> : legalPath ? <LegalPage path={legalPath} contacts={content.contacts} /> : accountPage && authReady && (!user || registrationPage) ? <AccountEntry register={registrationPage}><Auth initialTab={registrationPage?"register":"login"} standalone onSuccess={enterAccount}/></AccountEntry> : dashboard ? (!authReady ? <main id="main" className="cabinet-entry site-route-loading" role="status">Загружаем личный кабинет…</main> :
+      {!knownRoute ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Страница не найдена</main>}><NotFound /></React.Suspense> : (location.pathname === "/admin" && user && user.role!=="admin") ? <main className="catalog-page" id="main"><h1>Доступ только для команды</h1><a className="catalog-home-link" href="/account">Открыть свой кабинет →</a></main> : (location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/")) ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>}><PortfolioPage content={content} status={contentStatus} onRetry={loadContent} effectsPaused={effectsPaused} /></React.Suspense> : location.pathname === "/about" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main>}><AboutPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/contacts" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем контакты…</main>}><ContactsPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/faq" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем вопросы…</main>}><FaqPage contacts={content.contacts} /></React.Suspense> : location.pathname === "/brief" ? (!authReady ? <main id="main" className="catalog-page site-route-loading" role="status">Загружаем страницу…</main> : user ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем бриф…</main>}><BriefWizard user={user} /></React.Suspense> : <PublicBriefRedirect/>) : location.pathname === "/calculator" ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем параметры проекта…</main>}><ProjectCalculator prices={content.prices} contacts={content.contacts} /></React.Suspense> : catalogPath ? <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем продукты и решения…</main>}><ServiceCatalog effectsPaused={effectsPaused} path={location.pathname} prices={content.prices} contacts={content.contacts} /></React.Suspense> : legalPath ? <LegalPage path={legalPath} contacts={content.contacts} /> : accountPage && authReady && (!user || registrationPage) ? <AccountEntry register={registrationPage}><Auth initialTab={registrationPage?"register":"login"} standalone onSuccess={enterAccount}/></AccountEntry> : dashboard ? (!authReady ? <main id="main" className="cabinet-entry site-route-loading" role="status">Загружаем личный кабинет…</main> :
         <React.Suspense fallback={<main id="main" className="catalog-page site-route-loading" role="status">Загружаем кабинет…</main>}><Dashboard
           user={user}
           content={content}
@@ -291,14 +293,14 @@ function App() {
         <div className="studio-footer-main">
           <div className="footer-brand"><a href="/" aria-label="ENOWAVE — главная"><Logo/></a><p>Цифровое агентство</p></div>
           <nav aria-label="Начать проект"><h2>Начать проект</h2><a href="/calculator">Калькулятор</a><a href="/contacts">Контакты</a>{!publicOnly&&<a href={os5Enabled?"/cabinet":"/account"}>Личный кабинет</a>}</nav>
-          <nav aria-label="Агентство"><h2>Агентство</h2><a href="/service">Продукты и решения</a><a href="/portfolio">Портфолио</a><a href="/about">О компании</a></nav>
-          <div className="footer-connect"><h2>Связаться</h2><a href="tel:+79517506700">+7 (951) 750-67-00</a><a href="tel:+79052950349">+7 (905) 295-03-49</a><a href="/contacts">Контакты</a><a href="/faq">Вопросы и ответы</a><a href="/legal">Реквизиты</a></div>
+          <nav aria-label="Агентство"><h2>Агентство</h2><a href="/service">Продукты и решения</a><a href="/portfolio">Портфолио</a><a href="/about">О компании</a></nav>
+          <div className="footer-connect"><h2>Связаться</h2><a href="tel:+79517506700">+7 (951) 750-67-00</a><a href="tel:+79052950349">+7 (905) 295-03-49</a><a href="/contacts">Контакты</a><a href="/faq">Вопросы и ответы</a><a href="/legal">Реквизиты</a></div>
         </div>
         <div className="studio-footer-legal">
           <span>© {new Date().getFullYear()} ENOWAVE</span>
           <nav aria-label="Документы сайта">
             <a href="/privacy">Политика обработки персональных данных</a>
-            {!publicOnly&&<a href="/personal-data-consent">Согласие на обработку данных</a>}
+            {!publicOnly&&<a href="/personal-data-consent">Согласие на обработку данных</a>}
             <a href="/terms">Пользовательское соглашение</a>
             {!publicOnly&&<a href="/cookies">Файлы cookie</a>}
           </nav>
@@ -338,12 +340,12 @@ function App() {
           ) : modal === "service" ? (
             <div className="service-detail">
               <p>{services.find((s) => s.name === selected)?.text}</p>
-              <h3>Что входит в работу</h3>
+              <h3>Что входит в работу</h3>
               <ul>
-                <li>Обсуждение задачи и согласование требований</li>
-                <li>Проектирование и подготовка решения</li>
-                <li>Реализация и промежуточные согласования</li>
-                <li>Тестирование, передача и запуск</li>
+                <li>Обсуждение задачи и согласование требований</li>
+                <li>Проектирование и подготовка решения</li>
+                <li>Реализация и промежуточные согласования</li>
+                <li>Тестирование, передача и запуск</li>
               </ul>
               <p className="muted">
                 Стоимость и сроки фиксируются в договоре после обсуждения объёма
@@ -554,6 +556,7 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
     setResendAt(Date.now()+next.resendAfter*1000);
     setVerificationError('');
   }
+  const pendingPassword=useRef("");
   function finishRegistration(){
     if (standalone) {
       const query=new URLSearchParams({registered:"1"});
@@ -579,7 +582,7 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
       <span>{fieldErrors[name]}</span>
     </p>
   );
-  if(verification) return <form className="auth-form" onSubmit={async event=>{
+  if(verification) return <form className="auth-form verify-email" onSubmit={async event=>{
     event.preventDefault();
     if(busy)return;
     const code=new FormData(event.currentTarget).get('code');
@@ -587,7 +590,14 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
     setVerificationError('');
     try{
       await api("register/confirm",{...verification,code});
-      finishRegistration();
+      try {
+        await api("login",{email:verification.email,password:pendingPassword.current,remember:false});
+        await onSuccess();
+      } catch {
+        finishRegistration();
+      } finally {
+        pendingPassword.current="";
+      }
     }catch(error){setVerificationError((error as Error).message);}
     finally{setBusy(false);}
   }}>
@@ -595,14 +605,14 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
     <p>Отправили четырёхзначный код на <strong>{verification.email}</strong>. Код действует 10 минут.</p>
     <label>Код подтверждения<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} required autoFocus key={verification.challenge}/></label>
     {verificationError&&<p className="auth-feedback" role="alert">{verificationError}</p>}
-    <button className="btn purple" disabled={busy}>Подтвердить и создать аккаунт</button>
-    <button type="button" className="secondary-panel" disabled={busy||seconds>0} onClick={async()=>{
+    <button className="btn account-submit" disabled={busy}>Подтвердить и создать аккаунт</button>
+    <button type="button" className="btn resend-code" disabled={busy||seconds>0} onClick={async()=>{
       setBusy(true);setVerificationError('');
       try{acceptChallenge(await api("register/resend",verification));}
       catch(error){setVerificationError((error as Error).message);}
       finally{setBusy(false);}
     }}>{seconds>0?`Отправить новый код через ${seconds} с`:'Отправить новый код'}</button>
-    <button type="button" className="secondary-panel" disabled={busy} onClick={()=>setVerification(null)}>Изменить почту</button>
+    <button type="button" className="btn change-email" disabled={busy} onClick={()=>{pendingPassword.current="";setVerification(null)}}>Изменить почту</button>
   </form>;
   return (
     <>
@@ -682,6 +692,7 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
           delete f.confirmation;
           try {
             if (tab === "register") {
+              pendingPassword.current=String(f.password);
               acceptChallenge(await api("register", { ...f, consent: !!f.consent, consentVersion: LEGAL_VERSION }));
             } else {
               await api("login", standalone ? {...f,remember:f.remember==="on"} : f);
@@ -742,14 +753,14 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
             {standalone&&<div><label className="account-email-field"><span className="account-field-label">Повторите пароль</span><LockKeyhole size={18} aria-hidden="true"/>
               <input name="confirmation" placeholder="Повторите пароль" type={passwordVisible?"text":"password"} autoComplete="new-password" required maxLength={128} {...errorProps("confirmation")}/>
             </label>{feedback("confirmation")}</div>}
-            <small className="muted">Не менее 10 символов.</small>
+            <small className="muted">Не менее 10 символов.</small>
             <ConsentLabel purpose="для создания аккаунта" {...errorProps("consent")} />
             {feedback("consent")}
           </>
         )}
         {standalone&&tab==="login"&&<div className="account-options">
           <label><input type="checkbox" name="remember"/> Запомнить меня</label>
-          <a href="/contacts">Не удаётся войти?</a>
+          <a href="/contacts">Не удаётся войти?</a>
         </div>}
         {info && (
           <p className="success" role="status">
@@ -762,7 +773,7 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
             <span>{error}</span>
           </p>
         )}
-        <button className="btn purple full" disabled={busy}>
+        <button className={standalone?"btn account-submit":"btn purple full"} disabled={busy}>
           {busy ? (
             <LoaderCircle className="spin" size={18} />
           ) : tab === "login" ? (
@@ -790,8 +801,29 @@ if (location.pathname === "/" && location.hash === "#home") {
   history.replaceState(history.state, "", location.pathname + location.search);
 }
 
+function CopyMailCode(){
+  const [status,setStatus]=useState('');
+  const field=useRef<HTMLInputElement>(null);
+  async function copy(){
+    try {
+      await navigator.clipboard.writeText(mailCode);
+      setStatus('Код скопирован. Вернитесь во вкладку регистрации.');
+    } catch {
+      field.current?.select();
+      setStatus('Выберите «Скопировать» в меню выделенного текста.');
+    }
+  }
+  return <main className="mail-copy"><section>
+    <strong>ENOWAVE</strong><h1>Код подтверждения</h1>
+    <input aria-label="Код" ref={field} readOnly value={mailCode} onFocus={e=>e.target.select()}/>
+    <button type="button" onClick={copy}>Скопировать код</button>
+    <p role="status">{status || 'Скопируйте код и вставьте его в открытой форме регистрации.'}</p>
+  </section></main>
+}
+
+if(!location.pathname.startsWith('/cabinet')) bindTypography(document.getElementById('root')!);
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <LoadBoundary><App /></LoadBoundary>
+    <LoadBoundary>{mailCode?<CopyMailCode/>:<App />}</LoadBoundary>
   </React.StrictMode>,
 );

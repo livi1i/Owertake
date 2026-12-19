@@ -5,10 +5,10 @@ export function NotFound() {
   return <main className="interior-page missing-page" id="main" aria-labelledby="missing-title">
     <div className="missing-inner">
       <div className="missing-copy">
-        <h1 id="missing-title">Страница не найдена</h1>
-        <p>Проверьте адрес или перейдите в каталог, чтобы найти нужную услугу.</p>
+        <h1 id="missing-title">Страница не найдена</h1>
+        <p>Проверьте адрес или перейдите в каталог, чтобы найти нужную услугу.</p>
         <div className="missing-actions">
-          <a className="interior-primary" href="/">На главную</a>
+          <a className="interior-primary" href="/">На главную</a>
           <a className="missing-catalog" href="/service">Каталог услуг</a>
         </div>
       </div>

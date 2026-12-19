@@ -12,7 +12,7 @@ export const legalTitles:Record<string,string> = {
  '/service-agreement':'Договор оказания услуг', '/marketing-consent':'Согласие на рекламные рассылки',
 };
 const registryUrl='https://pd.rkn.gov.ru/operators-registry/operators-list/?id=78-26-221840';
-function RegistryNotice(){return <p>Запись в реестре операторов Роскомнадзора <a href={registryUrl}>№ 78-26-221840</a>. Основание внесения — приказ № 435 от 8 декабря 2026 года.</p>}
+function RegistryNotice(){return <p>Запись в реестре операторов Роскомнадзора <a href={registryUrl}>№ 78-26-221840</a>. Основание внесения — приказ № 435 от 8 декабря 2026 года.</p>}
 function OperatorDetails(){return <dl className="operator-details"><div><dt>Исполнитель</dt><dd>ИП Игнатенко Илья Анатольевич</dd></div><div><dt>ИНН</dt><dd>511007182150</dd></div><div><dt>ОГРНИП</dt><dd>325600000016430</dd></div><div><dt>Регион регистрации</dt><dd>деревня Писковичи, Псковский район, Псковская область</dd></div></dl>}
 const hiddenDocuments=['/personal-data-consent'];
 const copy:Record<string,[string,string][]> = {
@@ -81,7 +81,7 @@ export function LegalPage({path,contacts={}}:{path:string;contacts?:Record<strin
       <a className="legal-kicker" href="/legal">Документы ENOWAVE</a>
       <h1>{title}</h1>
       {legalDescriptions[path]&&<p>{legalDescriptions[path]}</p>}
-      {publicOnly&&!isIndex&&<time dateTime={publicLegalDate}>Редакция от 6 декабря 2026 года</time>}
+      {publicOnly&&!isIndex&&<time dateTime={publicLegalDate}>Редакция от 6 декабря 2026 года</time>}
     </header>
     <div className="legal-layout">
       <aside className="legal-sidebar">
@@ -107,7 +107,7 @@ export function LegalPage({path,contacts={}}:{path:string;contacts?:Record<strin
       </div>:<article className="legal-panel" aria-label={title}>
         {publicOnly&&path==='/privacy'&&<div className="legal-summary">
           <strong>Контактные данные через сайт не собираются</strong>
-          <p>Посещение страниц не требует ввода имени, телефона или электронной почты. Ниже описаны технические журналы и обращения по вашей инициативе.</p>
+          <p>Посещение страниц не требует ввода имени, телефона или электронной почты. Ниже описаны технические журналы и обращения по вашей инициативе.</p>
         </div>}
         {(path==='/privacy'||path==='/personal-data-consent')&&<RegistryNotice/>}
         {sections.map(([heading,...paragraphs],index)=><section key={heading} id={'document-section-'+(index+1)}>

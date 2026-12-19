@@ -22,7 +22,7 @@ export function StudioSelect({label,value,onChange,groups,name,placeholder='Вы
         {searchable && <label className="studio-choice-search"><Search size={17}/><input type="search" placeholder="Найти услугу"
           aria-label="Найти услугу" value={query} onChange={event => setQuery(event.target.value)}/></label>}
         <div className="studio-choice-list">
-          {!visible.length && <p role="status">По этому запросу ничего не найдено.</p>}
+          {!visible.length && <p role="status">По этому запросу ничего не найдено.</p>}
           {visible.map((group,index) => <section key={group.label || index}>
             {group.label && <h3>{group.label}</h3>}
             {group.choices.map(choice => <button type="button" key={choice.value} aria-pressed={choice.value===value}

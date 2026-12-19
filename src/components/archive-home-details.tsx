@@ -257,7 +257,7 @@ export function ArchiveProcess({paused}:{paused:boolean}) {
   },[route,visible,paused,x,y,opacity,completion,dash,dashOffset,aheadX,aheadY,rotate,chevronOpacity]);
   return <section className="archive-process" id="approach" aria-labelledby="archive-process-title">
     <div className="archive-container archive-process-inner">
-      <h2 id="archive-process-title">Как мы работаем</h2>
+      <h2 id="archive-process-title">Как мы работаем</h2>
       <img className="archive-process-glass" src={processGlass} alt="" loading="lazy" decoding="async"/>
       <div className="archive-step-map" ref={map}>
         <svg className="archive-step-route" aria-hidden="true">

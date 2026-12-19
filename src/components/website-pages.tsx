@@ -82,7 +82,7 @@ export function WebsitePage({ index }: { index: number }) {
             <b>
               <Command size={17} /> orbit
             </b>
-            <span>ПРОДУКТ　 О НАС　↗</span>
+            <span>ПРОДУКТ　 О НАС　↗</span>
           </div>
           <div className="orbit-body">
             <span className="design-kicker">YOUR MONEY. YOUR UNIVERSE.</span>
@@ -91,7 +91,7 @@ export function WebsitePage({ index }: { index: number }) {
               <br />
               <em>Без границ</em>
             </h3>
-            <p>Больше свободы для больших идей.</p>
+            <p>Больше свободы для больших идей.</p>
             <div className="finance-art">
               <div className="finance-orbit" />
               <div className="finance-orbit second" />

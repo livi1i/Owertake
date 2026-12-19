@@ -27,10 +27,10 @@ export function ProductDialog({product,close,order,addToEstimate}:{
       {quote ? <>{quote.scope!==product.description && <p>{quote.scope}</p>}<strong className="product-dialog-price">{offerPrice(quote)}</strong></> :
         product.offers.length>0 && <ul className="public-offers">{product.offers.map(offer=><li key={offer.code}>
           <div><strong>{offer.name}</strong><p>{offer.scope}</p>
-            {addToEstimate && product.available!==false && <button className="secondary-panel" type="button" onClick={()=>add(offer)}>Добавить в расчёт</button>}</div><b>{offerPrice(offer)}</b>
+            {addToEstimate && product.available!==false && <button className="secondary-panel" type="button" onClick={()=>add(offer)}>Добавить в расчёт</button>}</div><b>{offerPrice(offer)}</b>
         </li>)}</ul>}
       <div className="product-dialog-actions">
-        {addToEstimate && product.available!==false && product.offers.length<=1 && <button className="secondary-panel" type="button" onClick={()=>add(quote)}>Добавить в расчёт</button>}
+        {addToEstimate && product.available!==false && product.offers.length<=1 && <button className="secondary-panel" type="button" onClick={()=>add(quote)}>Добавить в расчёт</button>}
         {product.available!==false && <button type="button" className="btn purple" onClick={()=>{
           dialog.current?.close();
           order(product.title,quote?`Работа «${quote.name}» · ${offerPrice(quote)}. ${quote.scope}`:undefined);

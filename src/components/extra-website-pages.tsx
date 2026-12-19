@@ -28,7 +28,7 @@ export function ExtraWebsitePage({ index }: { index: number }) {
             DESIGNED TO STAY.
           </span>
           <div className="extra-bottom">
-            <span>Форма следует за чувством.</span>
+            <span>Форма следует за чувством.</span>
             <ArrowUpRight size={20} />
           </div>
         </div>

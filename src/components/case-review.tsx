@@ -53,7 +53,7 @@ export function CaseReview({url}:{url?:string}) {
   return <div className="case-review">
     <Reveal><section className="case-review-goal"><span className="studio-glyph"><FileCheck2 size={22}/></span><div><h2>Задача проекта</h2><p>{review.goal}</p></div></section></Reveal>
     <section aria-label="Что проработано">
-      <h2>Что проработано</h2>
+      <h2>Что проработано</h2>
       <div className="case-review-features">{review.features.map(({Icon,title,text},index)=><Reveal key={title} delay={index*100}>
         <article><span className="studio-glyph"><Icon size={23}/></span><h3>{title}</h3><p>{text}</p></article>
       </Reveal>)}</div>

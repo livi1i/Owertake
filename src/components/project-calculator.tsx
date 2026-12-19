@@ -76,7 +76,7 @@ export function ProjectCalculator({prices,contacts,embedded=false,onRequest}:{pr
     </>}
     {loading ? <p role="status" className="config-empty">Загружаем прайс…</p> : error ? <div role="alert" className="config-empty"><p>{error}</p><button className="btn purple" onClick={load}>Повторить</button></div> : <div className="config-layout">
       <div className="config-controls">
-        <section className="config-panel"><div className="config-step"><span>01</span><h2>Что сделать</h2></div>
+        <section className="config-panel"><div className="config-step"><span>01</span><h2>Что сделать</h2></div>
           <div className="quote-pills" aria-label="Тип проекта">{projectPresets.map(item => <button key={item.id} type="button" aria-pressed={preset===item.id}
             disabled={!!item.slug&&!items.some(service => service.slug === item.slug)} onClick={() => {setPreset(item.id);resetFor(item.slug);}}>{item.name}</button>)}</div>
           {preset==='other' && <StudioSelect label="Услуга" value={slug} onChange={resetFor} groups={[{choices:[{value:'',label:'Подбор решения'}]},...serviceCategories.map(category=>({label:category,choices:items.filter(item=>item.category===category).map(item=>({value:item.slug,label:item.name,hint:item.description}))}))]}/>}

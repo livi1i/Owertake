@@ -81,7 +81,9 @@ function send_registration_email(string $email,string $code):bool{
 </tr></table>
 <h1 style="margin:24px 0 10px;font-size:26px;line-height:1.2;color:#f1fcff">Подтвердите электронную почту</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#ddf4ff">Введите этот код на странице регистрации, чтобы создать аккаунт.</p>
-<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:#a4ffe1;border-radius:12px;padding:12px 19px 12px 25px;color:#08293b;font-family:Consolas,'Courier New',monospace;font-size:34px;line-height:1.2;letter-spacing:6px;font-weight:bold">{$code}</td></tr></table>
+<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:#a4ffe1;border-radius:12px;padding:12px 19px 12px 25px;color:#08293b;font-family:Consolas,'Courier New',monospace;font-size:34px;line-height:1.2;letter-spacing:6px;font-weight:bold"><span dir="ltr" style="-webkit-user-select:all;user-select:all">{$code}</span></td></tr></table>
+<p style="margin:16px 0"><a href="https://enowave.ru/register#copy-{$code}" target="_blank" rel="noreferrer" style="display:inline-block;border:1px solid #a4ffe1;border-radius:40px;padding:12px 22px;color:#a4ffe1;font-weight:bold;text-decoration:none">Скопировать код</a></p>
+<p style="margin:0;color:#ddf4ff;font-size:13px">На открывшейся странице нажмите «Скопировать код» и вернитесь к регистрации.</p>
 <p style="margin:17px 0 0;font-size:14px;line-height:1.5;color:#ddf4ff">Код действует 10 минут. Никому его не сообщайте.</p>
 </td></tr>
 <tr><td style="padding:16px 10px 0;font-size:13px;line-height:1.5;color:#243b58">Если вы не запрашивали регистрацию, проигнорируйте письмо.<br>Вопросы по аккаунту — <a href="mailto:info@enowave.ru" style="color:#064673">info@enowave.ru</a></td></tr>

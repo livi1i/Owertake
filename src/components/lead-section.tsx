@@ -123,7 +123,7 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
 
   const selectOptions = service && !projectTypes.includes(service) ? [service,...projectTypes] : projectTypes;
   const contactLinks = <div className="lead-contact">
-    <p>Удобнее позвонить или написать?</p>
+    <p>Удобнее позвонить или написать?</p>
     <ul>{projectContacts.map(({name,phone,displayPhone,telegram})=><li key={name}>
       <strong>{name}</strong>
       <div>
@@ -135,9 +135,9 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
   return <section className={'lead-section'+(layout==='compact'?' lead-section-compact':'')} id={id} aria-labelledby={id+"-title"}>
     <div className="lead-intro">
       <h2 id={id+"-title"}>{heading}</h2>
-      <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':<>Расскажите, что хотите реализовать.<br/>Подберём решение и уточним, сколько займёт работа.</>}</p>
+      <p>{layout==='compact'?'Расскажите о задаче. Мы свяжемся с вами и предложим решение.':<>Расскажите, что хотите реализовать.<br/>Подберём решение и уточним, сколько займёт работа.</>}</p>
       {layout==='standard' && <ol className="lead-steps">
-        <li><MessageSquare size={20}/><div><strong>Уточним задачу</strong><span>Свяжемся удобным для вас способом.</span></div></li>
+        <li><MessageSquare size={20}/><div><strong>Уточним задачу</strong><span>Свяжемся удобным для вас способом.</span></div></li>
         <li><ClipboardList size={20}/><div><strong>Подготовим предложение</strong><span>Опишем состав работ, стоимость и сроки.</span></div></li>
         <li><CheckCircle2 size={20}/><div><strong>Согласуем старт</strong><span>Зафиксируем договорённости и начнём работу.</span></div></li>
       </ol>}

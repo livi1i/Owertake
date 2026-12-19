@@ -270,7 +270,7 @@ function HomeCase({selected,paused,onClose}:{selected:OpenCase;paused:boolean;on
       <div className="home-case-copy">
         <div className="home-case-intro"><h2 id="home-case-title">{project.title}</h2><p>{project.description}</p></div>
         {task&&<section><h3>Задача</h3><p>{task}</p></section>}
-        {result&&<section><h3>Что сделали</h3><p>{result}</p></section>}
+        {result&&<section><h3>Что сделали</h3><p>{result}</p></section>}
         {url&&<a className="archive-action archive-mint" href={url.href} target="_blank" rel="noopener noreferrer">{url.hostname==='t.me'?'Открыть в Telegram':'Открыть сайт'}</a>}
       </div>
     </div>

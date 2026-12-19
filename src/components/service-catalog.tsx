@@ -150,8 +150,8 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
     {servicePage && <section className="interior-wrap service-search-detail" aria-label="Об услуге">
       <div className="service-search-copy">
         {servicePage.sections.map(([title,description])=><section key={title}><h2>{title}</h2><p>{description}</p></section>)}
-        {pageService && <section><h2>Что входит в услугу</h2><p>{pageService.includes.split(';').join(', ')}.</p>{pageService.options && <p>Дополнительно по согласованию: {pageService.options.split(';').join(', ')}.</p>}</section>}
-        <section><h2>Другие решения для бизнеса</h2><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта'&&item.slug!==pageService?.slug&&(item.category===pageService?.category||['corporate','crm','telegram'].includes(item.slug))).slice(0,6).map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul><a href="/portfolio">Посмотреть выполненные проекты</a> · <a href="/contacts">Обсудить задачу в Пскове</a></section>
+        {pageService && <section><h2>Что входит в услугу</h2><p>{pageService.includes.split(';').join(', ')}.</p>{pageService.options && <p>Дополнительно по согласованию: {pageService.options.split(';').join(', ')}.</p>}</section>}
+        <section><h2>Другие решения для бизнеса</h2><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта'&&item.slug!==pageService?.slug&&(item.category===pageService?.category||['corporate','crm','telegram'].includes(item.slug))).slice(0,6).map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul><a href="/portfolio">Посмотреть выполненные проекты</a> · <a href="/contacts">Обсудить задачу в Пскове</a></section>
       </div>
       {serviceOffers.length>0 && <aside aria-label="Примеры стоимости">
         <h2>Примеры стоимости</h2>
@@ -163,7 +163,7 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
     <section className="products-directions" id="service-products" aria-labelledby="product-list-title">
       <div className="interior-wrap products-chapter">
       <div className="product-section-heading"><h2 id="product-list-title">Каталог продуктов</h2>
-        <p>Выберите направление, чтобы сравнить услуги, состав работ и цены.</p></div>
+        <p>Выберите направление, чтобы сравнить услуги, состав работ и цены.</p></div>
       <div className="product-catalog-layout">
       <div className="product-catalog-filters" role="group" aria-label="Фильтр направлений">
         <button type="button" aria-pressed={category==='Все'} onClick={()=>selectCategory('Все')}><LayoutGrid size={19} aria-hidden="true"/>Все продукты</button>

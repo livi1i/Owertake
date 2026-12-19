@@ -133,3 +133,38 @@ html[data-theme] .effects-paused .account-showcase .account-form-frame {animatio
 .account-features .account-demo-note .demo-action {background:#083955;color:white;border:1px solid #126684;padding:15px 23px;border-radius:32px}
 .account-features .account-demo-note .demo-action:hover {background:#095a71}
 @media(max-width:760px){.account-features .account-feature-grid {grid-template-columns:1fr}}
+
+html[data-theme] .account-showcase .auth-form {gap:14px;min-width:0}
+html[data-theme] .account-showcase .auth-form input:not([type=checkbox]) {
+  box-sizing:border-box;min-width:0;min-height:48px;font-size:16px;
+  transition:border-color .16s,box-shadow .16s
+}
+html[data-theme] .account-showcase .auth-form input:not([type=checkbox]):focus {
+  outline:2px solid transparent;border-color:#007c91;box-shadow:0 0 0 3px #009da630
+}
+html[data-theme] .account-showcase .auth-form > button.btn {
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;height:auto;
+  margin:0;padding:13px 16px;text-align:center;white-space:normal;text-wrap:balance;
+  font-size:clamp(14px,1vw,17px);line-height:1.35;font-weight:700;border-radius:99px;
+  background:linear-gradient(110deg,#a4ffe1,#c9ffd8);color:#08293b
+}
+html[data-theme] .account-showcase .auth-form > button.resend-code {background:#e6f6ff;border:1px solid #83bed0;box-shadow:none}
+html[data-theme] .account-showcase .auth-form > button:disabled {opacity:.75;cursor:default}
+.account-form-frame:has(.verify-email) > h1 {display:none}
+.account-showcase .verify-email :is(h2,p) {margin:0;overflow-wrap:anywhere;color:#08293b}
+.account-showcase .verify-email h2 {font-size:clamp(24px,2.4vw,40px);line-height:1.1}
+html[data-theme] .account-showcase .verify-email input[name=code] {
+  text-align:center;font-size:28px;font-weight:700;letter-spacing:.45em;padding:10px 0 10px .45em;font-variant-numeric:tabular-nums
+}
+html[data-theme] .account-showcase .auth-form > button.account-submit {
+  background:linear-gradient(110deg,#a4ffe1,#c9ffd8) !important;color:#08293b !important;
+  box-shadow:0 5px 15px #15907922 !important
+}
+html[data-theme] .account-showcase .auth-form input:not([type=checkbox]):focus-visible {
+  outline:2px solid transparent !important;box-shadow:0 0 0 3px #009da630 !important
+}
+html[data-theme] .account-showcase form.auth-form.verify-email {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html[data-theme] .account-showcase form.verify-email > button:is(.resend-code,.change-email) {
+  color:#073451 !important;background:#eaf8ff !important;box-shadow:none !important;border:1px solid #83bed0
+}
+html[data-theme] .account-showcase form.verify-email > button.change-email {background:transparent !important;border-color:transparent}

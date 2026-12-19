@@ -197,7 +197,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
         <select id={'move-'+id} value={row.stage_id} disabled={row.stage_id==='won'} onChange={e=>move(row,e.target.value)}>
           {(related.stages||[]).filter(stage=>stage.id!=='won'||stage.id===row.stage_id).map(stage=><option key={stage.id} value={stage.id}>{stage.title}</option>)}
         </select>
-        {row.project_id?<a href={link('projects',row.project_id)}>К проекту</a>:owner&&<button onClick={()=>run(()=>request('deals/'+id+'/project',{}))}>Передать в проект</button>}
+        {row.project_id?<a href={link('projects',row.project_id)}>К проекту</a>:owner&&<button onClick={()=>run(()=>request('deals/'+id+'/project',{}))}>Передать в проект</button>}
         {owner&&row.stage_id!=='won'&&<button onClick={()=>dialog('Архивировать сделку',[],()=>request('deals/'+id+'/archive',{}))}>Архивировать</button>}
       </>;
       case 'clients':return <><button onClick={()=>loadDetail('clients',id)}>Открыть клиента</button><button onClick={()=>dialog('Архивировать контрагента',[],()=>request('clients/'+id+'/archive',{}))}>Архивировать</button></>;
@@ -254,13 +254,13 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
       <label className="os5-progress">Готовность · {Math.round(count/milestones.length*100)}%<progress value={count} max={milestones.length}/></label>
       <div className="os5-detail-columns"><div><h3>Ход проекта</h3><ol className="os5-timeline">{milestones.map((item:Row)=><li key={item.position}>
         <strong>{item.title}</strong><span>{item.approved_at?'Согласован':item.ready_at?'На согласовании':'Впереди'}</span>
-        {owner&&!item.ready_at&&<button onClick={()=>run(async()=>{await patch('projects/'+project.id+'/milestones/'+item.position,{});await openProject(project.id);})}>Передать на согласование</button>}
+        {owner&&!item.ready_at&&<button onClick={()=>run(async()=>{await patch('projects/'+project.id+'/milestones/'+item.position,{});await openProject(project.id);})}>Передать на согласование</button>}
         {!owner&&item.ready_at&&!item.approved_at&&<button onClick={()=>run(async()=>{await request('projects/'+project.id+'/milestones/'+item.position,{});await openProject(project.id);})}>Согласовать</button>}
       </li>)}</ol></div>
       <div><h3>Документы</h3>{documents.map((item:Row)=><p key={item.id}><a href={'/api/os5/invoices/'+item.id+'/pdf'}>Скачать {item.number}</a></p>)}
-        <h3>Домен и хостинг</h3>{infrastructure.length?infrastructure.map((item:Row)=><p key={item.id}>{item.title} · {item.provider} · до {item.renewed_until} {owner&&<button onClick={()=>renew(item,project.id)}>Изменить дату</button>}</p>):<p>Услуги размещения ещё не добавлены.</p>}
+        <h3>Домен и хостинг</h3>{infrastructure.length?infrastructure.map((item:Row)=><p key={item.id}>{item.title} · {item.provider} · до {item.renewed_until} {owner&&<button onClick={()=>renew(item,project.id)}>Изменить дату</button>}</p>):<p>Услуги размещения ещё не добавлены.</p>}
         <h3>Обращения</h3>{support.length?support.map((item:Row)=><p key={item.id}><strong>{item.subject}</strong><br/>{item.body} <button onClick={()=>openTicket(item,project.id)}>Переписка</button></p>):<p>Обращений пока нет.</p>}
-        <div className="os5-actions"><button onClick={()=>requestSupport(project.id)}>Написать в поддержку</button>
+        <div className="os5-actions"><button onClick={()=>requestSupport(project.id)}>Написать в поддержку</button>
         {owner&&<><button onClick={()=>addInfra(project.id)}>Добавить услугу размещения</button><button onClick={()=>addMember(project.id)}>Предоставить доступ</button></>}</div>
       </div></div>
     </article>;
@@ -278,7 +278,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
           async values=>{await request('invoices/'+invoice.id+'/signed',{pdf:await pdfValue(values.pdf)});await loadDetail('invoices',invoice.id);})}>Загрузить подписанный PDF</button></>}
       </div>
       {signatures.map((item:Row)=><div className="os5-actions" key={item.id}>
-        <a href={'/api/os5/signatures/'+item.id+'/pdf'}>Скачать экземпляр для проверки</a>
+        <a href={'/api/os5/signatures/'+item.id+'/pdf'}>Скачать экземпляр для проверки</a>
         {item.reviewed_at?<span>Подписи проверены</span>:<button onClick={()=>dialog('Проверка подписанного экземпляра',[
           field('bothParties','Подтверждены подписи обеих сторон и соответствие выпущенной версии',{kind:'checkbox'}),...basis],
           async values=>{await request('signatures/'+item.id+'/review',values);await loadDetail('invoices',invoice.id);})}>Зафиксировать проверку</button>}
@@ -297,10 +297,10 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
         {row.renewed_until&&<p>Оплачено до {row.renewed_until}</p>}
         {row.created&&<small>{String(row.created).slice(0,10)}</small>}
       </div><div className="os5-actions">{actions(row)}</div>
-    </article>)}</div>:<p className="os5-empty">Пока нет записей в этом разделе.</p>;
+    </article>)}</div>:<p className="os5-empty">Пока нет записей в этом разделе.</p>;
   }
   function body() {
-    if (!section && location.pathname!='/cabinet') return <p className="os5-empty">Раздел недоступен для вашего аккаунта.</p>;
+    if (!section && location.pathname!='/cabinet') return <p className="os5-empty">Раздел недоступен для вашего аккаунта.</p>;
     if(active==='preferences') return <div className="os5-detail-columns"><article className="os5-panel"><h2>Внешний вид</h2>
       {[['theme','Тема',options({light:'Светлая',dark:'Графитовая'})],['accent','Акцент',options({blue:'Синий',mint:'Мятный',violet:'Фиолетовый',graphite:'Серый'})],
         ['layout','Положение меню',options({left:'Слева',top:'Сверху',right:'Справа',bottom:'Снизу'})],['density','Плотность',options({comfortable:'Комфортная',compact:'Компактная'})],
@@ -313,7 +313,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
     </article><article className="os5-panel"><h2>Мой профиль</h2><p>{user.name}</p><p>{user.email}</p><a href="/account">Настройки существующего кабинета</a></article></div>;
     if(active==='overview'||active==='analytics') return <><div className="os5-metrics">{Object.entries(data.counts||{}).map(([name,value])=><article key={name}>
       <h2>{overviewLabels[name]||name}</h2><strong>{name==='billed'||name==='received'?rubles(Number(value)):String(value)}</strong>
-    </article>)}</div>{active==='analytics'&&<p className="os5-empty">Веб-аналитика · источник не подключён.</p>}</>;
+    </article>)}</div>{active==='analytics'&&<p className="os5-empty">Веб-аналитика · источник не подключён.</p>}</>;
     if(details?.value.ticket) {
       const {ticket,messages,projectId}=details.value;
       return <article className="os5-panel"><h2>{ticket.subject}</h2><p>{ticket.body}</p>
@@ -351,7 +351,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
         <strong>{row.title}</strong><p>{row.client_name}</p><div className="os5-actions">{actions(row)}</div>
       </article>)}</section>)}</div>;
     if(!owner&&!manager&&projectViews.includes(active)) return <div className="os5-actions">{list.length?list.map(project=><button key={project.id} onClick={()=>openProject(project.id)}>{project.title}</button>):<p>Доступные проекты появятся после выдачи доступа.</p>}</div>;
-    return <>{active==='mail'&&<p className="os5-empty">Почтовый транспорт не настроен. Черновики можно сохранить и отредактировать.</p>}{renderTable(list)}</>;
+    return <>{active==='mail'&&<p className="os5-empty">Почтовый транспорт не настроен. Черновики можно сохранить и отредактировать.</p>}{renderTable(list)}</>;
   }
   return <main id="main" className="os5-shell" data-theme={prefs.theme} data-accent={prefs.accent} data-layout={prefs.layout} data-density={prefs.density}>
     <aside className="os5-sidebar"><a className="os5-brand" href="/cabinet"><span><Logo/><small>WORKSPACE 5.0</small></span></a>
@@ -372,7 +372,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
         <div>{workLinks.map(([label,key,Icon])=><a key={key} href={link(key)}><Icon size={17}/>{label}</a>)}</div></div>}
       {popped&&<aside className="os5-popover" aria-label="Последние уведомления"><strong>Новые обращения</strong>{mailStatus?<p>{mailStatus}</p>:notifications.length?notifications.map(item=><p key={item.id}>{item.service}</p>):<p>Новых обращений нет.</p>}<a href={link('notifications')}>Все уведомления</a></aside>}
       <div className="os5-content"><header className="os5-title"><div><small>ENOWAVE / {permissions.toUpperCase()}</small><h1>{section?.[0]||(owner?'Обзор':'Мои проекты')}</h1></div>{owner&&mainAction()}</header>
-        {details&&<button onClick={()=>setDetails(null)}>Назад к списку</button>}
+        {details&&<button onClick={()=>setDetails(null)}>Назад к списку</button>}
         {error&&<p className="os5-error" role="alert">{error}</p>}
         {loading?<p role="status">Загружаем данные…</p>:body()}
       </div>

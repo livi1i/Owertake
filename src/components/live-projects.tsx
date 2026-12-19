@@ -1,3 +1,4 @@
+import browserIcon from '../assets/browser-icon.png';
 import {Globe,Send} from 'lucide-react';
 import type {PortfolioProject} from '../lib/portfolio';
 import {projectSlug} from '../lib/portfolio';
@@ -13,7 +14,7 @@ export function ProjectSiteLink({project,full=false}:{project:PortfolioProject;f
   const telegram=url.hostname==='t.me';
   const label=telegram?'Открыть в Telegram':'Открыть сайт';
   return <a className="studio-live-link" href={telegram?url.href:url.origin+'/'} target="_blank" rel="noopener noreferrer"
-    aria-label={label+' · '+project.title}><span className="studio-live-link-icon" aria-hidden="true">{telegram?<Send size={16}/>:<Globe size={16}/>}</span>
+    aria-label={label+' · '+project.title}><span className="studio-live-link-icon" aria-hidden="true">{telegram?<Send size={16}/>:<img src={browserIcon} width="22" height="22" alt=""/>}</span>
     {telegram?(full?label:'Telegram'):(full?label:'Сайт')}</a>;
 }
 

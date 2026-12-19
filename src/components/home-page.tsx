@@ -91,7 +91,7 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
       <img className="archive-hero-art archive-hero-front" src={heroArt} alt="" width="1585" height="992"/>
       <motion.div className="archive-hero-end" {...entrance(.22,12)}>
         <button className="archive-action archive-mint site-hero-discuss" onClick={()=>onRequest()}>Обсудить проект</button>
-        <div className="archive-hero-caption"><strong>Цифровое агентство</strong><p>Разрабатываем сайты, Telegram-ботов и CRM</p></div>
+        <div className="archive-hero-caption"><strong>Цифровое агентство</strong><p>Разрабатываем сайты, Telegram-ботов и CRM</p></div>
       </motion.div>
     </section>
 
@@ -114,7 +114,7 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
       <section className="archive-services" id="services">
 
         <div className="archive-container">
-        <div className="archive-section-heading"><h2>Что мы создаём для бизнеса</h2><a className="archive-action archive-mint" href="/service#service-products">Открыть каталог</a></div>
+        <div className="archive-section-heading"><h2>Что мы создаём для бизнеса</h2><a className="archive-action archive-mint" href="/service#service-products">Открыть каталог</a></div>
         <div className="archive-service-grid">{services.map(({kind,title,href,art})=>
           <a className="archive-service" key={title} href={href+"#service-products"}>
             <h3>{title}</h3><span className="archive-service-arrow"><ArrowRight size={19} aria-hidden="true"/></span>
@@ -126,7 +126,7 @@ export function HomePage({content,openLogin,effectsPaused,prefill,onRequest}:{
       <section className="archive-idea" id="project-idea">
 
         <ArchiveIdeaObject paused={reduce}/>
-        <div className="archive-idea-copy"><h2>Есть идея для проекта?</h2><p>Коротко расскажите о задаче — подскажем, с чего начать.</p>
+        <div className="archive-idea-copy"><h2>Есть идея для проекта?</h2><p>Коротко расскажите о задаче — подскажем, с чего начать.</p>
           <button className="archive-action archive-mint" onClick={()=>onRequest()}>Обсудить проект</button></div>
       </section>
 

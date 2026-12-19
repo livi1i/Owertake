@@ -1,7 +1,7 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {Content} from '../lib/app-shared';
 import {PointerArtwork} from './pointer-artwork';
-import {ArrowLeft,ArrowRight,Check,Layers,Monitor,Send} from 'lucide-react';
+import {ArrowRight,Check,Layers,Monitor,Send} from 'lucide-react';
 import {portfolioItems,projectSlug,type PortfolioProject} from '../lib/portfolio';
 import {ProjectSiteLink} from './live-projects';
 import {projectUrl} from '../lib/project-url';
@@ -165,6 +165,10 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
   const botAddress=projectUrl(project?.url);
   const wheel=botAddress?.hostname==='t.me'&&botAddress.pathname==='/randweelore_bot';
 
+  useEffect(()=>{
+    if(!slug && status!=='loading' && location.hash==='#portfolio-cases')
+      document.getElementById('portfolio-cases')?.scrollIntoView({behavior:'instant'});
+  },[slug,status]);
   if(status==='loading') return <main id="main" className="catalog-page site-route-loading" role="status">Загружаем портфолио…</main>;
   const feedback=status==='error'?<div role="alert"><p>Не удалось загрузить проекты.</p>
     <button type="button" className="interior-primary" onClick={onRetry}>Повторить</button></div>:null;
@@ -180,7 +184,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
   return <main className={`interior-page portfolio-interior${slug?'':' portfolio-showcase'}`} id="main">
     {!slug&&<>
       <InteriorHero title="Портфолио"
-        description={<p>Реальные проекты для бизнеса: сайты, Mini Apps, CRM и интеграции, которые решают задачи и помогают достигать бизнес-целей.</p>}
+        description={<p>Реальные проекты для бизнеса: сайты, Mini Apps, CRM и интеграции, которые решают задачи и помогают достигать бизнес-целей.</p>}
         discuss
         art={<PortfolioGlass/>}/>
       <section className="interior-wrap portfolio-projects" id="portfolio-cases" aria-labelledby="portfolio-cases-heading">
@@ -207,7 +211,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
       <ProjectContact contacts={contacts}/>
     </>}
     {slug&&(feedback?<div className="interior-wrap interior-case-status">{feedback}</div>:project?<>
-      <div className="interior-wrap case-detail-top"><a className="interior-back" href="/portfolio"><ArrowLeft size={18} aria-hidden="true"/>Все проекты</a></div>
+      <div className="interior-wrap case-detail-top"><a className="interior-primary" href="/portfolio#portfolio-cases">Все проекты</a></div>
       <div className="case-detail-stage" data-case-theme={featured[slug]?.theme||laptopCaseThemes[slug]||'default'}>
         <InteriorHero label={project.concept?'Дизайн-концепция':categoryName(project)} title={wheel?project.title.split(' · ')[0]:project.title}
           description={<p>{project.description}</p>} action={!project.concept?<ProjectSiteLink project={project} full/>:undefined}
@@ -217,7 +221,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
         {!project.concept&&<CaseReview url={project.url}/>}
         {(project.task||project.result||project.technologies)&&<div className="case-review-notes">
           {project.task&&<section><h2>Задача</h2><p>{project.task}</p></section>}
-          {project.result&&<section><h2>Что получилось</h2><p>{project.result}</p></section>}
+          {project.result&&<section><h2>Что получилось</h2><p>{project.result}</p></section>}
           {project.technologies&&<section><h2>Технологии</h2><div className="case-technologies">{project.technologies.split(',').map(item=><span key={item}><Check size={14} aria-hidden="true"/>{item.trim()}</span>)}</div></section>}
         </div>}
       </div>

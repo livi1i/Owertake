@@ -319,3 +319,7 @@ html.effects-paused .interior-page *,html.page-hidden .interior-page * {animatio
   .interior-case-tile {min-height:202px}
   .interior-case-copy h2 {font-size:clamp(17px,5.4vw,24px)}
 }
+html[data-theme] .portfolio-interior > .case-detail-top {
+  margin:0;width:100%;max-width:none;background:linear-gradient(130deg,#021935,#044a67);
+  padding:calc(var(--integrated-nav-space,125px) + 24px) var(--site-gutter) 24px
+}

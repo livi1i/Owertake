@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowLeft,ArrowRight,Plus,MapPin,Search,Palette,Images,Send,SlidersHorizontal} from 'lucide-react';
+import {ArrowRight,Plus,MapPin,Search,Palette,Images,Send,SlidersHorizontal} from 'lucide-react';
 import {projectSlug,type PortfolioProject} from '../lib/portfolio';
 import {portfolioFrames} from './portfolio-device';
 import {ProjectSiteLink} from './live-projects';
@@ -59,7 +59,7 @@ export function CaseStory({project,slug,next,paused,cover}:{project:PortfolioPro
   return <article className="story" data-paused={paused} data-story={slug} style={{'--tint':color} as React.CSSProperties}>
     <header className="story-head">
       <div className="interior-wrap">
-        <a href="/portfolio"><ArrowLeft size={18}/>Все проекты</a>
+        <a className="projects-back" href="/portfolio#portfolio-cases">Все проекты</a>
         <div className="story-grid">
           <div><span className="story-label">{label}</span>
             <h1>{project.title.split(' · ')[0]}</h1><p>{lead}</p>
@@ -76,7 +76,7 @@ export function CaseStory({project,slug,next,paused,cover}:{project:PortfolioPro
           <a href={frame.screen} target="_blank" rel="noopener noreferrer" aria-label="Открыть экран в полном размере в новой вкладке"><img key={frame.screen} src={frame.screen} alt={frame.label}/></a>
           {frames.length>1&&<button onClick={()=>setScreen((screen+1)%frames.length)}>Другой экран <ArrowRight size={17}/></button>}
         </div>
-        <div><h2>Как это работает</h2>
+        <div><h2>Как это работает</h2>
           {review.features.map(({Icon,title,text},i)=><div className="story-row" key={title}>
             <button aria-expanded={open===i} aria-controls={'feature-'+i} onClick={()=>setOpen(open===i?-1:i)}>
               <Icon size={22}/><span>{title}</span><Plus size={20}/>
@@ -108,7 +108,7 @@ function HolodilkaStory({project,next,cover,screen,paused}:{project:PortfolioPro
   return <article className="story holodilka-story" data-paused={paused}>
     <header className="story-head">
       <div className="interior-wrap">
-        <a className="holodilka-back" href="/portfolio">Все проекты</a>
+        <a className="projects-back" href="/portfolio#portfolio-cases">Все проекты</a>
         <div className="story-grid">
           <div>
             <span className="story-label">{label}</span>
@@ -124,7 +124,7 @@ function HolodilkaStory({project,next,cover,screen,paused}:{project:PortfolioPro
         <h2>Задача проекта</h2><p>{project.task||review.goal}</p>
       </section>
       <section className="holodilka-panel" id="holodilka-interface">
-        <h2>Как устроен каталог</h2>
+        <h2>Как устроен каталог</h2>
         <div className="holodilka-interface">
           <a className="holodilka-screen" href={screen} target="_blank" rel="noopener noreferrer">
             <img src={screen} alt="Интерфейс каталога холодильного оборудования"/>
