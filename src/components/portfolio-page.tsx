@@ -14,6 +14,7 @@ import {useArchivePause} from './archive-home-details';
 import {useStageCycle} from './use-stage-cycle';
 import ideaArt from '../assets/portfolio-showcase/idea-pencil.webp';
 import './portfolio-showcase.css';
+import './portfolio-filaments.css';
 import amoreterno from '../assets/interior-v2/amoreterno.webp';
 import holodilka from '../assets/interior-v2/holodilka.webp';
 import wheelArt from '../assets/interior-v2/wheel.webp';

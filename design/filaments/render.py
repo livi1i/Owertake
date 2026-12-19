@@ -49,6 +49,18 @@ def configure(fixture, scene, ss):
             for key in ('highlightProfile','radianceProfile'):
                 group['strandOptics']['0'][key] = source['strandOptics']['0'][key]
             group['analyticBloom']['near']['radiance'] = source['analyticBloom']['near']['radiance']
+        direction = path.get('paletteDirection', scene.get('paletteDirection', 'forward'))
+        if direction == 'reverse':
+            # Mirror the colour along the spline without reversing its taper or tangents.
+            for key in ('palette', 'crystalPalette', 'nearPalette', 'atmosphericPalette'):
+                if key in group:
+                    group[key].reverse()
+            if 'stops' in group:
+                group['stops'] = [1 - t for t in reversed(group['stops'])]
+            for halo in group.get('analyticBloom', {}).values():
+                halo['palette'].reverse()
+        elif direction != 'forward':
+            raise ValueError('paletteDirection must be forward or reverse')
         group['controls'] = controls.tolist()
         scene_groups.append(group)
     if not scene_groups:

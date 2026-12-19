@@ -1,0 +1,145 @@
+/* Match the artwork to the available pixel density. Keep intrinsic proportions. */
+.contacts-showcase, .contacts-showcase ~ .archive-footer {
+  --ribbon-phone:url('../assets/contacts-filaments/desktop/phone.webp');
+  --ribbon-loop:url('../assets/contacts-filaments/desktop/loop.webp');
+  --ribbon-heading:url('../assets/contacts-filaments/desktop/heading.webp');
+  --ribbon-channels:url('../assets/contacts-filaments/desktop/channels.webp');
+  --ribbon-request:url('../assets/contacts-filaments/desktop/request.webp');
+  --ribbon-steps:url('../assets/contacts-filaments/desktop/steps.webp');
+  --ribbon-meetings:url('../assets/contacts-filaments/desktop/meetings.webp');
+  --ribbon-questions:url('../assets/contacts-filaments/desktop/questions.webp');
+  --ribbon-footer:url('../assets/contacts-filaments/desktop/footer.webp');
+}
+@media (max-width:600px) and (max-resolution:2dppx), (max-width:400px) and (max-resolution:3dppx), (max-width:1000px) and (max-resolution:1dppx) {
+  .contacts-showcase, .contacts-showcase ~ .archive-footer {
+    --ribbon-phone:url('../assets/contacts-filaments/mobile/phone.webp');
+    --ribbon-loop:url('../assets/contacts-filaments/mobile/loop.webp');
+    --ribbon-heading:url('../assets/contacts-filaments/mobile/heading.webp');
+    --ribbon-channels:url('../assets/contacts-filaments/mobile/channels.webp');
+    --ribbon-request:url('../assets/contacts-filaments/mobile/request.webp');
+    --ribbon-steps:url('../assets/contacts-filaments/mobile/steps.webp');
+    --ribbon-meetings:url('../assets/contacts-filaments/mobile/meetings.webp');
+    --ribbon-questions:url('../assets/contacts-filaments/mobile/questions.webp');
+    --ribbon-footer:url('../assets/contacts-filaments/mobile/footer.webp');
+  }
+}
+@media (min-width:1921px), (min-width:961px) and (min-resolution:1.5dppx), (min-width:641px) and (min-resolution:2.5dppx) {
+  .contacts-showcase, .contacts-showcase ~ .archive-footer {
+    --ribbon-phone:url('../assets/contacts-filaments/phone.webp');
+    --ribbon-loop:url('../assets/contacts-filaments/loop.webp');
+    --ribbon-heading:url('../assets/contacts-filaments/heading.webp');
+    --ribbon-channels:url('../assets/contacts-filaments/channels.webp');
+    --ribbon-request:url('../assets/contacts-filaments/request.webp');
+    --ribbon-steps:url('../assets/contacts-filaments/steps.webp');
+    --ribbon-meetings:url('../assets/contacts-filaments/meetings.webp');
+    --ribbon-questions:url('../assets/contacts-filaments/questions.webp');
+    --ribbon-footer:url('../assets/contacts-filaments/footer.webp');
+  }
+}
+
+.contacts-showcase :is(.interior-hero,.contact-channels,.archive-contact,.contact-next,.contact-meetings,.contact-faq),
+.contacts-showcase ~ .archive-footer {
+  position:relative;
+  isolation:isolate;
+}
+.contacts-showcase :is(.interior-hero,.contact-channels,.archive-contact,.contact-next,.contact-meetings,.contact-faq)::before,
+.contacts-showcase :is(.interior-hero,.contact-channels)::after,
+.contacts-showcase ~ .archive-footer::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+  border-radius:inherit;
+  background:var(--contact-ribbon) center var(--ribbon-y,50%) / min(100%,2560px) auto no-repeat;
+  mix-blend-mode:screen;
+  opacity:var(--ribbon-opacity,.87);
+}
+.contacts-showcase :is(.contact-channels,.contact-next,.contact-meetings)::before {
+  mix-blend-mode:normal;
+  --ribbon-opacity:.78;
+}
+.contacts-showcase .interior-hero::before {
+  --contact-ribbon:var(--ribbon-phone);
+  --ribbon-y:calc(50% + 3vw);
+  mask-image:radial-gradient(ellipse 42% 23% at 17% 43%,#0002 48%,black);
+}
+.contacts-showcase .interior-hero::after {
+  --contact-ribbon:var(--ribbon-loop);
+  inset:6% 0 2%;
+  width:min(100%,135svh);
+  margin-inline:auto;
+  background-size:contain;
+  mask-image:radial-gradient(ellipse 32% 22% at 17% 36%,#0003 52%,black),
+    linear-gradient(90deg,black 74%,transparent 93%);
+  mask-composite:intersect;
+  --ribbon-opacity:.78;
+}
+.contacts-showcase .contact-channels::after {
+  --contact-ribbon:var(--ribbon-heading);
+  --ribbon-y:top;
+  inset-inline:-4%;
+  mix-blend-mode:normal;
+  mask-image:linear-gradient(90deg,transparent,#0007 7% 41%,black 59% 92%,transparent);
+}
+.contacts-showcase .contact-channels::before {
+  --contact-ribbon:var(--ribbon-channels);
+  inset-inline:-4%;
+  --ribbon-y:bottom max(-6.8vw,-108px);
+  mask-image:linear-gradient(90deg,transparent,black 5% 95%,transparent);
+}
+.contacts-showcase .archive-contact::before {
+  --contact-ribbon:var(--ribbon-request);
+  mask-image:linear-gradient(90deg,black,#0005 8% 32%,black 46% 52%,#0006 64% 91%,black);
+}
+.contacts-showcase .contact-next::before {
+  --contact-ribbon:var(--ribbon-steps);
+  mask-image:linear-gradient(90deg,transparent,#0008 6% 34%,black 49% 94%,transparent);
+}
+.contacts-showcase .contact-meetings::before {
+  --contact-ribbon:var(--ribbon-meetings);
+  inset-inline:-4%;
+  --ribbon-y:top min(7vw,100px);
+  mask-image:linear-gradient(90deg,transparent,#0006 10% 37%,black 52% 94%,transparent);
+}
+.contacts-showcase .contact-faq::before {
+  --contact-ribbon:var(--ribbon-questions);
+  --ribbon-y:top min(20vw,320px);
+}
+.contacts-showcase ~ .archive-footer::before {
+  --contact-ribbon:var(--ribbon-footer);
+  --ribbon-y:58%;
+  --ribbon-opacity:.68;
+  mask-image:linear-gradient(transparent 24%,#0008 46%,black 60%,transparent 77%);
+}
+@media (min-width:901px) {
+  .contacts-showcase .archive-contact::before {
+    background-size:88% auto;
+    background-position:right 68%;
+    mask-image:linear-gradient(90deg,transparent 12%,#0003 35%,black 51%,#0005 66% 91%,black);
+  }
+}
+@media (max-width:900px) {
+  .contacts-showcase .archive-contact::before {
+    --ribbon-y:38%;
+    mask-image:linear-gradient(transparent 25%,black 39%,transparent 56%);
+  }
+  .contacts-showcase ~ .archive-footer::before {
+    --ribbon-y:64%;
+    --ribbon-opacity:.45;
+  }
+}
+@media (max-width:700px) {
+  .contacts-showcase .interior-hero::after {
+    inset:40% 0 9%;
+    mask-image:linear-gradient(90deg,black,transparent 58%,black 73%,transparent 94%);
+  }
+  .contacts-showcase .contact-channels::after {--ribbon-y:top 25px}
+  .contacts-showcase .interior-hero::before {--ribbon-y:67%;mask-image:none}
+  .contacts-showcase .contact-next::before {--ribbon-y:59%;mask-image:linear-gradient(90deg,transparent,black 15% 92%,transparent)}
+  .contacts-showcase .contact-meetings::before {
+    --ribbon-y:top 290px;
+    mask-image:linear-gradient(90deg,transparent,black 7% 93%,transparent);
+  }
+  .contacts-showcase .contact-faq::before {--ribbon-y:top 175px}
+}

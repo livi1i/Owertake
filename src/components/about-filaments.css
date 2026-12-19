@@ -1,0 +1,146 @@
+/* Use the natural aspect ratio of every band, including on stacked layouts. */
+.about-showcase, .about-showcase ~ .archive-footer {
+  --about-hero:url('../assets/about-filaments/desktop/hero.webp');
+  --about-orbit:url('../assets/about-filaments/desktop/orbit.webp');
+  --about-intro:url('../assets/about-filaments/desktop/intro.webp');
+  --about-skills:url('../assets/about-filaments/desktop/skills.webp');
+  --about-principles:url('../assets/about-filaments/desktop/principles.webp');
+  --about-terms:url('../assets/about-filaments/desktop/terms.webp');
+  --about-meet:url('../assets/about-filaments/desktop/meet.webp');
+  --about-contact:url('../assets/about-filaments/desktop/contact.webp');
+  --about-footer:url('../assets/about-filaments/desktop/footer.webp');
+}
+@media (max-width:600px), (max-width:1000px) and (max-resolution:1dppx) {
+  .about-showcase, .about-showcase ~ .archive-footer {
+    --about-hero:url('../assets/about-filaments/mobile/hero.webp');
+    --about-orbit:url('../assets/about-filaments/mobile/orbit.webp');
+    --about-intro:url('../assets/about-filaments/mobile/intro.webp');
+    --about-skills:url('../assets/about-filaments/mobile/skills.webp');
+    --about-principles:url('../assets/about-filaments/mobile/principles.webp');
+    --about-terms:url('../assets/about-filaments/mobile/terms.webp');
+    --about-meet:url('../assets/about-filaments/mobile/meet.webp');
+    --about-contact:url('../assets/about-filaments/mobile/contact.webp');
+    --about-footer:url('../assets/about-filaments/mobile/footer.webp');
+  }
+}
+@media (min-width:1921px), (min-width:961px) and (min-resolution:1.5dppx), (min-width:641px) and (min-resolution:2.5dppx) {
+  .about-showcase, .about-showcase ~ .archive-footer {
+    --about-hero:url('../assets/about-filaments/hero.webp');
+    --about-orbit:url('../assets/about-filaments/orbit.webp');
+    --about-intro:url('../assets/about-filaments/intro.webp');
+    --about-skills:url('../assets/about-filaments/skills.webp');
+    --about-principles:url('../assets/about-filaments/principles.webp');
+    --about-terms:url('../assets/about-filaments/terms.webp');
+    --about-meet:url('../assets/about-filaments/meet.webp');
+    --about-contact:url('../assets/about-filaments/contact.webp');
+    --about-footer:url('../assets/about-filaments/footer.webp');
+  }
+}
+
+.about-showcase > :is(.interior-hero,.company-split,.company-competencies,.archive-contact),
+.about-showcase ~ .archive-footer {
+  position:relative;
+  isolation:isolate;
+}
+.about-showcase > :is(.interior-hero,.company-split,.company-competencies,.archive-contact)::before,
+.about-showcase > .interior-hero::after,
+.about-showcase ~ .archive-footer::before,
+.about-showcase ~ .archive-footer::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+  border-radius:inherit;
+  background:var(--about-layer) center var(--about-y,50%) / 100% auto no-repeat;
+  mix-blend-mode:screen;
+  opacity:var(--about-opacity,.85);
+}
+.about-showcase > :is(.company-intro,.company-competencies,.company-terms)::before {
+  inset-inline:-4%;
+  mix-blend-mode:normal;
+  --about-opacity:.78;
+  mask-image:linear-gradient(90deg,transparent,black 5% 95%,transparent);
+}
+.about-showcase > .interior-hero::before {
+  --about-layer:var(--about-hero);
+  --about-y:calc(50% + 4vw);
+  background-size:min(100%,2000px) auto;
+  mask-image:radial-gradient(ellipse 42% 23% at 15% 47%,#0002 50%,black 98%);
+}
+.about-showcase > .interior-hero::after {
+  --about-layer:var(--about-orbit);
+  --about-y:95%;
+  --about-opacity:.66;
+  mask-image:linear-gradient(90deg,transparent 17%,#0004 35%,black 60%);
+}
+.about-showcase > .company-intro::before {
+  --about-layer:var(--about-intro);
+  --about-y:100%;
+}
+.about-showcase > .company-competencies::before {
+  --about-layer:var(--about-skills);
+  --about-y:bottom 0;
+  bottom:max(-3.2vw,-55px);
+}
+.about-showcase > .company-principles::before {
+  --about-layer:var(--about-principles);
+  mask-image:linear-gradient(90deg,black 39%,#0008 53% 85%,black);
+}
+.about-showcase > .company-terms::before {
+  --about-layer:var(--about-terms);
+  --about-y:100%;
+  mask-image:linear-gradient(90deg,black 4%,#0007 15% 34%,black 46% 95%,transparent);
+}
+.about-showcase > .company-introduce::before {
+  --about-layer:var(--about-meet);
+  --about-y:0%;
+}
+.about-showcase ~ .archive-footer::before {
+  --about-layer:var(--about-footer);
+  --about-y:calc(59% - 3.8vw);
+  --about-opacity:.65;
+  mask-image:linear-gradient(transparent 18%,#0006 38%,black 61%,transparent 76%);
+}
+
+/* Crop the same contact arc on both sides of the footer boundary. */
+.about-showcase, .about-showcase ~ .archive-footer {
+  --about-overlap:calc(3.05vw + 18px);
+}
+.about-showcase > .archive-contact::before,
+.about-showcase ~ .archive-footer::after {
+  --about-layer:var(--about-contact);
+  mask-image:linear-gradient(90deg,black,#0004 8% 34%,black 48% 53%,#0004 64%,black 91%);
+}
+.about-showcase > .archive-contact::before {
+  --about-y:bottom calc(-1 * var(--about-overlap));
+}
+.about-showcase ~ .archive-footer::after {
+  --about-y:bottom 0;
+  height:var(--about-overlap);
+}
+@media (max-width:750px) {
+  .about-showcase > .interior-hero::before {--about-y:65%;mask-image:none}
+  .about-showcase > .interior-hero::after {--about-y:84%}
+  .about-showcase > .company-intro::before {--about-y:68%}
+  .about-showcase > .company-principles::before {
+    --about-y:87%;
+    mask-image:none;
+  }
+  .about-showcase > .company-terms::before {--about-y:75%;mask-image:none}
+  .about-showcase > .company-introduce::before {
+    --about-y:88%;
+    mask-image:none;
+  }
+}
+@media (max-width:900px) {
+  .about-showcase > .archive-contact::before {
+    --about-y:38%;
+    mask-image:linear-gradient(transparent 24%,black 39%,transparent 52%);
+  }
+  .about-showcase ~ .archive-footer::after {content:none}
+  .about-showcase ~ .archive-footer::before {
+    --about-y:66%;
+    --about-opacity:.45;
+  }
+}

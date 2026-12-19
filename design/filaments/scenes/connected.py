@@ -27,11 +27,11 @@ def flow(points):
     normal /= np.maximum(1,np.linalg.norm(normal,axis=1)[:,None])
     return [(name,controls[:,:2]+normal*controls[:,2:]*amount) for name,amount in materials]
 
-def render(name,height,paths):
+def render(name,height,paths,*,palette_direction='forward'):
     print(name,flush=True)
     size = (width,round(height*width/1440))
     strands = [dict(material=m,controls=(p/[1440,height]).tolist()) for m,p in paths]
-    scene = dict(seed=1391,strands=strands)
+    scene = dict(seed=1391,strands=strands,paletteDirection=palette_direction)
     (output/f'{name}.json').write_text(json.dumps(scene,indent=2))
     config = production['configure'](profiles,scene,2)
     energy = engine.render(config,*size,return_energy=True)

@@ -23,3 +23,8 @@ Use the [approved homepage reference](references/ENOWAVE_IMAGEGEN_STYLE_REFERENC
 - Store the static PNG light layer, preview, scene geometry, seed, resolution and preset version. Use RGB Screen on tested dark backgrounds. On light backgrounds choose and validate a suitable compositor. Export WebP only after testing fine nuclei and halos against the PNG master.
 
 Quality defaults, paths and the single reproducibility command are in the [production guide](../../../design/filaments/README.md).
+
+## Colour direction and responsive sizing
+
+- Set `"paletteDirection": "reverse"` on a scene to begin with the violet end of the material palette. Use `"forward"` for the original blue-to-violet order (default). A strand can override the scene direction. Choose deliberately across adjacent blocks and check the visible crop. Keep controls, taper and light intensity independent of palette direction.
+- Use the actual light band's aspect ratio for the master and all exports. Fit with proportional background sizing and position the band independently of content height. Check individual fibres at 100% on phone, tablet and desktop. See [portfolio scenes](../../../design/filaments/scenes/portfolio.py).

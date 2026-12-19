@@ -12,6 +12,7 @@ import planArt from '../assets/about-showcase/scene-plan.webp';
 import designArt from '../assets/about-showcase/scene-design.webp';
 import buildArt from '../assets/about-showcase/scene-build-enowave.webp';
 import './about-showcase.css';
+import './about-filaments.css';
 
 const request='#request';
 const artwork={

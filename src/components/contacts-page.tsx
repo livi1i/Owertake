@@ -16,6 +16,7 @@ import stepsArt from '../assets/contacts-showcase/scene-steps.webp';
 import officeArt from '../assets/contacts-showcase/scene-meeting.webp';
 import faqArt from '../assets/contacts-showcase/scene-faq.webp';
 import './contacts-showcase.css';
+import './contacts-filaments.css';
 
 const phone='tel:+79517506700';
 const scenes={hero:[heroArt,1046,1033],steps:[stepsArt,481,415],meeting:[officeArt,860,511],faq:[faqArt,550,399]} as const;

@@ -1,0 +1,101 @@
+.account-showcase, .account-showcase ~ .archive-footer {
+  --account-crest:url('../assets/account-filaments/desktop/crest.webp');
+  --account-sweep:url('../assets/account-filaments/desktop/sweep.webp');
+  --account-signup:url('../assets/account-filaments/desktop/signup.webp');
+  --account-entry:url('../assets/account-filaments/desktop/entry.webp');
+  --account-tour:url('../assets/account-filaments/desktop/tour.webp');
+  --account-base:url('../assets/account-filaments/desktop/base.webp');
+}
+@media (max-width:600px) and (max-resolution:2dppx), (max-width:400px) and (max-resolution:3dppx) {
+.account-showcase, .account-showcase ~ .archive-footer {
+  --account-crest:url('../assets/account-filaments/mobile/crest.webp');
+  --account-sweep:url('../assets/account-filaments/mobile/sweep.webp');
+  --account-signup:url('../assets/account-filaments/mobile/signup.webp');
+  --account-entry:url('../assets/account-filaments/mobile/entry.webp');
+  --account-tour:url('../assets/account-filaments/mobile/tour.webp');
+  --account-base:url('../assets/account-filaments/mobile/base.webp');
+}
+}
+@media (min-width:1921px), (min-width:961px) and (min-resolution:1.5dppx), (min-width:641px) and (min-resolution:2.5dppx) {
+.account-showcase, .account-showcase ~ .archive-footer {
+  --account-crest:url('../assets/account-filaments/crest.webp');
+  --account-sweep:url('../assets/account-filaments/sweep.webp');
+  --account-signup:url('../assets/account-filaments/signup.webp');
+  --account-entry:url('../assets/account-filaments/entry.webp');
+  --account-tour:url('../assets/account-filaments/tour.webp');
+  --account-base:url('../assets/account-filaments/base.webp');
+}
+}
+.account-showcase :is(.account-stage,.account-features), .account-showcase ~ .archive-footer {
+  position:relative;
+  isolation:isolate;
+  overflow:clip;
+}
+.account-showcase :is(.account-demo,.account-form-shell) {position:relative}
+.account-showcase .account-demo::before,
+.account-showcase .account-demo::after,
+.account-showcase .account-form-shell::before,
+.account-showcase .account-features::before,
+.account-showcase ~ .archive-footer::before {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  z-index:-1;
+  inset:0;
+  mix-blend-mode:screen;
+  background:center / 100% auto no-repeat;
+}
+.account-showcase .account-demo::before {
+  inset:auto -9% 100%;
+  transform:translateY(55%);
+  aspect-ratio:1440/300;
+  background-image:var(--account-crest);
+}
+.account-showcase .account-demo::after {
+  inset:100% -12% auto;
+  transform:translateY(-65%);
+  z-index:1;
+  mask-image:linear-gradient(transparent 58%, #0005 64%, black 69%);
+  aspect-ratio:1440/315;
+  background-image:var(--account-sweep);
+}
+.account-showcase .account-form-shell::before {
+  inset:100% -30% auto;
+  margin-top:-9%;
+  transform:translateY(-50%);
+  aspect-ratio:1440/400;
+  background-image:var(--account-entry);
+  opacity:.86;
+  mask-image:linear-gradient(90deg,transparent,black 14% 83%,transparent);
+}
+.account-showcase .account-features::before {mix-blend-mode:normal;background-image:var(--account-tour);opacity:.84}
+.account-showcase ~ .archive-footer::before {background-image:var(--account-base);opacity:.52}
+@media(max-width:850px) {
+  .account-showcase .account-form-shell::before {inset:0 -16% auto;margin-top:-3%}
+  .account-showcase .account-stage-grid {row-gap:clamp(44px,9vw,76px)}
+  .account-showcase .account-features::before {background-size:155% auto;background-position:65% 60%}
+  .account-showcase ~ .archive-footer::before {background-size:180% auto;background-position:50% 70%}
+}
+
+
+.account-showcase .account-form-shell {grid-area:form;min-width:0}
+.account-showcase .account-form-shell::before {mix-blend-mode:normal}
+.account-showcase[data-account-mode="register"] .account-form-shell::before {
+  background-image:var(--account-signup);
+  aspect-ratio:1440/490;
+  inset:18% -36% auto;
+  margin:0;
+}
+html[data-theme] .account-showcase[data-account-mode="register"] .account-form-frame {
+  background:radial-gradient(ellipse at top right,#ddd8ff,transparent 58%),linear-gradient(145deg,#f6f7ff,#c7eaff);
+  border-color:#f6f4ff;
+  box-shadow:0 12px 40px #00163566,0 0 30px #a694ff44;
+}
+html[data-theme] .account-showcase[data-account-mode="register"] .auth-form > .btn {
+  background:linear-gradient(110deg,#3749b7,#145caa);
+  color:white;
+  box-shadow:0 6px 18px #364baa35;
+}
+.account-showcase .account-mode-link {border-top:0}
+html[data-theme] .account-showcase .account-form-shell .account-form-frame {animation:none;opacity:1;transform:none}
+.account-showcase .account-demo::before {mask-image:linear-gradient(90deg,transparent,black 10% 88%,transparent)}
