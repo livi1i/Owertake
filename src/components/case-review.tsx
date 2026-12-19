@@ -2,7 +2,7 @@ import {CalendarDays,ChartNoAxesColumn,FileCheck2,History,LayoutGrid,MailCheck,M
 import {projectUrl} from '../lib/project-url';
 import {Reveal} from './reveal';
 
-const reviews = {
+export const reviews = {
   'amoreterno.ru': {
     goal:'Показать, чем персональное свадебное приглашение отличается от обычной открытки, и помочь паре представить, как гости будут им пользоваться.',
     path:['Посмотреть коллекцию','Открыть пример приглашения','Обсудить свой дизайн'],

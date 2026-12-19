@@ -7,6 +7,7 @@ import {ProjectSiteLink} from './live-projects';
 import {projectUrl} from '../lib/project-url';
 import {ProjectContact} from './lead-section';
 import {Reveal} from './reveal';
+import {CaseStory,storyData} from './case-story';
 import {CaseReview} from './case-review';
 import {InteriorCTA,InteriorHero} from './interior-stage';
 import {PortfolioDevice,portfolioFrames} from './portfolio-device';
@@ -23,6 +24,8 @@ import amoreternoCover from '../assets/portfolio-showcase/amoreterno.webp';
 import holodilkaCover from '../assets/portfolio-showcase/holodilka.webp';
 import wheelCover from '../assets/portfolio-showcase/wheel.webp';
 import xploreCover from '../assets/portfolio-showcase/xplore.webp';
+import motorApproved from '../assets/portfolio-showcase/motor-approved.webp';
+import sharikiApproved from '../assets/portfolio-showcase/shariki-approved.webp';
 import motorArt from '../assets/portfolio-showcase/motor-site-mascot.webp';
 import sharikiArt from '../assets/portfolio-showcase/shariki-balloons.png';
 import glassPanels from '../assets/portfolio-showcase/browser-glass.webp';
@@ -86,6 +89,24 @@ function CaseTile({project}:{project:PortfolioProject}) {
   const slug=projectSlug(project);
   const tile=featured[slug];
   const laptopTheme=laptopCaseThemes[slug];
+  const approved=slug==='motor-pskov'?motorApproved:slug==='shariki-pskov'?sharikiApproved:undefined;
+  if (approved) {
+    return <a className="approved-case-tile interior-case-tile" data-approved={slug} href={'/portfolio/'+slug}
+      aria-label={project.title+' — '+laptopCaseSummaries[slug]}>
+      <img src={approved} alt="" width={slug==='motor-pskov'?1032:1036} height={642}
+        loading="lazy" decoding="async"/>
+      <div className="approved-render" aria-hidden="true">
+        <img className="approved-screen" src={portfolioFrames.find(frame=>frame.slug===slug)?.screen} alt=""/>
+        {slug==='motor-pskov'&&<img className="approved-mascot" src={motorArt} alt=""/>}
+      </div>
+      <div className="approved-copy">
+        <span className="portfolio-case-tag"><Monitor size={17} aria-hidden="true"/>Сайты</span>
+        <h3>{slug==='motor-pskov'?<>Мотор<br/>Псков</>:<>Шарики<br/>Псков</>}</h3>
+        <p>{slug==='motor-pskov'?'Автотовары, магазины и сервис в Пскове':'Воздушные шары и оформление праздников'}</p>
+        <span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span>
+      </div>
+          </a>;
+  }
   return <a className="interior-case-tile" href={'/portfolio/'+slug} data-case-theme={tile?.theme||laptopTheme||'default'}>
     <div className="interior-case-copy"><span className="portfolio-case-tag">{categoryName(project)==='Mini Apps'?<Send size={17} aria-hidden="true"/>:<Monitor size={17} aria-hidden="true"/>}{categoryName(project)}</span>
       <h3>{slug==='randweelore'&&project.title==='Крутика! · RANDWEELORE'
@@ -135,6 +156,14 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
   const feedback=status==='error'?<div role="alert"><p>Не удалось загрузить проекты.</p>
     <button type="button" className="interior-primary" onClick={onRetry}>Повторить</button></div>:null;
 
+  if (slug && project && !feedback && !project.concept && storyData[slug]) {
+    const next=real[(real.indexOf(project)+1)%real.length];
+    return <main id="main" className="interior-page portfolio-interior case-edition">
+      <CaseStory project={project} slug={slug} next={next} paused={effectsPaused}
+        cover={showcaseCovers[slug]?.src || (slug==='motor-pskov'?motorArt:sharikiArt)}/>
+      <ProjectContact contacts={contacts}/>
+    </main>;
+  }
   return <main className={`interior-page portfolio-interior${slug?'':' portfolio-showcase'}`} id="main">
     {!slug&&<>
       <InteriorHero title="Портфолио"
