@@ -173,7 +173,7 @@ html[data-theme="dark"] :is(.company-system,.company-approach,.contact-interior-
 .interior-case-copy h2 {font-size:clamp(22px,2.65vw,39px);margin:9px 0;overflow-wrap:anywhere}
 .interior-case-copy p {font-size:clamp(.8rem,1vw,.97rem);color:var(--case-muted);margin:0}
 .interior-case-arrow {display:grid;place-items:center;width:42px;height:42px;border:1px solid currentColor;border-radius:50%;margin-top:19px;transition:transform .28s var(--inner-ease)}
-.interior-case-tile:hover .interior-case-arrow {transform:translateX(4px)}
+.interior-case-tile:hover .interior-case-arrow,.company-competency:is(:hover,:focus-visible) .company-tile-arrow {transform:translateX(4px)}
 .interior-case-art {display:grid;place-items:center;align-self:stretch;min-width:0;isolation:isolate}
 .interior-case-image {display:block;width:100%;height:auto;max-height:370px;object-fit:contain;transition:transform .55s var(--inner-ease)}
 .interior-case-tile:hover .interior-case-image {transform:translateY(-5px) scale(1.055)}

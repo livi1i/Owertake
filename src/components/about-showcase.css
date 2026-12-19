@@ -47,10 +47,6 @@ html[data-theme] .about-showcase > .interior-hero,.about-showcase .company-night
   background:linear-gradient(145deg,#8fe5fa,#126eae 58%,#4b54b5);
   box-shadow:inset 0 1px 5px #effaff88,0 5px 13px #126eae36;
 }
-.company-tile-arrow {display:grid;place-items:center;width:clamp(40px,4.5vw,61px);aspect-ratio:1;border-radius:50%;border:1px solid #598980;color:#08293b;margin-top:clamp(11px,2vw,27px);transition:background-color .22s,border-color .22s,box-shadow .22s}
-.company-tile-arrow svg {transition:translate .22s}
-.company-competency:is(:hover,:focus-visible) .company-tile-arrow {background:var(--inner-mint);border-color:#86dcb9;box-shadow:0 0 14px #83edc498}
-.company-competency:is(:hover,:focus-visible) .company-tile-arrow svg {translate:3px 0}
 .competency-build .company-competency {grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:clamp(180px,20.8vw,330px);padding-block:clamp(12px,1.3vw,23px)}
 .competency-build .company-competency-copy {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 12px}
 .competency-build .company-competency-copy :is(p,.company-tile-arrow) {grid-column:1/-1}
@@ -63,7 +59,23 @@ html[data-theme] .about-showcase > .interior-hero,.about-showcase .company-night
 .company-principles-grid article,.company-terms-list article {display:flex;align-items:flex-start;gap:clamp(10px,1.85vw,31px);min-width:0}
 .company-principles-grid h3,.company-terms-list h3 {margin:.3em 0 .4em;font-size:clamp(17px,1.94vw,31px);line-height:1.14}
 .about-showcase .company-principles-grid p,.about-showcase .company-terms-list p {font-size:clamp(.87rem,1.5vw,1.25rem);line-height:1.35}
-.company-principles-grid .company-tile-icon {color:#58f6ef;border:1px solid #297d9c;background:#06344e}
+.company-competency .company-tile-arrow {
+  width:clamp(38px,4.2vw,64px);height:clamp(38px,4.2vw,64px);
+  margin-top:clamp(11px,2vw,27px);color:#0b304c;background:transparent;
+}
+.company-principles-grid .company-principle-mark {
+  width:clamp(40px,5vw,74px);
+  border-radius:27%;
+  color:#e7ffff;
+  border:1px solid #a7faffb8;
+  background:radial-gradient(ellipse at 18% 0%,#d1ffffa8,transparent 52%),linear-gradient(145deg,var(--mark-light,#259cdb),var(--mark-dark,#173b91));
+  box-shadow:inset 0 1px 5px #e2ffffa6,inset 0 -3px 8px #012a6090,0 6px 15px #001c405c;
+  position:relative;
+}
+.company-principle-mark[data-mark="1"] {--mark-light:#2abebf;--mark-dark:#075774}
+.company-principle-mark[data-mark="2"] {--mark-light:#719af3;--mark-dark:#483698}
+.company-principle-mark[data-mark="3"] {--mark-light:#29bea9;--mark-dark:#095b78}
+.company-principle-mark svg {width:49%;height:49%;filter:drop-shadow(0 2px 3px #002860ba)}
 .about-showcase > .company-terms {width:var(--site-content-width);padding-block:clamp(26px,4.4vw,75px) clamp(35px,6vw,102px)}
 .company-terms-list {display:grid;gap:clamp(14px,2.6vw,43px)}
 .company-terms-list .company-tile-icon {border-radius:16px;background:var(--inner-mint);border:1px solid #f6ffff}

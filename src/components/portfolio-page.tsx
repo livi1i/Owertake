@@ -8,6 +8,9 @@ import {projectUrl} from '../lib/project-url';
 import {ProjectContact} from './lead-section';
 import {Reveal} from './reveal';
 import {CaseStory,storyData} from './case-story';
+import {withNewPortfolioCases} from '../lib/new-portfolio-cases';
+import holodCover from '../assets/portfolio-showcase/pskovskiy-holod-cover.webp';
+import kaperCover from '../assets/portfolio-showcase/medny-kaper-cover.webp';
 import {CaseReview} from './case-review';
 import {InteriorCTA,InteriorHero} from './interior-stage';
 import {PortfolioDevice,portfolioFrames} from './portfolio-device';
@@ -90,6 +93,16 @@ function CaseTile({project}:{project:PortfolioProject}) {
   const tile=featured[slug];
   const laptopTheme=laptopCaseThemes[slug];
   const approved=slug==='motor-pskov'?motorApproved:slug==='shariki-pskov'?sharikiApproved:undefined;
+  const newCover=slug==='pskovskiy-holod'?holodCover:slug==='medny-kaper'?kaperCover:undefined;
+  if (newCover) {
+    return <a className="approved-case-tile interior-case-tile new-case-tile" data-approved={slug} href={'/portfolio/'+slug}
+      aria-label={project.title+' — '+project.description}>
+      <div className="approved-render" aria-hidden="true">
+        <img src={newCover} alt="" width={slug==='medny-kaper'?1536:1520} height={slug==='medny-kaper'?1024:1034} loading="lazy" decoding="async"/>
+        <img className="approved-screen" src={portfolioFrames.find(frame=>frame.slug===slug)?.screen} alt=""/>
+      </div>
+    </a>;
+  }
   if (approved) {
     return <a className="approved-case-tile interior-case-tile" data-approved={slug} href={'/portfolio/'+slug}
       aria-label={project.title+' — '+laptopCaseSummaries[slug]}>
@@ -141,7 +154,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
   content:Content;status:'loading'|'ready'|'error';onRetry:()=>void;effectsPaused?:boolean;
 }) {
   const {contacts}=content;
-  const items=portfolioItems(content.projects);
+  const items=portfolioItems(withNewPortfolioCases(content.projects));
   const [category,setCategory]=useState('Все проекты');
   const slug=location.pathname.split('/')[2];
   const project=items.find(item=>projectSlug(item)===slug);
@@ -160,7 +173,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
     const next=real[(real.indexOf(project)+1)%real.length];
     return <main id="main" className="interior-page portfolio-interior case-edition">
       <CaseStory project={project} slug={slug} next={next} paused={effectsPaused}
-        cover={showcaseCovers[slug]?.src || (slug==='motor-pskov'?motorArt:sharikiArt)}/>
+        cover={showcaseCovers[slug]?.src || (slug==='motor-pskov'?motorArt:slug==='shariki-pskov'?sharikiArt:portfolioFrames[heroFrame]?.screen)}/>
       <ProjectContact contacts={contacts}/>
     </main>;
   }

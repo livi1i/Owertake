@@ -3,7 +3,8 @@ import {defaultAgencyServices} from "../src/lib/services.ts";
 import {portfolioConcepts} from "../src/lib/portfolio.ts";
 import {defaultFaq} from "../src/lib/faq.ts";
 import {serviceSearchContent} from "../src/lib/service-search-content.ts";
-const seoDefaults={services:defaultAgencyServices,projects:portfolioConcepts,faq:defaultFaq,servicePages:serviceSearchContent};
+import {newPortfolioCases} from "../src/lib/new-portfolio-cases.ts";
+const seoDefaults={services:defaultAgencyServices,projects:[...portfolioConcepts,...newPortfolioCases],faq:defaultFaq,servicePages:serviceSearchContent};
 import { build } from "vite";
 import { readFile, writeFile, mkdir, readdir, cp } from "node:fs/promises";
 await build({
@@ -46,6 +47,7 @@ const os5Prices=pricebook().flatMap(group=>group.offers).map(({amount,...item})=
 const seo = await readFile("server/seo.mjs", "utf8");
 const wrapper = `
 const assets=${JSON.stringify(assets)};
+import {newPortfolioCases} from "../src/lib/new-portfolio-cases.ts";
 const seoDefaults=${JSON.stringify(seoDefaults)};
 const os5ShellPath=/^\\/cabinet(?:\\/[a-z-]+)?$/;
 const os5Csp="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";

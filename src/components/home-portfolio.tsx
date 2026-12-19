@@ -5,6 +5,7 @@ import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from 'react
 import {ChevronLeft,ChevronRight,X} from 'lucide-react';
 import {projectSlug,type PortfolioProject} from '../lib/portfolio';
 import {PortfolioDevice,portfolioFrames} from './portfolio-device';
+import {withNewPortfolioCases} from '../lib/new-portfolio-cases';
 import {projectUrl} from '../lib/project-url';
 
 import glassUpper from '../assets/about-showcase/scene-intro-detail.webp';
@@ -23,7 +24,7 @@ type Slide={slug:string;project:PortfolioProject;frame:number};
 
 export function HomePortfolio({projects,paused}:{projects:PortfolioProject[];paused:boolean}) {
   const rank=(slug:string)=>order.includes(slug)?order.indexOf(slug):order.length;
-  const slides=projects.filter(project=>project.confirmed===true).map(project=>{
+  const slides=withNewPortfolioCases(projects).filter(project=>project.confirmed===true).map(project=>{
     const slug=projectSlug(project);
     return {slug,project,frame:portfolioFrames.findIndex(item=>item.slug===slug)};
   }).sort((a,b)=>rank(a.slug)-rank(b.slug));

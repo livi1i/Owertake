@@ -1,6 +1,5 @@
-import {useState} from 'react';
-import {ArrowRight,CalendarDays,Layers,MapPin,Plus,Video,Wallet,Workflow} from 'lucide-react';
-import {contactEmail,telegramContacts} from '../lib/contact-links';
+import {useRef,useState} from 'react';
+import {ArrowRight,CalendarDays,Layers,MapPin,Mail,Phone,Send,X,Plus,Video,Wallet,Workflow} from 'lucide-react';
 import {agencyEmail} from '../lib/public-legal';
 import {ProjectContact} from './lead-section';
 import {publicOnly} from '../lib/public-only';
@@ -18,7 +17,10 @@ import faqArt from '../assets/contacts-showcase/scene-faq.webp';
 import './contacts-showcase.css';
 import './contacts-filaments.css';
 
-const phone='tel:+79517506700';
+const people=[
+  {name:'Илья',handle:'Helmer_off',phone:'+79517506700',displayPhone:'+7 (951) 750-67-00'},
+  {name:'Иван',handle:'vanyaskaaa',phone:'+79052950349',displayPhone:'+7 (905) 295-03-49'},
+];
 const scenes={hero:[heroArt,1046,1033],steps:[stepsArt,481,415],meeting:[officeArt,860,511],faq:[faqArt,550,399]} as const;
 const questions=[
   {Icon:Layers,title:'С какими проектами вы работаете?',answer:'Разрабатываем сайты и веб-сервисы, Telegram-ботов, Mini Apps, CRM-системы и интеграции.'},
@@ -41,15 +43,21 @@ function ContactArtwork({name,eager=false}:{name:keyof typeof scenes;eager?:bool
 
 export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
   const [mapOpen,setMapOpen]=useState(false);
-  const email=contactEmail(publicOnly?agencyEmail:contacts.email||agencyEmail)??'mailto:'+agencyEmail;
-  const telegram=telegramContacts(contacts);
+  const [selected,setSelected]=useState(0);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const webmailCompose=new URL("https://e.mail.ru/compose/");
+  webmailCompose.searchParams.set("to",agencyEmail);
   const address=contacts.address?.trim() || 'Псков, улица Белинского, 74, офис 12';
   const channels=[
-    {title:'Telegram',text:'Быстрая связь и обсуждение деталей',art:telegramArt,href:telegram[0]?.url??'#request'},
-    {title:'E-mail',text:publicOnly?agencyEmail:'Подходит для подробных запросов',art:emailArt,href:email},
-    {title:'Телефон',text:'Оперативное обсуждение проекта',art:phoneArt,href:phone},
-    {title:'Личная встреча',text:'Обсудим проект в Пскове по договорённости',art:meetingArt,href:'#meetings'},
+    {title:'Telegram',text:'Быстрая связь и обсуждение деталей',art:telegramArt},
+    {title:'E-mail',text:'Подходит для подробных запросов',art:emailArt},
+    {title:'Телефон',text:'Оперативное обсуждение проекта',art:phoneArt},
+    {title:'Личная встреча',text:'Обсудим проект в Пскове по договорённости',art:meetingArt},
   ];
+  const showChannel=(index:number)=>{
+    setSelected(index);
+    dialog.current?.showModal();
+  };
   return <main className="interior-page contact-interior contacts-showcase" id="main">
     <InteriorHero title="Контакты"
       description={<><h2>Давайте обсудим вашу задачу</h2><p>Расскажите о проекте, идее или задаче — мы свяжемся с вами, уточним детали и предложим подходящее решение.</p></>}
@@ -58,10 +66,29 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
     <section className="interior-wrap contact-channels" aria-labelledby="contact-channels-title">
       <div className="contact-channel-heading"><h2 id="contact-channels-title">Выберите удобный<br/>способ связи</h2>
       </div>
-      <div className="contact-channel-grid">{channels.map(({title,text,art,href})=><a className="contact-channel" href={href} key={title}>
+      <div className="contact-channel-grid">{channels.map(({title,text,art},index)=><button type="button" className="contact-channel" aria-haspopup="dialog" onClick={()=>showChannel(index)} key={title}>
         <img src={art} alt="" width={136} height={110} loading="lazy" decoding="async"/>
-        <h3>{title}</h3><p>{text}</p><span className="contact-round-arrow" aria-hidden="true"><ArrowRight size={20}/></span>
-      </a>)}</div>
+        <h3>{title}</h3><p>{text}</p><span className="contact-round-arrow interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span>
+      </button>)}</div>
+      <dialog className="contact-picker" ref={dialog} aria-labelledby="contact-picker-title"
+        onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close();}}>
+        <div className="contact-picker-content">
+          <div className="contact-picker-header">
+            <h2 id="contact-picker-title">{channels[selected].title}</h2>
+            <button type="button" autoFocus aria-label="Закрыть окно" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+          </div>
+          {selected===3&&<p>Напишите или позвоните нам. Договоримся о времени личной встречи в Пскове.</p>}
+          {selected===1 ? <div className="contact-email-actions">
+            <a className="contact-picker-link" href={webmailCompose.href} target="_blank" rel="noopener noreferrer"><Mail size={19} aria-hidden="true"/>{agencyEmail}</a>
+            <p>Откроется черновик в Почте Mail. Может потребоваться вход.</p>
+          </div> :
+            people.map(person=><div className="contact-picker-person" key={person.name}>
+              <strong>{person.name}</strong>
+              {(selected===0||selected===3)&&<a className="contact-picker-link" href={'https://t.me/'+person.handle} target="_blank" rel="noopener noreferrer"><Send size={18} aria-hidden="true"/>@{person.handle}</a>}
+              {(selected===2||selected===3)&&<a className="contact-picker-link" href={'tel:'+person.phone}><Phone size={18} aria-hidden="true"/>{person.displayPhone}</a>}
+            </div>)}
+        </div>
+      </dialog>
     </section>
     <ProjectContact contacts={contacts}/>
     <div className="interior-wrap contact-request-grid contact-next-only">
@@ -79,7 +106,7 @@ export function ContactsPage({contacts}:{contacts:Record<string,string>}) {
       </div>
       <ContactArtwork name="meeting"/>
       {!publicOnly&&<details className="contact-map-details" id="office-map" open={mapOpen} onToggle={event=>setMapOpen(event.currentTarget.open)}>
-        <summary>Офис на карте</summary>
+        <summary><MapPin size={22} aria-hidden="true"/><span>Офис на карте</span><Plus size={19} aria-hidden="true"/></summary>
         {contacts.hours&&<p>Часы приёма · {contacts.hours}</p>}
         {mapOpen && <OfficeMap address={address}/>}
       </details>}

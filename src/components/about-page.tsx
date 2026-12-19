@@ -60,7 +60,7 @@ export function AboutPage({contacts}:{contacts:Record<string,string>}) {
       <div className="company-competency-grid">{competencies.map(({id,Icon,title,text,href},index)=><Reveal key={id} delay={index*75} className={`competency-${id}`}>
         <a className="company-competency" href={href}>
           <div className="company-competency-copy"><span className="company-tile-icon"><Icon size={24} aria-hidden="true"/></span>
-            <h3>{title}</h3><p>{text}</p><span className="company-tile-arrow" aria-hidden="true"><ArrowRight size={21}/></span></div>
+            <h3>{title}</h3><p>{text}</p><span className="company-tile-arrow interior-case-arrow" aria-hidden="true"><ArrowRight size={21}/></span></div>
           <AboutArtwork name={id}/>
         </a>
       </Reveal>)}</div>
@@ -68,8 +68,8 @@ export function AboutPage({contacts}:{contacts:Record<string,string>}) {
     <section className="interior-wrap company-principles company-split company-night" aria-labelledby="company-principles-title">
       <AboutArtwork name="principles"/>
       <div><h2 id="company-principles-title">Принципы<br/>нашей работы</h2>
-        <div className="company-principles-grid">{principles.map(({Icon,title,text})=><article key={title}>
-          <span className="company-tile-icon"><Icon size={25} aria-hidden="true"/></span><div><h3>{title}</h3><p>{text}</p></div>
+        <div className="company-principles-grid">{principles.map(({Icon,title,text},index)=><article key={title}>
+          <span className="company-tile-icon company-principle-mark" data-mark={index} aria-hidden="true"><Icon strokeWidth={2} /></span><div><h3>{title}</h3><p>{text}</p></div>
         </article>)}</div>
       </div>
     </section>

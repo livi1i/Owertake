@@ -5,6 +5,8 @@ import xplore from '../assets/portfolio-xplore-direction.webp';
 import xploreAction from '../assets/portfolio-xplore-action.webp';
 import motor from '../assets/portfolio-showcase/motor-pskov.webp';
 import shariki from '../assets/portfolio-showcase/shariki-pskov.webp';
+import kaper from '../assets/portfolio-showcase/medny-kaper-live.webp';
+import holod from '../assets/portfolio-showcase/pskovskiy-holod-live.webp';
 import macbook from '../assets/portfolio-showcase/device-macbook.webp';
 import iphone from '../assets/portfolio-showcase/device-iphone.svg';
 import type {PortfolioProject} from '../lib/portfolio';
@@ -20,6 +22,8 @@ export const portfolioFrames = [
   {slug:'xplore', screen:xploreAction, type:'phone', label:'Экран создания привычки'},
   {slug:'motor-pskov', screen:motor, type:'laptop', label:'Каталог автотоваров'},
   {slug:'shariki-pskov', screen:shariki, type:'laptop', label:'Сайт студии праздничного декора'},
+  {slug:'pskovskiy-holod', screen:holod, type:'laptop', label:'Главная страница «Псковского холода»'},
+  {slug:'medny-kaper', screen:kaper, type:'laptop', label:'Главная страница «Медного Капера»'},
 ] as const;
 
 export function PortfolioDevice({index,eager=false,project,detailed=false}:{index:number;eager?:boolean;project?:PortfolioProject;detailed?:boolean}) {
