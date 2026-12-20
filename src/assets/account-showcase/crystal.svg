@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 649 485" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="top" x1="0" y1="0" x2="0.9" y2="0.65">
+   <stop stop-color="#87bdff"/><stop offset=".18" stop-color="#106dc8"/><stop offset=".42" stop-color="#0374a6"/><stop offset=".68" stop-color="#074f98"/><stop offset="1" stop-color="#005498" stop-opacity="1"/>
+  </linearGradient>
+  <radialGradient id="flare"><stop stop-color="#9bfff9"/><stop offset=".28" stop-color="#20f4e3" stop-opacity=".86"/><stop offset="1" stop-color="#13cfff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="blue"><stop stop-color="#c5ffff"/><stop offset="1" stop-color="#467eff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="side" x1="0" y1=".15" x2=".95" y2=".9"><stop stop-color="#04548b"/><stop offset=".63" stop-color="#0499bc"/><stop offset=".83" stop-color="#127ec1"/><stop offset="1" stop-color="#718bfb"/></linearGradient>
+  <filter id="glow" x="-60%" y="-80%" width="220%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+  <path id="a" d="M183 108Q187 57 222 53L548 12C580 8 609 30 603 69L555 377L146 361Z"/>
+  <path id="b" d="M471 190L607 182Q641 180 636 211L608 379Q605 409 579 405L454 399Z"/>
+  <clipPath id="crop"><use href="#a"/><use href="#b"/></clipPath>
+ </defs>
+ <use href="#a" fill="url(#top)" stroke="#a2e3ff" stroke-width="1.5"/>
+ <use href="#b" fill="url(#side)" stroke="#bafcff" stroke-width="1.4"/>
+ <g clip-path="url(#crop)">
+  <ellipse cx="451" cy="31" rx="140" ry="57" fill="url(#flare)" transform="rotate(-14 451 31)"/>
+  <ellipse cx="595" cy="72" rx="77" ry="33" fill="url(#blue)" transform="rotate(-41 595 72)"/>
+  <ellipse cx="626" cy="209" rx="94" ry="54" fill="url(#flare)" transform="rotate(-47 626 209)"/>
+  <ellipse cx="604" cy="394" rx="64" ry="42" fill="url(#blue)"/>
+  <ellipse cx="196" cy="73" rx="50" ry="41" fill="url(#blue)"/>
+ </g>
+ <path d="M357 36L515 16M571 184L618 183" stroke="#62fff5" stroke-width="6" filter="url(#glow)"/>
+ <g clip-path="url(#crop)" fill="none" filter="url(#glow)">
+  <path d="M183 105Q185 55 221 52L547 12Q617 8 600 86L545 389" stroke="#71bcff" stroke-width="9"/>
+  <path d="M570 185L607 182Q641 180 636 211L608 379Q605 409 579 405L454 399" stroke="#b3faff" stroke-width="7"/>
+ </g>
+</svg>

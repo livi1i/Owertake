@@ -8,13 +8,13 @@ import {getBotScreens} from './bot-case-media';
 
 export const casePreviews:Record<string,string> = {'amoreterno.ru':'/assets/amoreterno-homepage.svg','holodilka60.ru':'/assets/holodilka-homepage.svg'};
 
-export function ProjectSiteLink({project,full=false}:{project:PortfolioProject;full?:boolean}) {
+export function ProjectSiteLink({project,full=false,textOnly=false}:{project:PortfolioProject;full?:boolean;textOnly?:boolean}) {
   const url=projectUrl(project.url);
   if (!url) return null;
   const telegram=url.hostname==='t.me';
   const label=telegram?'Открыть в Telegram':'Открыть сайт';
   return <a className="studio-live-link" href={telegram?url.href:url.origin+'/'} target="_blank" rel="noopener noreferrer"
-    aria-label={label+' · '+project.title}><span className="studio-live-link-icon" aria-hidden="true">{telegram?<Send size={16}/>:<img src={browserIcon} width="22" height="22" alt=""/>}</span>
+    aria-label={label+' · '+project.title}>{!textOnly&&<span className="studio-live-link-icon" aria-hidden="true">{telegram?<Send size={16}/>:<img src={browserIcon} width="22" height="22" alt=""/>}</span>}
     {telegram?(full?label:'Telegram'):(full?label:'Сайт')}</a>;
 }
 

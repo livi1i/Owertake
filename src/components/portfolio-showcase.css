@@ -55,7 +55,7 @@ html[data-theme] .portfolio-showcase > .interior-hero,
   background:radial-gradient(ellipse at 73% 10%,#dedcf4 6%,transparent 70%),linear-gradient(138deg,#edf9ff,#d5ebfa);
 }
 .portfolio-showcase .interior-case-copy {display:flex;flex-direction:column;align-self:stretch;align-items:flex-start;width:53%;padding:clamp(17px,2.7vw,44px) 0 clamp(17px,2.7vw,44px) clamp(17px,2.7vw,44px)}
-.portfolio-showcase .interior-case-copy > .portfolio-case-tag {
+.portfolio-showcase :is(.interior-case-copy > .portfolio-case-tag,.approved-copy > .portfolio-case-tag,.approved-new-tag) {
   display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 13px;border-radius:999px;
   background:#e8f6ffcf;box-shadow:0 2px 6px #173a6130,inset 0 1px #fff;
   text-transform:none;letter-spacing:0;font-size:clamp(.78rem,1.3vw,1.13rem);font-weight:780;
@@ -77,7 +77,6 @@ html[data-theme] .portfolio-showcase > .interior-hero,
 .portfolio-showcase .interior-case-tile[data-case-theme=xplore] .interior-case-image {
   position:absolute;inset:12px 8px 12px 0;width:calc(100% - 8px);height:calc(100% - 24px);object-fit:contain;object-position:center;
 }
-.portfolio-showcase .interior-case-tile:is(:hover,:focus-visible) .interior-case-image {transform:translateY(-4px) scale(1.035)}
 .portfolio-showcase > .portfolio-process {position:relative;isolation:isolate;width:100%;margin:0;padding:clamp(91px,14vw,230px) 0 clamp(100px,18vw,265px)}
 .portfolio-process-heading {display:grid;justify-content:start;gap:12px;padding:0}
 .portfolio-process > :is(.portfolio-process-heading,ol) {width:var(--site-content-width);margin-inline:auto}
@@ -118,9 +117,7 @@ html[data-theme] .portfolio-showcase > .interior-hero,
 .portfolio-cta-copy p {font-size:clamp(.98rem,1.7vw,1.52rem);max-width:40ch;line-height:1.42;margin:0 0 1.35em}
 .portfolio-cta-arrow img {display:block;width:100%;max-height:clamp(200px,30vw,490px);height:auto;object-fit:contain;pointer-events:none}
 @media(prefers-reduced-motion:reduce) {
-  .portfolio-showcase .interior-case-tile:is(:hover,:focus-visible) .interior-case-image {transform:none}
 }
-html.effects-paused .portfolio-showcase .interior-case-tile:is(:hover,:focus-visible) .interior-case-image {transform:none}
 @media(max-width:700px) {
   .portfolio-showcase .interior-hero-grid {grid-template-columns:1fr;width:90%;padding-block:26px 52px}
   .portfolio-showcase .interior-hero h1 {font-size:clamp(38px,11vw,70px)}
@@ -271,3 +268,65 @@ html[data-theme] .portfolio-showcase > .portfolio-process {padding-top:clamp(46p
   .portfolio-showcase a.interior-case-tile,
   .portfolio-showcase a.approved-case-tile::after {transition:none}
 }
+
+.portfolio-showcase .interior-case-tile[data-case-theme=wheel] {
+ background:url('../assets/portfolio-showcase/wheel-scene.webp') 58% center/cover no-repeat #e6f4ff;
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=xplore] {
+ background:url('../assets/portfolio-showcase/xplore-scene.webp') 56% center/cover no-repeat #e6f4ff;
+}
+
+.portfolio-showcase .interior-case-tile[data-case-theme=xplore] .portfolio-case-tag {white-space:nowrap;width:max-content}
+.portfolio-showcase .interior-case-tile[data-case-theme=wheel] .interior-case-copy p {max-width:18ch;overflow-wrap:normal}
+@media(max-width:480px) {
+  .portfolio-showcase .interior-case-tile:is([data-case-theme=wheel],[data-case-theme=xplore]) {min-height:60vw;background-position:48% center}
+  .portfolio-showcase .interior-case-tile:is([data-case-theme=wheel],[data-case-theme=xplore]) .interior-case-copy {padding:14px 0 14px 14px}
+  .portfolio-showcase .interior-case-tile:is([data-case-theme=wheel],[data-case-theme=xplore]) .interior-case-copy p {max-width:37vw;font-size:clamp(12px,3.55vw,15px);margin-bottom:6px}
+}
+@media(max-width:350px) {
+  .portfolio-showcase .interior-case-tile[data-case-theme=xplore] .interior-case-copy .portfolio-case-tag {padding-inline:9px;gap:5px}
+}
+
+.portfolio-showcase .interior-case-tile[data-case-theme=amoreterno] {
+  background:#e3efff url('../assets/portfolio-showcase/amoreterno-scene.webp') 97% 82% / 110% auto no-repeat;
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=holodilka] {
+  background:#e2ebfb left center / cover no-repeat; background-blend-mode:darken,normal;
+  background-image:linear-gradient(115deg,#e1e6fa,#dae2fa),url("../assets/portfolio-showcase/holodilka-scene.webp");
+}
+.portfolio-showcase .interior-case-tile:is([data-case-theme=amoreterno],[data-case-theme=holodilka]) {
+
+  container-type:inline-size;
+}
+.portfolio-showcase .interior-case-tile:is([data-case-theme=amoreterno],[data-case-theme=holodilka]) .interior-case-copy h3 {font-size:5.7cqw}
+.portfolio-showcase .interior-case-tile:is([data-case-theme=amoreterno],[data-case-theme=holodilka]) .interior-case-copy p {max-width:34cqw}
+@media(max-width:1050px) {
+  .portfolio-showcase .interior-case-tile:is([data-case-theme=amoreterno],[data-case-theme=holodilka]) {
+    background-size:cover;background-position:60% center;
+  }
+  .portfolio-showcase .interior-case-tile:is([data-case-theme=amoreterno],[data-case-theme=holodilka]) .interior-case-copy {padding:5cqw 0 5cqw 5cqw}
+  .portfolio-showcase .interior-case-tile:is([data-case-theme=amoreterno],[data-case-theme=holodilka]) .interior-case-copy p {font-size:clamp(12px,3.55cqw,16px);max-width:38cqw;line-height:1.26}
+}
+
+
+.portfolio-showcase [data-approved=motor-pskov] .approved-copy::before {content:none}
+
+[data-approved=motor-pskov] .approved-render::before {
+  content:"";position:absolute;top:251px;left:424px;width:500px;height:340px;
+  transform-origin:top left;
+  transform:matrix3d(.803724135,-.0956042822,0,-.0003795884,-.089368474,.8821533239,0,-.0000583225,0,0,1,0,0,0,0,1) translate(-9px,-39px);
+  box-sizing:content-box;padding:39px 9px 10px;border-radius:22px;
+  background:radial-gradient(circle at 26px 21px,#f34 6px,transparent 7px),radial-gradient(circle at 46px 21px,#fb3 6px,transparent 7px),radial-gradient(circle at 66px 21px,#3c6 6px,transparent 7px),linear-gradient(125deg,#fff,#b7c8e3 48%,#f7faff 70%,#667895);
+  box-shadow:inset 0 0 3px 2px white,4px 8px 0 #73849c,0 18px 22px #17233969;
+}
+@media(max-width:480px) {
+  .portfolio-showcase .interior-case-tile[data-case-theme=holodilka] {background-position:34% center}
+  .portfolio-showcase .interior-case-tile[data-case-theme=holodilka] .interior-case-copy {padding-left:4cqw}
+}
+.portfolio-showcase .interior-case-tile[data-case-theme=holodilka] .interior-case-copy p {max-width:25cqw}
+@media(max-width:1050px){
+  .portfolio-showcase .interior-case-tile[data-case-theme=holodilka] {background-position:left center;background-size:100% 100%}
+}
+
+
+

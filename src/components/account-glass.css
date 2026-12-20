@@ -1,0 +1,119 @@
+html[data-theme] .header.integrated-nav + .account-showcase > .account-stage {
+  background:radial-gradient(ellipse at 98% 90%,#16ddd4,transparent 41%),radial-gradient(ellipse at 49% 28%,#2edaf5,transparent 40%),linear-gradient(145deg,#023657,#017fb2 40%,#00345d 76%);
+}
+.account-showcase .account-stage-grid {grid-template-areas:"form demo";grid-template-columns:minmax(0,1fr) minmax(0,1.52fr)}
+.glass-stage {grid-area:demo;position:relative;isolation:isolate;min-width:0;container-type:inline-size;padding-block:11% 6%}
+
+
+
+.glass-stage .account-demo {width:86%;margin-left:1.5%;transform:perspective(173cqw) rotateY(-18deg) rotateX(7deg) rotateZ(-1.3deg) skewX(-7deg);padding:1.55cqw;border:2px solid #d6ffff;border-radius:5cqw;background:linear-gradient(145deg,#9cffff,#006db7 14%,#073664 42%,#00f9ec 67%,#0875eb 90%,#96ffff);box-shadow:0 0 7px white,inset 0 0 10px #fff,0 0 32px #22f7ff,0 28px 42px #00234f99}
+.glass-stage .demo-layout {background:radial-gradient(ellipse at 102% 38%,#00aabb,transparent 35%),linear-gradient(142deg,#003d70,#01325b 55%,#005fc4);border:1px solid #a8edff;grid-template-columns:27% 1fr;border-radius:3.6cqw;min-height:53cqw}
+.glass-stage .demo-nav {background:#00274880;padding:2cqw 1.4cqw;gap:.55cqw}
+.glass-logo {font-weight:850;font-size:2.15cqw;color:white;padding:1cqw 1cqw 2.8cqw}
+.glass-stage .demo-nav button {font-size:clamp(12px,1.75cqw,17px);padding:1cqw;min-height:5.1cqw;line-height:1.15}
+.glass-stage .demo-content {padding:3cqw 2.5cqw}
+.glass-heading {display:flex;align-items:flex-start;gap:.5cqw}
+.glass-heading h2 {margin:0 auto 0 0;font-size:clamp(18px,3.15cqw,32px);line-height:1.06;font-weight:800}
+.glass-heading button,.glass-home button {color:white;cursor:pointer;background:transparent;border:0}
+.glass-heading button {display:grid;place-items:center;width:5cqw;min-width:32px;aspect-ratio:1;border-radius:50%;position:relative}
+.glass-heading button:last-child,.glass-heading button:hover {background:#9cdfff55;box-shadow:inset 0 0 0 1px #acf2ff}
+.glass-heading button:first-of-type::after {content:"";position:absolute;background:#95ffda;width:8px;height:8px;border-radius:50%;right:18%;top:12%}
+.glass-hint {display:block;color:#b1e6ff;margin:1.4cqw 0 2.5cqw;font-size:clamp(11px,1.75cqw,16px)}
+.glass-home {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75cqw}
+.glass-home button {position:relative;display:grid;grid-template-columns:62% 38%;text-align:left;align-items:center;padding:1.8cqw;overflow:hidden;border-radius:2.5cqw;border:1px solid #83e8ff;background:linear-gradient(140deg,#4db4ff40,#006497a1 60%,#0bd5df6b);box-shadow:inset 0 0 16px #89ecff60,0 6px 12px #001c4833}
+.glass-home button:hover {border-color:white;box-shadow:inset 0 0 24px #64f6ff99}
+.glass-home strong {display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;font-size:clamp(13px,2.1cqw,20px)}
+.glass-home strong svg {background:#b3f2ffbd;color:#002842;border-radius:50%;width:3.3cqw;height:3.3cqw;padding:.6cqw}
+.glass-home img {width:100%;height:11cqw;object-fit:contain}
+.glass-home span {font-size:clamp(10px,1.5cqw,15px)}
+.glass-home b {display:block;font-size:5cqw;line-height:1.1}
+.glass-home .glass-progress {grid-column:1/-1;display:block;min-height:15cqw}
+.glass-progress b {color:#99ffda;margin-top:1.3cqw}
+.glass-progress svg {position:absolute;right:0;bottom:0;width:61%;height:83%;filter:drop-shadow(0 0 5px #5efffa)}
+@media(max-width:1000px){
+ .account-showcase .account-stage-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"form" "demo"}
+ .glass-stage,.account-form-shell {width:100%;max-width:740px;margin-inline:auto}
+}
+@media(max-width:640px){
+ .glass-stage .account-demo {width:96%;transform:perspective(1200px) rotateY(-5deg) rotateZ(-1deg) skewX(-3deg)}
+ .glass-stage .demo-layout {grid-template-columns:100%}
+ .glass-stage .demo-nav {grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:3px}
+ .glass-logo {display:none}
+ .glass-stage .demo-nav button {justify-content:center;text-align:center;min-height:44px;font-size:11px;overflow-wrap:anywhere}
+ .glass-stage .demo-nav svg {display:none}
+ .glass-stage .demo-content {padding:12px}
+ .glass-home button {padding:9px}
+ .glass-home strong {font-size:12px}
+ .glass-home img {height:19cqw}
+ .glass-home b {font-size:22px}
+ .glass-home strong svg {display:none}
+ .glass-progress svg {width:52%;height:64%}
+ .glass-home .glass-progress {min-height:96px}
+}
+.account-showcase .account-demo::before,.account-showcase .account-demo::after {content:none}
+html[data-theme] .account-showcase .glass-heading h2 {font-size:clamp(16px,2.85cqw,30px)!important;line-height:1.08;margin:0 auto 0 0;min-width:0;overflow-wrap:anywhere;text-wrap:initial}
+.glass-stage .demo-nav button {min-width:0;overflow-wrap:anywhere}
+
+.glass-stage .demo-stages {display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:8px}
+.glass-stage .demo-stages li {min-width:max-content}
+.glass-stage .demo-nav {grid-template-columns:100%}
+.glass-stage .demo-layout {min-height:53cqw}
+.glass-stage .demo-panel {overflow-wrap:anywhere}
+
+@media(max-width:640px){
+ .glass-stage .demo-nav {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .glass-stage .demo-nav button:last-child {display:none}
+ .glass-stage .account-demo {width:94%}
+ .glass-stage .demo-layout {min-height:400px}
+ .glass-heading {flex-wrap:wrap}
+ .glass-heading h2 {flex:1 1 159px}
+ .glass-heading button {min-width:29px}
+}
+@media(max-width:380px){.glass-home button {grid-template-columns:1fr 47px;padding:7px}.glass-home strong{font-size:11px}}
+.glass-back {position:absolute;inset:0;background:url('../assets/account-showcase/crystal.svg') center/100% 100% no-repeat;pointer-events:none}
+.glass-logo {display:flex;align-items:center;gap:.6cqw}
+.glass-logo img {width:3.3cqw;height:auto}
+.account-ribbon {position:absolute;pointer-events:none;z-index:-1;left:0;width:100%;height:clamp(155px,18vw,300px);overflow:visible}
+.account-ribbon.upper {top:clamp(54px,4.6vw,85px)}
+.account-ribbon.lower {bottom:-3%}
+.account-showcase .account-form-shell::before {content:none}
+.account-showcase[data-account-mode=register] .account-ribbon.upper {transform:scaleX(-1)}
+.account-showcase[data-account-mode=register] .account-ribbon.lower {bottom:-5%}
+@media(max-width:1000px){
+ .account-showcase .account-stage-grid {padding-block:52px 68px}
+ .account-ribbon.upper {top:55px}
+ .account-ribbon.lower {bottom:0}
+}
+@media(max-width:640px){.glass-logo{display:none}}
+.glass-stage .demo-layout {background:radial-gradient(ellipse at 102% 30%,#00e9e9,transparent 24%),radial-gradient(ellipse at 70% 40%,#10638d,transparent 52%),linear-gradient(145deg,#03386c,#002b4e 65%,#004891)}
+.glass-stage .account-demo {box-shadow:0 0 3px #fff,inset 0 0 8px #fff,0 0 14px #22f7ff,0 22px 40px #00234f82}
+.glass-home button {background:linear-gradient(145deg,#57cfff43,#004c7f88 58%,#00dffc45);box-shadow:inset 0 0 16px #89ecff60,0 6px 12px #001c4833}
+.glass-progress svg {width:62%;height:84%}
+.glass-progress::after {content:"";position:absolute;right:0;bottom:0;width:61%;height:77%;background:repeating-linear-gradient(90deg,transparent 0 10%,#ffffff26 10% calc(10% + 1px));mask-image:linear-gradient(to top,black,transparent)}
+.glass-folders {position:relative;display:block;width:100%;height:11cqw;filter:drop-shadow(0 3px 4px #019cff)}
+.glass-folders i {position:absolute;left:2%;top:26%;width:57%;height:63%;transform:skewY(-16deg);border-radius:13%;background:linear-gradient(135deg,#82f3ff,#134bcc 33%,#113da8 70%,#57bfff);box-shadow:inset 1px 1px 2px white,inset -2px -2px 3px #6ddfff,2px 3px 4px #06196e}
+.glass-folders i::before {content:"";position:absolute;top:-11%;left:0;width:49%;height:16%;border-radius:6px 6px 0 0;background:linear-gradient(#c0ffff,#248afa)}
+.glass-folders i:nth-child(2) {left:11%;top:31%}
+.glass-folders i:nth-child(3) {left:21%;top:36%;background:linear-gradient(130deg,#13c7fa,#0166aa,#7affff)}
+.glass-folders i:last-child {left:31%;top:42%;height:54%;background:linear-gradient(145deg,#2fc5e4,#076dac 30%,#75ffe4 90%);box-shadow:inset 1px 1px 3px white,inset -2px -2px 5px #afffff}
+@media(min-width:641px){
+ .glass-hint[data-overview=true] {font-size:0;height:3.1cqw;background:linear-gradient(#74daff55 0 0) top left/73% 33% no-repeat,linear-gradient(#74daff55 0 0) bottom left/40% 33% no-repeat}
+ .glass-home button {padding:1.55cqw}
+ .glass-stage .demo-content {padding:2.6cqw 2.2cqw}
+ .glass-home strong {font-size:2cqw}
+ .glass-stage .demo-nav button {font-size:clamp(11px,1.67cqw,16px)}
+}
+@media(max-width:640px){
+ .glass-folders{height:17cqw}
+ .glass-stage .account-demo {width:93%}
+}
+ 
+@media(min-width:641px){
+ .glass-home img {transform:scale(1.42);pointer-events:none}
+ .glass-stage {padding-block:10% 7%}
+ .glass-stage .account-demo {width:84%;margin-left:1%}
+ .glass-stage .demo-nav {background:linear-gradient(160deg,#00274899,#00244866 62%,#00cfe333)}
+ .glass-heading button:last-child {width:4.5cqw;min-width:28px}
+ .glass-stage .glass-logo {padding-bottom:3.2cqw}
+}
+@media(min-width:641px){.glass-home img {transform:translateX(-8%) scale(1.29)} .glass-home button:not(.glass-progress)>span:last-child {padding-left:.65cqw}}

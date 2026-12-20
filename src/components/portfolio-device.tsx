@@ -1,8 +1,9 @@
 import amoreterno from '../assets/portfolio-amoreterno-live.webp';
 import holodilka from '../assets/portfolio-holodilka-live.webp';
-import wheel from '../assets/portfolio-wheel-mobile-live.webp';
-import xplore from '../assets/portfolio-xplore-direction.webp';
-import xploreAction from '../assets/portfolio-xplore-action.webp';
+import wheelResult from '../assets/cases/wheel-result.webp';
+import wheel from '../assets/cases/wheel.webp';
+import xplore from '../assets/cases/xplore-area.png';
+import xploreSkill from '../assets/cases/xplore-skill.png';
 import motor from '../assets/portfolio-showcase/motor-pskov.webp';
 import shariki from '../assets/portfolio-showcase/shariki-pskov.webp';
 import kaper from '../assets/portfolio-showcase/medny-kaper-live.webp';
@@ -19,11 +20,12 @@ export const portfolioFrames = [
   {slug:'holodilka', screen:holodilka, type:'laptop', label:'Каталог холодильного оборудования'},
   {slug:'randweelore', screen:wheel, type:'phone', label:'Mini App для случайного выбора'},
   {slug:'xplore', screen:xplore, type:'phone', label:'Mini App для развития навыков'},
-  {slug:'xplore', screen:xploreAction, type:'phone', label:'Экран создания привычки'},
+  {slug:'xplore', screen:xploreSkill, type:'phone', label:'Выбор навыка'},
   {slug:'motor-pskov', screen:motor, type:'laptop', label:'Каталог автотоваров'},
   {slug:'shariki-pskov', screen:shariki, type:'laptop', label:'Сайт студии праздничного декора'},
   {slug:'pskovskiy-holod', screen:holod, type:'laptop', label:'Главная страница «Псковского холода»'},
   {slug:'medny-kaper', screen:kaper, type:'laptop', label:'Главная страница «Медного Капера»'},
+  {slug:'randweelore', screen:wheelResult, type:'phone', label:'Результат вращения'},
 ] as const;
 
 export function PortfolioDevice({index,eager=false,project,detailed=false}:{index:number;eager?:boolean;project?:PortfolioProject;detailed?:boolean}) {
@@ -33,13 +35,13 @@ export function PortfolioDevice({index,eager=false,project,detailed=false}:{inde
   const screenContent=screen?<img src={screen} alt="" loading={eager?'eager':'lazy'} decoding="async" draggable={false}/>:<span className="showcase-screen-placeholder">{project?.title}</span>;
   if(detailed) {
     const phone=type==='phone';
-    return <div className="portfolio-device portfolio-photo-device" data-device={type} data-frame={index} aria-hidden="true">
+    return <div className="portfolio-device portfolio-photo-device" data-device={type} data-frame={index} data-project={frame?.slug} aria-hidden="true">
       <img className="portfolio-photo-body" src={phone?iphone:macbook} alt="" width={phone?814:1439} height={phone?1682:996} loading={eager?'eager':'lazy'} decoding="async" draggable={false}/>
       <div className="portfolio-photo-display">{screenContent}</div>
       {phone&&<div className="portfolio-photo-status"><Wifi/><BatteryFull/></div>}
     </div>;
   }
-  return <div className="portfolio-device" data-device={type} data-frame={index} aria-hidden="true">
+  return <div className="portfolio-device" data-device={type} data-frame={index} data-project={frame?.slug} aria-hidden="true">
     <div className="portfolio-device-lid">
       <div className="portfolio-device-screen">{type==='phone'&&<div className="device-status"><span><Wifi size={12}/><BatteryFull size={15}/></span></div>}{screenContent}</div>
     </div>

@@ -176,7 +176,6 @@ html[data-theme="dark"] :is(.company-system,.company-approach,.contact-interior-
 .interior-case-tile:hover .interior-case-arrow,.company-competency:is(:hover,:focus-visible) .company-tile-arrow {transform:translateX(4px)}
 .interior-case-art {display:grid;place-items:center;align-self:stretch;min-width:0;isolation:isolate}
 .interior-case-image {display:block;width:100%;height:auto;max-height:370px;object-fit:contain;transition:transform .55s var(--inner-ease)}
-.interior-case-tile:hover .interior-case-image {transform:translateY(-5px) scale(1.055)}
 .interior-case-tile[data-case-theme="wheel"] img {max-height:295px}
 .interior-page > .case-detail-top {margin-block:10px}
 .interior-back {display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:680}

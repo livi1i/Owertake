@@ -22,10 +22,6 @@
 .archive-process .archive-process-inner {position:relative;width:var(--site-content-width)}
 .archive-home .archive-process h2 {font-size:clamp(36px,4.55vw,99px);line-height:1;margin:0}
 .archive-process .archive-step-map {margin-top:clamp(5px,1vw,22px)}
-.archive-process .archive-process-glass {
-  position:absolute;z-index:0;pointer-events:none;right:-4%;bottom:clamp(-143px,-6vw,-45px);
-  width:clamp(168px,23vw,500px);height:auto;object-fit:contain;filter:drop-shadow(0 13px 22px #3573bb45);
-}
 .archive-process .archive-steps {
   --step-size:clamp(48px,5vw,109px);
   --step-rise:clamp(32px,3.8vw,82px);
@@ -64,14 +60,12 @@
   .archive-process .archive-steps li:nth-child(n) {display:grid;grid-template-columns:var(--step-size) minmax(0,1fr);margin:0;align-items:start;column-gap:13px}
   .archive-process .archive-step-icon {margin:4px 0 0;grid-row:auto}
   .archive-process .archive-step-copy {padding:10px 12px}
-  .archive-process .archive-process-glass {position:absolute;right:0;bottom:-29px;width:clamp(123px,25vw,210px)}
 }
 @media(max-width:570px) {
   .archive-home .archive-idea {grid-template-columns:1fr;padding-block:25px 38px;gap:12px;text-align:center}
   .archive-idea .archive-idea-object {width:min(71%,270px);justify-self:center;margin:0}
   .archive-idea .archive-idea-copy {grid-column:1;padding:0 18px}
   .archive-home .archive-process {padding-bottom:27px}
-  .archive-process .archive-process-glass {position:absolute;float:none;bottom:-5px;right:0;width:min(34%,140px)}
   .archive-process .archive-step-map {padding-bottom:105px}
 }
 
@@ -108,7 +102,6 @@
   .archive-process .archive-step-map {margin-top:clamp(-94px,-4.4vw,-44px)}
   .archive-process .archive-steps {padding-left:4.3%;margin-right:-4%;--step-rise:clamp(44px,3.72vw,81px)}
   .archive-process .archive-step-icon {margin-left:13%}
-  .archive-process .archive-process-glass {width:clamp(235px,23vw,500px);right:-5.3%;bottom:clamp(-143px,-6vw,-45px);transform:rotate(-9deg)}
 }
 
 /* Desktop positions follow the proportions of the 2172 × 724 reference. */
@@ -128,7 +121,6 @@
   .archive-process .archive-steps li:nth-child(4) {--stage-left:78.45%;--stage-center:23.2%}
   .archive-process .archive-step-icon {margin-left:calc(var(--icon-offset,5.5vw) - var(--step-size)/2)}
   .archive-process .archive-steps li:first-child {--icon-offset:4.8vw}
-  .archive-process .archive-process-glass {right:1.5%;bottom:5%;width:clamp(190px,22vw,490px)}
 }
 
 

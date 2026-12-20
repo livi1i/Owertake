@@ -2,7 +2,6 @@ import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {animate,motion,useInView,useMotionValue,useReducedMotion,type MotionStyle} from 'framer-motion';
 import {ClipboardCheck,Handshake,Layers3,Rocket} from 'lucide-react';
 import ideaOriginal from '../assets/home-backgrounds/idea-chevron.webp';
-import processGlass from '../assets/home-backgrounds/process-glass-ring.webp';
 import {ArchiveBackground} from './archive-background';
 import {PointerArtwork} from './pointer-artwork';
 
@@ -258,7 +257,6 @@ export function ArchiveProcess({paused}:{paused:boolean}) {
   return <section className="archive-process" id="approach" aria-labelledby="archive-process-title">
     <div className="archive-container archive-process-inner">
       <h2 id="archive-process-title">Как мы работаем</h2>
-      <img className="archive-process-glass" src={processGlass} alt="" loading="lazy" decoding="async"/>
       <div className="archive-step-map" ref={map}>
         <svg className="archive-step-route" aria-hidden="true">
           <defs><linearGradient id={gradient}><stop stopColor="#79aaf1"/><stop offset=".48" stopColor="#59d3e2"/><stop offset="1" stopColor="#95e5da"/></linearGradient><motion.radialGradient id={light} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={70}><stop stopColor="#ffffff"/><stop offset=".47" stopColor="#a5f8ee"/><stop offset="1" stopColor="#44cbe8" stopOpacity="0"/></motion.radialGradient></defs>

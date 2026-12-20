@@ -27,21 +27,20 @@ import amoreternoCover from '../assets/portfolio-showcase/amoreterno.webp';
 import holodilkaCover from '../assets/portfolio-showcase/holodilka.webp';
 import wheelCover from '../assets/portfolio-showcase/wheel.webp';
 import xploreCover from '../assets/portfolio-showcase/xplore.webp';
-import motorApproved from '../assets/portfolio-showcase/motor-approved.webp';
+import motorApproved from '../assets/portfolio-showcase/motor-scene.webp';
 import sharikiApproved from '../assets/portfolio-showcase/shariki-approved.webp';
 import motorArt from '../assets/portfolio-showcase/motor-site-mascot.webp';
-import sharikiArt from '../assets/portfolio-showcase/shariki-balloons.png';
 import glassPanels from '../assets/portfolio-showcase/browser-glass.webp';
 import arrowArt from '../assets/portfolio-showcase/cta-glass-arrow.webp';
 import designArt from '../assets/portfolio-showcase/process-glass.webp';
 
 const featured:Record<string,{theme:string;image:string;summary:string}> = {
   amoreterno:{theme:'amoreterno',image:amoreterno,summary:'Сайт студии свадебных приглашений'},
-  holodilka:{theme:'holodilka',image:holodilka,summary:'Каталог холодильного оборудования и комплектующих'},
+  holodilka:{theme:'holodilka',image:holodilka,summary:'Каталог техники для холода'},
   randweelore:{theme:'wheel',image:wheelArt,summary:'Мини-приложение для случайного выбора'},
   xplore:{theme:'xplore',image:xploreArt,summary:'Мини-приложение для развития навыков'},
 };
-const featuredOrder=Object.keys(featured);
+const featuredOrder=['pskovskiy-holod','motor-pskov','holodilka','amoreterno','shariki-pskov','medny-kaper','randweelore','xplore'];
 const showcaseCovers:Record<string,{src:string;width:number;height:number}> = {
   amoreterno:{src:amoreternoCover,width:1100,height:560},
   holodilka:{src:holodilkaCover,width:1100,height:724},
@@ -88,46 +87,46 @@ function CaseMedia({project,hero=false}:{project:PortfolioProject;hero?:boolean}
   return <div className="interior-case-placeholder" aria-hidden="true"><Layers size={72} strokeWidth={1.2}/></div>;
 }
 
-function CaseTile({project}:{project:PortfolioProject}) {
+function CaseTile({project,preview=false}:{project:PortfolioProject;preview?:boolean}) {
   const slug=projectSlug(project);
   const tile=featured[slug];
   const laptopTheme=laptopCaseThemes[slug];
   const approved=slug==='motor-pskov'?motorApproved:slug==='shariki-pskov'?sharikiApproved:undefined;
   const newCover=slug==='pskovskiy-holod'?holodCover:slug==='medny-kaper'?kaperCover:undefined;
-  if (newCover) {
-    return <a className="approved-case-tile interior-case-tile new-case-tile" data-approved={slug} href={'/portfolio/'+slug}
-      aria-label={project.title+' — '+project.description}>
-      <div className="approved-render" aria-hidden="true">
-        <img src={newCover} alt="" width={slug==='medny-kaper'?1536:1520} height={slug==='medny-kaper'?1024:1034} loading="lazy" decoding="async"/>
-        <img className="approved-screen" src={portfolioFrames.find(frame=>frame.slug===slug)?.screen} alt=""/>
-      </div>
-    </a>;
-  }
-  if (approved) {
-    return <a className="approved-case-tile interior-case-tile" data-approved={slug} href={'/portfolio/'+slug}
-      aria-label={project.title+' — '+laptopCaseSummaries[slug]}>
-      <img src={approved} alt="" width={slug==='motor-pskov'?1032:1036} height={642}
-        loading="lazy" decoding="async"/>
-      <div className="approved-render" aria-hidden="true">
+  const artwork=newCover??approved;
+  if (artwork) {
+    const summary=laptopCaseSummaries[slug]??project.description;
+    const scene=<div className="approved-scene" aria-hidden="true">
+      {!newCover&&<img className="approved-base" src={artwork} alt="" decoding="async"/>}
+      <div className="approved-render">
+        {newCover&&<img src={artwork} alt="" decoding="async"/>}
         <img className="approved-screen" src={portfolioFrames.find(frame=>frame.slug===slug)?.screen} alt=""/>
         {slug==='motor-pskov'&&<img className="approved-mascot" src={motorArt} alt=""/>}
       </div>
-      <div className="approved-copy">
-        <span className="portfolio-case-tag"><Monitor size={17} aria-hidden="true"/>Сайты</span>
-        <h3>{slug==='motor-pskov'?<>Мотор<br/>Псков</>:<>Шарики<br/>Псков</>}</h3>
-        <p>{slug==='motor-pskov'?'Автотовары, магазины и сервис в Пскове':'Воздушные шары и оформление праздников'}</p>
-        <span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span>
-      </div>
-          </a>;
+    </div>;
+    if(preview) return <div aria-hidden="true" className="next-picture"><div className={`approved-case-tile${newCover?" new-case-tile":""}`} data-approved={slug}>{scene}</div></div>;
+    return <a className={`approved-case-tile interior-case-tile${newCover?' new-case-tile':''}`} data-approved={slug} href={'/portfolio/'+slug}
+      aria-label={project.title+' — '+summary}>
+      {scene}
+      {newCover ? <><span className="portfolio-case-tag approved-new-tag"><Monitor size={17} aria-hidden="true"/>Сайты</span>
+        <span className="approved-new-arrow" aria-hidden="true"><span className="interior-case-arrow"><ArrowRight size={20}/></span></span></> :
+        <div className="approved-copy">
+          <span className="portfolio-case-tag"><Monitor size={17} aria-hidden="true"/>Сайты</span>
+          <h3>{slug==='motor-pskov'?<>Мотор<br/>Псков</>:<>Шарики<br/>Псков</>}</h3>
+          <p>{slug==='motor-pskov'?'Автотовары, магазины и сервис в Пскове':'Воздушные шары и оформление праздников'}</p>
+          <span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span>
+        </div>}
+    </a>;
   }
+  if(preview) return <div aria-hidden="true" className="next-picture"><div data-case-theme={tile?.theme}/></div>;
   return <a className="interior-case-tile" href={'/portfolio/'+slug} data-case-theme={tile?.theme||laptopTheme||'default'}>
     <div className="interior-case-copy"><span className="portfolio-case-tag">{categoryName(project)==='Mini Apps'?<Send size={17} aria-hidden="true"/>:<Monitor size={17} aria-hidden="true"/>}{categoryName(project)}</span>
       <h3>{slug==='randweelore'&&project.title==='Крутика! · RANDWEELORE'
       ? <>Крутика! ·<br/><span className="portfolio-wheel-name">RANDWEELORE</span></>:project.title}</h3>
       <p>{tile?.summary??laptopCaseSummaries[slug]??project.description}</p><span className="interior-case-arrow" aria-hidden="true"><ArrowRight size={20}/></span></div>
-    <div className="interior-case-art" aria-hidden="true">{laptopTheme
+    {!tile && <div className="interior-case-art" aria-hidden="true">{laptopTheme
       ? <CaseDevice slug={slug} index={portfolioFrames.findIndex(frame=>frame.slug===slug)}/>
-      : <CaseMedia project={project}/>}</div>
+      : <CaseMedia project={project}/>}</div>}
   </a>;
 }
 
@@ -176,8 +175,7 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
   if (slug && project && !feedback && !project.concept && storyData[slug]) {
     const next=real[(real.indexOf(project)+1)%real.length];
     return <main id="main" className="interior-page portfolio-interior case-edition">
-      <CaseStory project={project} slug={slug} next={next} paused={effectsPaused}
-        cover={showcaseCovers[slug]?.src || (slug==='motor-pskov'?motorArt:slug==='shariki-pskov'?sharikiArt:portfolioFrames[heroFrame]?.screen)}/>
+      <CaseStory key={slug} project={project} slug={slug} next={next} nextArt={<CaseTile project={next} preview/>}/>
       <ProjectContact contacts={contacts}/>
     </main>;
   }
@@ -230,3 +228,4 @@ export function PortfolioPage({content,status,onRetry,effectsPaused=false}:{
     </>:<div className="interior-wrap interior-case-status"><h1>Проект не найден</h1><a className="interior-primary" href="/portfolio">Открыть портфолио</a></div>)}
   </main>;
 }
+
