@@ -1,23 +1,5 @@
-@font-face {
-  font-family: Workspace Montserrat;
-  src: url("../assets/montserrat-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0000-00FF,U+2000-206F,U+20BD,U+2116;
-}
-@font-face {
-  font-family: Workspace Montserrat;
-  src: url("../assets/montserrat-cyrillic-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0400-045F,U+0490-0491,U+04B0-04B1;
-}
-@font-face {
-  font-family: Workspace Outfit;
-  src: url("../assets/outfit-latin-800-normal.woff2") format("woff2");
-  font-weight: 800;
-  font-display: swap;
-}
+@import "../components/brand-fonts.css";
+
 body {
   --bg: #e7edf7;
   --surface: #f1fcff;
@@ -46,7 +28,8 @@ body {
   --shadow: 0 12px 30px #021b3e0c;
   --radius: 20px;
   background: var(--bg);
-  font: 500 14px/1.55 "Workspace Montserrat","Segoe UI",sans-serif;
+  letter-spacing:var(--tracking-body);
+  font: 500 14px/1.55 "Archive Montserrat","Segoe UI",sans-serif;
 }
 body.theme-dark {
   color-scheme:dark;
@@ -133,7 +116,7 @@ button,input,select,textarea,a {touch-action: manipulation}
 }
 .workspace-logo .logo {
   display: inline-flex; align-items: center; gap: .21em; white-space: nowrap;
-  font: 800 24px/1.1 "Workspace Outfit",sans-serif; letter-spacing: -.035em;
+  font: 800 24px/1.1 "Archive Outfit",sans-serif; letter-spacing: -.035em;
 }
 .sidebar .brand-sub {padding-inline-start:27px;color:#c8e4ed;letter-spacing:.12em}
 .sidebar .nav-item {border-radius: 12px;color: #f1fcff;min-height: 39px}
@@ -162,7 +145,7 @@ button,input,select,textarea,a {touch-action: manipulation}
 .workspace {width:100%;max-width:1700px;margin-inline:auto}
 .page-head {gap:16px;flex-wrap:wrap}
 .page-head > div:first-child {min-width:0}
-.page-head h1 {letter-spacing:-.048em;font-size:clamp(27px,3.2vw,44px);line-height:1.09;text-wrap:balance}
+.page-head h1 {letter-spacing:var(--tracking-heading);font-size:clamp(27px,3.2vw,44px);line-height:1.09;text-wrap:balance}
 .page-head p {font-size:14px;margin-top:10px;color:var(--sub)}
 .eyebrow,.theme-dark .eyebrow {color:var(--accent);font-size:11px;font-weight:750;letter-spacing:.12em}
 .head-actions {min-width:0;flex-wrap:wrap}
@@ -309,11 +292,11 @@ tr:hover td,.theme-dark tr:hover td {background:var(--surface2)}
 .mobile-dock,.theme-dark .mobile-dock {
   --focus:#a6ffdf;
   background:#021b3e;color:#f1fcff;border-color:#035775;
-  padding-bottom:max(8px,env(safe-area-inset-bottom));overflow-x:auto;
+  padding:6px 4px max(8px,env(safe-area-inset-bottom));gap:2px;overflow-x:auto;
 }
 .mobile-dock .btn {
-  display:flex; flex:1 0 0;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  min-height:48px;min-width:55px;padding:3px;border-color:transparent;border-radius:12px;
+  display:flex; flex:1 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:48px;min-width:44px;padding:3px 1px;border-color:transparent;border-radius:12px;
   background:transparent;color:#ddf4ff;white-space:nowrap;font-size:10px;box-shadow:none;
 }
 .mobile-dock .btn.active {color:#08293b;background:var(--mint-button)}
@@ -576,7 +559,7 @@ body.theme-light {
   .sidebar .nav-item.active {box-shadow:0 3px 14px #a4ffe12b;font-weight:750}
   .topbar {background:#e1f2ffed;backdrop-filter:blur(16px)}
   .topbar .avatar-btn {max-width:245px}
-  .page-head h1 {letter-spacing:normal}
+
   .workspace-masthead {background:linear-gradient(115deg,#021b3e,#035775)}
   .workspace-masthead::after {
     content:"";position:absolute;inset:0;pointer-events:none;
@@ -646,3 +629,10 @@ body {
   .topbar .avatar-btn {flex:none;padding-inline:4px}
   .topbar .avatar-btn > svg {display:none}
 }
+
+body :is(h1,h2,h3,h4,h5,h6,.card-title,.metric-value) {
+  letter-spacing:var(--tracking-heading);
+  text-wrap:balance;
+}
+.workspace :is(.card-sub,.metric-note,.hint,.muted,.notice),.modal-sub {text-wrap:pretty}
+.btn,.nav-text {text-wrap:balance}

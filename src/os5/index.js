@@ -1,3 +1,4 @@
+import {bindTypography} from '../lib/russian-type.ts';
 import {createTemplates} from './templates.js';
 import {S,ui,clientPages,defaultAppearance,applyData,pageData,os,request,get,id,minor,rubles,leadStages,projectBoardStages} from './model.js';
 import {playEntrance,refreshBrand,toggleMotion} from './brand.js';
@@ -5,6 +6,8 @@ import {mayAssignLead,pipelineView,boardStage,canDrop} from './pipeline.js';
 import {documentWorkspace} from './document-flow.js';
 import {showSharedDocument} from './shared-document.js';
 import {LEGAL_VERSION} from '../lib/consent-version.ts';
+
+bindTypography(document.body);
 
 const managerPages=['overview','guide','requests','deals','projects','client-service','service-requests','support','infrastructure','settings'];
 const owner=()=>S.user?.role==='admin';
