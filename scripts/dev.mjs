@@ -1,4 +1,5 @@
-import {pricebook} from "../src/lib/public-prices.ts";
+import {pricebookTerms,onsitePriceTerms} from '../src/lib/pricebook-data.ts';
+import {pricebook,websitePriceSummary} from "../src/lib/public-prices.ts";
 import {existsSync} from "node:fs";
 import {readFile} from "node:fs/promises";
 import {seoContent,seoResolve,seoHtml,seoRobots,seoSitemap} from "../server/seo.mjs";
@@ -7,7 +8,7 @@ import {portfolioConcepts} from "../src/lib/portfolio.ts";
 import {defaultFaq} from "../src/lib/faq.ts";
 import {serviceSearchContent} from "../src/lib/service-search-content.ts";
 import {newPortfolioCases} from "../src/lib/new-portfolio-cases.ts";
-const seoDefaults={services:defaultAgencyServices,projects:[...portfolioConcepts,...newPortfolioCases],faq:defaultFaq,servicePages:serviceSearchContent};
+const seoDefaults={websitePriceSummary,priceGroups:pricebook(),pricebookTerms,onsitePriceTerms,services:defaultAgencyServices,projects:[...portfolioConcepts,...newPortfolioCases],faq:defaultFaq,servicePages:serviceSearchContent};
 import { createServer } from "vite";
 import { api } from "../server/api.mjs";
 import { database } from "./local-db.mjs";

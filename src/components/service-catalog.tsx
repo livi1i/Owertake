@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {ArrowRight,Calculator,ChevronDown,Globe,LayoutGrid,PanelsTopLeft,ShoppingBag} from 'lucide-react';
 import {defaultAgencyServices,filterServices,mergeServices,serviceCategories,serviceCategoryUrl,servicesRequest,type AgencyService} from '../lib/services';
-import {offerAt,offerPrice,offersFor,type PriceOverrides,type PublicOffer} from '../lib/public-prices';
+import {websitePriceSummary,withOfferPrices,priceOverride,offerAt,offerPrice,offersFor,type PriceOverrides,type PublicOffer} from '../lib/public-prices';
 import {serviceSearchContent} from '../lib/service-search-content';
 import {onsitePriceTerms} from '../lib/pricebook-data';
 import {directions} from './studio-directions';
@@ -132,17 +132,19 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
 
   const pageService=items.find(item=>item.slug===path.split('/')[2] && item.status!=='Скрыта');
   const servicePage=pageService && serviceSearchContent[pageService.slug];
-  const serviceOffers=pageService ? offersFor(pageService.slug,prices).slice(0,3) : [];
+  const comparisonLinks=items.filter(item=>item.status!=='Скрыта' && item.slug!==pageService?.slug && serviceSearchContent[item.slug]?.offers);
+  const serviceOffers=servicePage?.offers?.map(o=>priceOverride(o,prices)) ?? (pageService ? offersFor(pageService.slug,prices).slice(0,3) : []);
+  const summary=servicePage && withOfferPrices(servicePage.description,prices);
   return <main id="main" className={'interior-page products-showcase' + (path==='/service'||path==='/service/'?' products-index':'')}>
     <header className="interior-hero products-showcase-hero site-hero-with-discuss">
       <div className="interior-hero-grid">
         <div className="interior-hero-copy products-hero-copy">
           <h1>{servicePage?.title ?? pageService?.name ?? <>Продукты<br/>и решения</>}</h1>
-          <p>{servicePage?.description ?? pageService?.description ?? 'Готовые продукты, комплекты и индивидуальные решения для бизнеса. Проектируем, интегрируем и сопровождаем системы под ваши задачи.'}</p>
+          <p>{summary ?? pageService?.description ?? 'Готовые продукты, комплекты и индивидуальные решения для бизнеса. Проектируем, интегрируем и сопровождаем системы под ваши задачи.'}</p>
         </div>
         <PointerArtwork className="interior-hero-art products-hero-art"><img src={heroGlass} alt="" width={1671} height={941} fetchPriority="high"/></PointerArtwork>
         <div className="products-actions products-hero-actions">
-          <a className="archive-action archive-mint site-hero-discuss" href="#business-goals">Подобрать решение</a>
+          <a className="archive-action archive-mint site-hero-discuss" href={servicePage?.offers ? "#compare-prices" : "#business-goals"}>{servicePage?.offers ? "Сравнить цены" : "Подобрать решение"}</a>
           <a className="archive-action products-outline site-hero-discuss" href="#service-products">Все продукты</a>
         </div>
       </div>
@@ -151,14 +153,20 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
       <div className="service-search-copy">
         {servicePage.sections.map(([title,description])=><section key={title}><h2>{title}</h2><p>{description}</p></section>)}
         {pageService && <section><h2>Что входит в услугу</h2><p>{pageService.includes.split(';').join(', ')}.</p>{pageService.options && <p>Дополнительно по согласованию: {pageService.options.split(';').join(', ')}.</p>}</section>}
-        <section><h2>Другие решения для бизнеса</h2><ul className="service-related-links">{items.filter(item=>item.status!=='Скрыта'&&item.slug!==pageService?.slug&&(item.category===pageService?.category||['corporate','crm','telegram'].includes(item.slug))).slice(0,6).map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul><a href="/portfolio">Посмотреть выполненные проекты</a> · <a href="/contacts">Обсудить задачу в Пскове</a></section>
+        {servicePage.examples && <section><h2>Примеры проектов ENOWAVE</h2>
+          <ul className="service-related-links">{Object.entries(servicePage.examples).map(([slug,label])=><li key={slug}><a href={'/portfolio/'+slug}>{label}</a></li>)}</ul>
+        </section>}
+        <section><h2>Другие решения для бизнеса</h2><ul className="service-related-links">{(servicePage.offers ? comparisonLinks : items.filter(item=>item.status!=='Скрыта'&&item.slug!==pageService?.slug&&(item.category===pageService?.category||['corporate','crm','telegram'].includes(item.slug)))).slice(0,6).map(item=><li key={item.slug}><a href={'/service/'+item.slug}>{item.name}</a></li>)}</ul><a href="/portfolio">Посмотреть выполненные проекты</a> · <a href="/contacts">Обсудить задачу в Пскове</a></section>
       </div>
-      {serviceOffers.length>0 && <aside aria-label="Примеры стоимости">
-        <h2>Примеры стоимости</h2>
-        <dl>{serviceOffers.map(offer=><div key={offer.code}><dt>{offer.name}</dt><dd>{offerPrice(offer)}</dd></div>)}</dl>
+      {serviceOffers.length>0 && <aside id="compare-prices" aria-label="Примеры стоимости">
+        <h2>{servicePage.offers ? "Цены и состав работ" : "Примеры стоимости"}</h2>
+        <dl>{serviceOffers.map(offer=><div key={offer.code}><dt>{offer.name}</dt><dd>{offerPrice(offer)}</dd>{servicePage.offers && <dd className="offer-scope">{offer.scope}</dd>}</div>)}</dl>
         <a href="/price">Полный прайс</a>
       </aside>}
     </section>}
+    {!pageService && comparisonLinks.length>0 && <nav className="interior-wrap service-comparisons" aria-label="Услуги и цены в Пскове">
+      {comparisonLinks.map(item=><a key={item.slug} href={'/service/'+item.slug}>{item.name}</a>)}
+    </nav>}
     <BusinessGoals prices={prices} choose={entries=>toBuilder(entries,true)}/>
     <section className="products-directions" id="service-products" aria-labelledby="product-list-title">
       <div className="interior-wrap products-chapter">
@@ -271,7 +279,7 @@ function FullPrice({prices,contacts}:{prices:PriceOverrides;contacts:Record<stri
       <div className="interior-hero-grid">
         <div className="interior-hero-copy products-hero-copy">
           <h1>Прайс услуг</h1>
-          <p>Посмотрите состав работ и цены. У ежемесячных, годовых и почасовых услуг указан период оплаты.</p>
+          <p>{withOfferPrices(websitePriceSummary,prices)}</p>
           <div className="products-actions"><a className="interior-primary" href="#pricebook">Смотреть услуги <ArrowRight size={17}/></a><a className="products-outline" href="/service#calculator">Собрать решение</a></div>
         </div>
         <HeroDiscussLink/>

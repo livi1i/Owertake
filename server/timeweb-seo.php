@@ -5,9 +5,28 @@ function seo_data(array $defaults):array{
  $rows=many("SELECT id,data FROM content WHERE id='public' OR id LIKE 'service:%' OR id LIKE 'faq:%' OR id LIKE 'seo:%'");$public=['projects'=>[],'contacts'=>[]];$services=[];$faq=[];$overrides=[];
  foreach($defaults['services'] as $s)$services[$s['slug']]=$s;foreach($defaults['faq'] as $f)$faq[$f['id']]=$f;
  foreach($rows as $r){$v=json_decode($r['data'],true);if($r['id']==='public')$public=$v;elseif(str_starts_with($r['id'],'service:'))$services[$v['slug']]=array_merge($services[$v['slug']]??[],$v);elseif(str_starts_with($r['id'],'faq:'))$faq[$v['id']]=array_merge($faq[$v['id']]??[],$v);elseif(str_starts_with($r['id'],'seo:'))$overrides[substr($r['id'],4)]=$v;}
- return ['servicePages'=>$defaults['servicePages']??[],'contacts'=>$public['contacts']??[],'projects'=>array_merge(array_values(array_filter($public['projects']??[],fn($p)=>($p['confirmed']??false)===true)),$defaults['projects']),'services'=>array_values(array_filter($services,fn($s)=>$s['status']!=='Скрыта')),'faq'=>array_values(array_filter($faq,fn($f)=>$f['published'])),'overrides'=>$overrides];
+ return ['websitePriceSummary'=>$defaults['websitePriceSummary']??null,'priceGroups'=>$defaults['priceGroups']??[],'pricebookTerms'=>$defaults['pricebookTerms']??'','onsitePriceTerms'=>$defaults['onsitePriceTerms']??'','prices'=>$public['prices']??[],'servicePages'=>$defaults['servicePages']??[],'contacts'=>$public['contacts']??[],'projects'=>array_merge(array_values(array_filter($public['projects']??[],fn($p)=>($p['confirmed']??false)===true)),$defaults['projects']),'services'=>array_values(array_filter($services,fn($s)=>$s['status']!=='Скрыта')),'faq'=>array_values(array_filter($faq,fn($f)=>$f['published'])),'overrides'=>$overrides];
 }
 function seo_blocks(array $blocks):string{$out='';foreach($blocks as [$h,$p])$out.='<section><h2>'.seo_escape($h).'</h2><p>'.seo_escape($p).'</p></section>';return $out;}
+function seo_amount(array $offer,array $prices):float{
+ $raw=$prices[$offer['code']]??null;
+ return is_string($raw)&&preg_match('/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/D',$raw)&&(float)$raw>0?(float)$raw:$offer['amount'];
+}
+function seo_rubles(float $price):string{
+ return rtrim(rtrim(number_format($price,2,',',"\u{00a0}"),'0'),',').' ₽';
+}
+function seo_price_list(array $data):string{
+ $suffix=['once'=>'','month'=>' / мес.','year'=>' / год','km'=>' / км','hour'=>' / ч'];
+ $out='<p>'.seo_escape($data['pricebookTerms']??'').'</p>';
+ foreach($data['priceGroups']??[] as $group){
+  $out.='<section><h2>'.seo_escape($group['name']).'</h2>';
+  foreach($group['offers'] as $o){
+   $out.='<article><h3>'.seo_escape($o['name']).'</h3><strong>'.seo_rubles(seo_amount($o,$data['prices']??[])).$suffix[$o['period']].'</strong><p>'.seo_escape($o['scope']).'</p></article>';
+  }
+  $out.='</section>';
+ }
+ return $out.'<p>'.seo_escape($data['onsitePriceTerms']??'').'</p>';
+}
 function seo_page(string $path,array $data,string $query=''):array{
  $normalized=preg_match('~^/(?:[a-z0-9-]+/)+$~D',$path)?substr($path,0,-1):$path;
  if($normalized!==$path)return ['status'=>301,'redirect'=>$normalized.($query!==''?'?'.$query:''),'index'=>false];
@@ -16,11 +35,30 @@ function seo_page(string $path,array $data,string $query=''):array{
  if($path==='/service'&&is_string($product)){foreach($data['services'] as $item)if($item['slug']===$product){unset($params['product']);$rest=http_build_query($params);return ['status'=>301,'redirect'=>'/service/'.$product.($rest!==''?'?'.$rest:''),'index'=>false];}}
  $aliases=['/home'=>'/','/services'=>'/service','/pricing'=>'/price'];
  if(isset($aliases[$path]))return ['status'=>301,'redirect'=>$aliases[$path].($query!==''?'?'.$query:''),'index'=>false];
- $title='';$description='';$body='';$status=200;$index=true;
+ $offers=[];$title='';$description='';$body='';$status=200;$index=true;
  if($path==='/'){$title='Создание сайтов в Пскове под ключ, CRM и Telegram-боты — ENOWAVE';$description='Закажите разработку сайта, интернет-магазина, CRM или Telegram-бота в Пскове. ENOWAVE — цифровое агентство: прайс, реальные проекты, договор и сопровождение.';$body=seo_blocks([['Цифровые решения для бизнеса',$description],['Официальное сотрудничество','ИП Игнатенко Илья Анатольевич. ИНН 511007182150. ОГРНИП 325600000016430. Стоимость и сроки согласуются в договоре.']]);}
- elseif($path==='/price'){$title='Цены на создание сайтов, CRM и Telegram-ботов в Пскове — ENOWAVE';$description='Полный прайс на сайты, CRM, дизайн, интеграции и поддержку. Состав работ и стоимость.';$body=seo_blocks([['Как читать прайс','Прайс охватывает разовые работы, абонентские услуги и работы с почасовой оплатой. Итоговый объём и стоимость согласуются перед заказом.']]).'<ul>';foreach($data['services'] as $s)$body.='<li><a href="/service/'.seo_escape($s['slug']).'">'.seo_escape($s['name']).'</a></li>';$body.='</ul>';}
+ elseif($path==='/price'){$title='Цены на создание сайтов, CRM и Telegram-ботов в Пскове — ENOWAVE';
+  $description=$data['websitePriceSummary']??'Полный прайс на сайты, CRM, дизайн, интеграции и поддержку. Состав работ и стоимость.';
+  foreach($data['priceGroups']??[] as $group)if($group['id']==='01'){
+   foreach($group['offers'] as $offer)$description=str_replace('{'.substr($offer['code'],4).'}',seo_rubles(seo_amount($offer,$data['prices']??[])),$description);
+  }
+  $body=seo_blocks([['Как читать прайс','Прайс охватывает разовые работы, абонентские услуги и работы с почасовой оплатой. Итоговый объём и стоимость согласуются перед заказом.']]).seo_price_list($data).'<ul>';foreach($data['services'] as $s)$body.='<li><a href="/service/'.seo_escape($s['slug']).'">'.seo_escape($s['name']).'</a></li>';$body.='</ul>';}
  elseif($path==='/service'){$title='Создание сайтов, CRM и автоматизация бизнеса в Пскове — ENOWAVE';$description='Разработка сайтов и интернет-магазинов, создание CRM под процессы компании и внедрение автоматизации. Сравните решения, цены и варианты поддержки.';foreach($data['services'] as $s)$body.='<section><h2><a href="/service/'.seo_escape($s['slug']).'">'.seo_escape($s['name']).'</a></h2><p>'.seo_escape($s['description']).'</p><p>'.seo_escape($s['status']).'</p></section>';}
- elseif(preg_match('~^/(?:service|services)/([a-z0-9-]+)$~D',$path,$match)){$status=404;foreach($data['services'] as $item){if($item['slug']!==$match[1])continue;if(str_starts_with($path,'/services/'))return ['status'=>301,'redirect'=>'/service/'.$item['slug'].($query!==''?'?'.$query:''),'index'=>false];$status=200;$details=$data['servicePages'][$item['slug']]??[];$title=($details['title']??$item['name'].' в Пскове').' — ENOWAVE';$description=$details['description']??$item['description'];$body=seo_blocks([...($details['sections']??[]),['Для кого',$item['audience']],['Что входит',str_replace(';',', ',$item['includes'])],['Дополнительные возможности',str_replace(';',', ',$item['options'])]]).'<a href="/price">Посмотреть цены</a> · <a href="/contacts">Обсудить задачу</a>';break;}}
+ elseif(preg_match('~^/(?:service|services)/([a-z0-9-]+)$~D',$path,$match)){$status=404;foreach($data['services'] as $item){if($item['slug']!==$match[1])continue;if(str_starts_with($path,'/services/'))return ['status'=>301,'redirect'=>'/service/'.$item['slug'].($query!==''?'?'.$query:''),'index'=>false];$status=200;$details=$data['servicePages'][$item['slug']]??[];$title=($details['title']??$item['name'].' в Пскове').' — ENOWAVE';$description=$details['description']??$item['description'];
+  $priceBlocks=[];
+  foreach($details['offers']??[] as $offer){
+   $price=seo_amount($offer,$data['prices']??[]);
+   $offers[]=['@type'=>'Offer','name'=>$offer['name'],'description'=>$offer['scope'],'price'=>$price,'priceCurrency'=>'RUB'];
+   $description=str_replace('{'.substr($offer['code'],4).'}',seo_rubles($price),$description);
+   $priceBlocks[]=[$offer['name'].' — '.seo_rubles($price),$offer['scope']];
+  }
+  $body=seo_blocks([...$priceBlocks,...($details['sections']??[]),['Для кого',$item['audience']],['Что входит',str_replace(';',', ',$item['includes'])],['Дополнительные возможности',str_replace(';',', ',$item['options'])]]).'<a href="/price">Посмотреть цены</a> · <a href="/contacts">Обсудить задачу</a>';
+  foreach($details['examples']??[] as $slug=>$label){
+   foreach($data['projects'] as $p)if(($p['slug']??null)===$slug&&empty($p['concept'])){
+    $body.='<p><a href="/portfolio/'.seo_escape($slug).'">'.seo_escape($label).'</a></p>';break;
+   }
+  }
+  break;}}
  elseif($path==='/about'){$title='О компании — цифровое агентство ENOWAVE';$description='Разработка и дизайн из Пскова. Два основателя ведут проекты от первой встречи до запуска и поддержки.';$body=seo_blocks([['Как мы работаем','Согласовываем бриф, объём, бюджет и сроки в договоре. Проектируем, показываем результат по этапам, тестируем и передаём доступы.']]);}
  elseif($path==='/contacts'){$title='Контакты цифрового агентства в Пскове — ENOWAVE';$description='Связаться с ENOWAVE по телефону +7 (951) 750-67-00, обсудить проект онлайн или согласовать личную встречу в Пскове.';$blocks=[['Телефон','+7 (951) 750-67-00']];foreach(['address'=>'Адрес офиса','email'=>'Email','telegram'=>'Telegram','telegram2'=>'Telegram','hours'=>'Часы приёма'] as $key=>$label)if(!empty($data['contacts'][$key]))$blocks[]=[$label,$data['contacts'][$key]];$blocks[]=['Исполнитель','ИП Игнатенко Илья Анатольевич. ИНН 511007182150. ОГРНИП 325600000016430.'];$body=seo_blocks($blocks);}
  elseif($path==='/faq'){$title='Вопросы и ответы — ENOWAVE';$description='Ответы на вопросы о стоимости, сроках, договорах, правках, поддержке и передаче исходного кода.';$body=seo_blocks(array_map(fn($f)=>[$f['question'],$f['answer']],$data['faq']));}
@@ -32,7 +70,7 @@ function seo_page(string $path,array $data,string $query=''):array{
  $legacyPath=match($path){'/'=>'/home','/service'=>'/services',default=>$path};
  $override=$data['overrides'][$path]??$data['overrides'][$legacyPath]??null;
  if($index&&$status===200&&$override){$title=$override['title']?:$title;$description=$override['description']?:$description;}
- return compact('title','description','body','status','index');
+ return compact('offers','title','description','body','status','index');
 }
 function seo_schema(string $path,array $page,array $contacts,string $origin):array{
  $canonical=$origin.$path;
@@ -43,6 +81,7 @@ function seo_schema(string $path,array $page,array $contacts,string $origin):arr
  $service=null;
  if(preg_match('~^/service/[a-z0-9-]+$~D',$path)){
   $service=['@type'=>'Service','@id'=>$canonical.'#service','name'=>preg_replace('/ — ENOWAVE$/u','',$page['title']),'description'=>$page['description'],'url'=>$canonical,'provider'=>['@id'=>$organization['@id']],'areaServed'=>$organization['areaServed']];
+  if(!empty($page['offers']))$service['offers']=$page['offers'];
   $webPage['mainEntity']=['@id'=>$service['@id']];
  }
  $graph=[$organization,$website,$webPage];if($service)$graph[]=$service;

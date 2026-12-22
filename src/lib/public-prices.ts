@@ -34,7 +34,7 @@ const selection: Readonly<Record<string, readonly number[]>> = {
 
 export const offerCode = (row:number) => 'P26-'+row;
 
-function priceOverride(offer:PublicOffer, prices:PriceOverrides):PublicOffer {
+export function priceOverride(offer:PublicOffer, prices:PriceOverrides):PublicOffer {
   const amount = prices[offer.code];
   return typeof amount === 'string' && /^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(amount) && Number(amount)>0
     ? {...offer,amount:Number(amount)}
@@ -69,6 +69,12 @@ export function formatPrice(amount:number, period:PricePeriod = 'once') {
 
 export function offerPrice(offer:PublicOffer) {
   return formatPrice(offer.amount,offer.period);
+}
+
+export const websitePriceSummary = 'Создание сайтов в Пскове в ENOWAVE. Визитка на шаблоне — {10}, лендинг до 6 блоков — {7}, корпоративный сайт «Старт» — {11}, интернет-магазин без онлайн-оплаты — {16}.';
+
+export function withOfferPrices(text:string,prices:PriceOverrides) {
+  return text.replace(/\{(\d+)\}/g,(_,row)=>offerPrice(offerAt(Number(row),prices)));
 }
 
 export function startingOffer(slug:string, prices?:PriceOverrides) {

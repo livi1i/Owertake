@@ -12,7 +12,7 @@ export function pipelineView(view,type) {
   const isProject=type==='projects';
   const isOwner=S.user.role==='admin';
   const stages=isLead?leadStages:isProject?projectBoardStages:S.dealStages.map(stage=>({...stage,locked:stage.id==='won'}));
-  const selected=ui.tab||'Канбан';
+  const selected=ui.tab||(globalThis.matchMedia?.('(max-width: 760px)').matches?'Список':'Канбан');
   const records=S[type].filter(row=>!isLead||ui.leadFilter==='all'||
     (ui.leadFilter==='mine'?row.ownerId===S.user.id&&!row.siteResponsible:ui.leadFilter==='site'?row.siteResponsible:!row.ownerId&&!row.siteResponsible));
   const labelFor=row=>isLead?(row.service||row.name):row.title;
@@ -22,11 +22,14 @@ export function pipelineView(view,type) {
   const stageFor=row=>boardStage(type,row);
   const canMove=row=>!stages.some(stage=>stage.id===stageFor(row)&&stage.locked);
   const actions=row=>btn('Открыть','detail:'+detailType+':'+row.id,'soft sm')+
+    (isLead&&row.stage==='new'?btn('Связались','contacted:'+row.id,'primary sm'):'')+
     (isLead&&isOwner&&row.stage==='qualified'?btn('В сделки','requestToDeal:'+row.id,'primary sm'):'')+
     (canMove(row)?btn('Перенести','chooseStage:'+type+':'+row.id,'sm'):'');
   const filters=isLead&&isOwner?'<label class="pipeline-filter">Ответственный <select name="leadFilter" class="select">'+
     [['all','Все лиды'],['mine','Мои лиды'],['site','Сайт'],['unassigned','Без ответственного']].map(([value,label])=>
       '<option value="'+value+'" '+(value===ui.leadFilter?'selected':'')+'>'+label+'</option>').join('')+'</select></label>':'';
+  const sales=isProject?'':'<nav class="sales-switch" aria-label="Продажи">'+
+    [['requests','Лиды'],['deals','Сделки']].map(([key,label])=>'<button type="button" data-action="go:'+key+'" '+(type===key?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav>';
   const tools='<div class="pipeline-toolbar"><div class="tabs" aria-label="Вид воронки">'+
     ['Канбан','Список','Статистика'].map(name=>'<button type="button" data-action="tab" data-value="'+name+'" aria-pressed="'+(selected===name)+'" class="'+(selected===name?'active':'')+'">'+name+'</button>').join('')+
     '</div>'+filters+(!isLead&&!isProject?btn('Настроить этапы','stageEditor:deals','soft sm'):'')+'</div>';
@@ -49,8 +52,8 @@ export function pipelineView(view,type) {
     }).join('')+'</div>';
   const handoff=isLead&&isOwner?'<div class="notice pipeline-handoff" data-lead-handoff>'+icon('deal')+
     '<div><b>Перенести в сделки</b><small>Потяните квалифицированный лид за ручку в углу карточки или нажмите «В сделки».</small></div></div>':'';
-  return head(isLead?'Лиды':isProject?'Проекты':'Сделки',isLead?'Свяжитесь с человеком. Если задача подходит, перенесите лид в «Квалифицированный лид» и продолжайте в сделке.':
+  return head(isProject?'Проекты':'Продажи',isLead?'Свяжитесь с человеком. Если задача подходит, перенесите лид в «Квалифицированный лид» и продолжайте в сделке.':
     isProject?'Меняйте рабочий статус и следите за согласованием этапов.':'Ведите согласование, договор и оплату по этапам.',
     isProject?btn('Условия перехода из сделки','flowInfo','soft'):isLead?btn(icon('plus')+' Новый лид','add:request','primary'):btn(icon('plus')+' Новая сделка','add:deal','primary'))+
-    handoff+tools+body+(!isLead&&!isProject?'<div class="notice">'+icon('shield')+' Переход в проект учитывает подпись и условия оплаты. '+btn('Условия перехода','flowInfo','soft sm')+'</div>':'');
+    sales+tools+body+handoff+(!isLead&&!isProject?'<div class="notice">'+icon('shield')+' Переход в проект учитывает подпись и условия оплаты. '+btn('Условия перехода','flowInfo','soft sm')+'</div>':'');
 }

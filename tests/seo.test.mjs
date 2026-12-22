@@ -48,3 +48,38 @@ test('only admins can edit bounded metadata for public routes',async()=>{
  const body={path:'/services',title:'Custom title',description:'Custom description'};assert.equal((await call('admin/seo',body,cookie,'PUT')).status,200);const data=await seoContent(db,defaults);assert.equal(seoResolve('/service',data).title,body.title);
  for(const change of [{path:'/admin'},{path:'/services/../../admin'},{title:'a'.repeat(161)},{description:123}])assert.equal((await call('admin/seo',{...body,...change},cookie,'PUT')).status,400);db.sqlite.close();
 });
+
+test('Pskov service comparisons publish current prices and scopes in HTML and Service offers',async()=>{
+ const data=await seoContent(null,{...defaults,servicePages:serviceSearchContent});
+ for (const [slug,count] of Object.entries({corporate:5,landing:4,ecommerce:3,crm:3,'crm-setup':3,telegram:3})){
+  const path='/service/'+slug;
+  const page=seoResolve(path,data);
+  assert.equal(page.offers.length,count);
+  assert.doesNotMatch(page.description,/\{\d+\}/);
+  assert.match(page.description,/₽/);
+  const html=seoHtml('<head></head><div id="root"></div>',path,page,seoPublicOrigin);
+  const graph=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  assert.deepEqual(graph.find(n=>n['@type']==='Service').offers,page.offers);
+  for(const offer of page.offers){
+   assert.ok(page.body.includes(offer.price.toLocaleString('ru-RU')+' ₽'));
+   assert.ok(page.body.includes(offer.description));
+   assert.equal(offer.priceCurrency,'RUB');
+  }
+ }
+ for(const [raw,expected] of [['7000.50',7000.5],['0',6500],['invalid',6500]]){
+  const page=seoResolve('/service/corporate',{...data,prices:{'P26-10':raw}});
+  assert.equal(page.offers[0].price,expected);
+ }
+});
+
+test('price page exposes the whole public workbook with periods without JS',async()=>{
+ const {pricebook,offerPrice,websitePriceSummary,withOfferPrices}=await import('../src/lib/public-prices.ts');
+ const {pricebookTerms,onsitePriceTerms}=await import('../src/lib/pricebook-data.ts');
+ const data=await seoContent(null,{...defaults,websitePriceSummary,priceGroups:pricebook(),pricebookTerms,onsitePriceTerms});
+ data.prices={'P26-10':'7010.25'};
+ const {body,description}=seoResolve('/price',data);
+ assert.equal(description,withOfferPrices(websitePriceSummary,data.prices));
+ const offers=pricebook(data.prices).flatMap(g=>g.offers);
+ assert.equal(body.match(/<article>/g).length,offers.length);
+ for (const o of offers) assert.ok(body.includes('<strong>'+offerPrice(o).replace('\u00a0₽',' ₽')+'</strong>'),o.code);
+});

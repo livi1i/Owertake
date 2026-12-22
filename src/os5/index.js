@@ -72,6 +72,9 @@ function accountRows() {
     <button type="button" class="account-row" data-action="accountLogout">${icon('logout')}<span>Выйти</span></button>`;
 }
 function overview() {
+  const today=followDate(0);
+  const pending=S.tasks.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const overdue=pending.filter(t=>t.due&&t.due<today).length;
   const {head,icon,btn,metric,esc,tag,rawEvents}=view;
   const steps=S.dealStages.map(stage=>({label:stage.label,value:S.deals.filter(deal=>deal.stage===stage.id).length}));
   const top=Math.max(1,...steps.map(step=>step.value));
@@ -80,13 +83,18 @@ function overview() {
     '</section><div class="metric-grid">'+metric('Лиды',owner()?'Входящие обращения':'Ваши обращения',S.requests.length,'inbox')+
     metric('Открытые сделки','Перейти в воронку',S.counts.deals??S.deals.filter(deal=>!['won','lost'].includes(deal.stage)).length,'deal')+
     metric('Активные проекты','Этапы и согласования',S.counts.projects??S.projects.length,'folder','green')+
-    metric('Задачи на контроле','Незакрытые задачи',owner()?S.tasks.filter(task=>!task.done).length:'—','tasks','peach')+'</div>'+
+    metric('Задачи на контроле','Незакрытые задачи',owner()?pending.length:'—','tasks','peach')+'</div>'+
     '<div class="grid two"><div class="card"><div class="card-head"><div><div class="card-title">Последние лиды</div><div class="card-sub">Контакты и этап обработки обращения</div></div>'+
     btn('Воронка лидов','go:requests','soft sm')+'</div>'+
     (S.requests.slice(0,6).map(row=>'<div class="list-item"><div class="list-round">'+icon('inbox')+'</div><div><b>'+esc(row.name)+'</b><small>'+esc(row.contact)+' · '+esc(row.source)+'</small></div>'+
       tag(row.status,'peach')+btn('Открыть','detail:request:'+row.id,'sm')+'</div>').join('')||'<div class="empty">Нет новых обращений</div>')+
-    '</div><div class="card"><div class="card-head"><div class="card-title">Нужны действия</div>'+btn('Мои задачи','go:tasks','soft sm')+'</div>'+
-    (S.tasks.filter(task=>!task.done).slice(0,5).map(task=>'<div class="list-item"><div class="list-round">'+icon('clock')+'</div><div><b>'+esc(task.title)+'</b><small>'+esc(task.due||'Срок не указан')+'</small></div></div>').join('')||'<div class="empty">Нет открытых задач</div>')+'</div></div>'+
+    '</div><div class="card"><div class="card-head"><div class="card-title">Нужны действия'+(overdue?' · Просрочено: '+overdue:'')+'</div>'+btn('Мои задачи','go:tasks','soft sm')+'</div>'+
+    (pending.slice(0,5).map(task=>{
+      const deal=get('deals',task.dealId);
+      const due=!task.due?'Без срока':task.due===today?'Сегодня':(task.due<today?'Просрочено · ':'')+task.due.split('-').reverse().join('.');
+      return '<div class="list-item"><div class="list-round">'+icon('clock')+'</div><div><b>'+esc(task.title)+'</b><small>'+esc(due)+(deal&&!task.title.includes(deal.title)?' · '+esc(deal.title):'')+'</small></div>'+
+        (deal?btn('К сделке','taskDeal:'+deal.id,'soft sm'):'')+'</div>';
+    }).join('')||'<div class="empty">Нет открытых задач</div>')+'</div></div>'+
     '<div class="grid equal"><div class="card"><div class="card-head"><h3 class="card-title">Продажи — путь к заказу</h3>'+btn('Открыть воронку','go:deals','soft sm')+'</div>'+
     (steps.some(step=>step.value)?'<div class="mini-chart">'+steps.map(step=>'<i title="'+esc(step.label+': '+step.value)+'" style="height:'+(step.value/top*100)+'%"></i>').join('')+'</div>':'<div class="empty">Пока нет сделок для диаграммы</div>')+
     '</div><div class="card"><div class="card-head"><h3 class="card-title">История действий</h3>'+btn('Уведомления','go:notifications','soft sm')+'</div>'+(rawEvents()||'<div class="empty">Нет событий</div>')+'</div></div>';
@@ -171,6 +179,44 @@ function accountVerification({email,challenge}) {
   openModal('Подтвердите почту','Код отправлен на '+email+'. Он действует 10 минут.',confirm+resend,'wide');
 }
 
+function contactLink(value) {
+  const contact=String(value||'').trim();
+  const phone=contact.replace(/[ ()-]/g,'');
+  const telegram=contact.match(/^(?:@|https:\/\/t\.me\/)([a-z][a-z0-9_]{4,31})$/i);
+  if(/^\+?\d{7,15}$/.test(phone)) return ['Позвонить','tel:'+phone];
+  if(telegram) return ['Telegram','https://t.me/'+telegram[1]];
+  if(/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(contact)) return ['Написать письмо','mailto:'+contact];
+}
+function followUpBar(row,dealId) {
+  const link=contactLink(row?.contact);
+  return '<div class="card lead-quick"><strong>Следующий контакт</strong>'+
+    (link?'<a class="btn soft sm" target="_blank" rel="noopener noreferrer" href="'+esc(link[1])+'">'+link[0]+'</a>':'')+
+    (row?.contact?btn('Копировать контакт','copyContact:'+row.id,'soft sm'):'')+
+    (owner()&&dealId?btn('Поставить задачу','followDeal:'+dealId,'primary sm'):'')+
+    btn('В календарь','followCalendar:'+(row?'request':'deal')+':'+(row?.id||dealId),'soft sm')+'</div>';
+}
+function followDate(days) {
+  const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'});
+  return new Date(Date.parse(day)+days*86400000).toISOString().slice(0,10);
+}
+function followForm(calendar,key,title) {
+  form(calendar?'calendarContact':'followTask',calendar?'Добавить в календарь':'Задача по сделке',
+    '<input type="hidden" name="subject" value="'+esc(title)+'">'+selection('Действие','action',['Связаться','Позвонить','Отправить предложение','Уточнить решение','Проверить оплату'].map(v=>[v,v]))+
+    field('Дата','due',followDate(1),'date','required min="'+followDate(0)+'"')+
+    '<div class="full lead-quick">'+[0,1,3,7].map((n,i)=>btn(['Сегодня','Завтра','Через 3 дня','Через неделю'][i],'followDay:'+n,'soft sm')).join('')+'</div>',
+    {key,label:calendar?'Скачать .ics':'Создать задачу',desc:title+(calendar?' · Откройте файл в календаре и сохраните событие.':'')});
+}
+function calendarDownload(day,title) {
+  const text=title.replace(/\\/g,'\\\\').replace(/[\r\n]+/g,' ').replace(/[;,]/g,'\\$&');
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ENOWAVE//CRM//RU','BEGIN:VEVENT',
+    'UID:'+crypto.randomUUID()+'@enowave.ru','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z'),
+    'DTSTART;VALUE=DATE:'+day.replaceAll('-',''),'SUMMARY:'+text,'END:VEVENT','END:VCALENDAR',''];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
+  a.download='ENOWAVE-'+day+'.ics';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
 const requestOptions=['Сайт или веб-сервис','Telegram-бот или Mini App','CRM и интеграции',
   'AI и автоматизация','Доработка проекта','Сопровождение и хостинг','Дизайн'];
 function leadFields(row={}) {
@@ -234,7 +280,7 @@ async function detail(type,key) {
       (access.items.length?access.items.map(row=>'<div class="list-item"><div><b>'+esc(row.name)+'</b><small>'+esc(row.email)+'</small></div>'+
         btn('Отозвать','revokeDealAccess:'+key+':'+id(row.user_id),'soft sm')+'</div>').join(''):
         '<p class="muted">Подтвердите аккаунт клиента, чтобы выпущенные договоры и счета появились в его кабинете до запуска проекта.</p>')+'</section>':'';
-    const body=workflow+display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[])])+
+    const body=workflow+followUpBar(S.requests.find(r=>r.dealId===key),key)+display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[])])+
       (briefs.length?'<div class="card">'+table(['Бриф','Статус'],briefs.map(row=>'<tr><td>'+btn(row.template,'detail:brief:'+row.id,'sm')+'</td><td>'+tag(row.status)+'</td></tr>'))+'</div>':'')+
       accessCard+actions(owner()?btn('Бриф','newBrief:'+key,'soft'):'',owner()?btn('Смета','newQuote:'+key,'soft'):'',
         deal.stage!=='won'?btn('Перенести','chooseStage:deals:'+key,'soft'):'',
@@ -264,7 +310,7 @@ async function detail(type,key) {
     const archived=archivedLinks.map(link=>`<li><div>${esc(link.title)}</div>${btn('Восстановить','leadRestoreLink:'+key+':'+link.id,'soft sm')}</li>`).join('')+
       attachments.filter(file=>file.archived).map(file=>`<li><div>${esc(file.filename)}</div>${file.canArchive?btn('Восстановить','leadRestoreFile:'+key+':'+file.id,'soft sm'):''}</li>`).join('');
     return opened(row.name,'Карточка лида · '+row.status,
-      actions(row.dealId&&(owner()||get('deals',row.dealId))||owner()&&row.stage==='qualified'?btn(row.dealId?'Открыть сделку':'В сделки','requestToDeal:'+key,'primary'):'',
+      followUpBar(row,row.dealId)+actions(row.stage==='new'?btn('Связались','contacted:'+key,'primary'):'',row.dealId&&(owner()||get('deals',row.dealId))||owner()&&row.stage==='qualified'?btn(row.dealId?'Открыть сделку':'В сделки','requestToDeal:'+key,'primary'):'',
         row.dealId?'':btn('Перенести','chooseStage:requests:'+key,'soft'),
         mayAssignLead(row)?btn(row.ownerId?'Сменить ответственного':'Назначить ответственного','assignLead:'+key,'soft'):'',
         btn('Редактировать','edit:request:'+key,'soft'),flow.action('lead',key))+
@@ -423,6 +469,22 @@ function edit(type,key) {
 async function onAction(el) {
   const [verb,type,key,sub]=el.dataset.action.split(':');
   if(verb.startsWith('flow')&&verb!=='flowInfo') return flow.dispatch(verb,type,key);
+  if(verb==='taskDeal'&&owner()){await view.navigate('deals');return detail('deal',type);}
+  if(verb==='contacted'&&get('requests',type)?.stage==='new')return move('requests',type,'contact');
+  if(verb==='copyContact'){
+    const value=get('requests',type)?.contact;
+    if(value){await navigator.clipboard.writeText(value);notify('Контакт скопирован');}
+    return;
+  }
+  if(verb==='followDay'){
+    el.closest('form').elements.due.value=followDate(Number(type));
+    return;
+  }
+  if(verb==='followDeal'&&owner())return followForm(false,type,get('deals',type)?.title||'Сделка');
+  if(verb==='followCalendar'){
+    const row=get(type==='request'?'requests':'deals',key);
+    return followForm(true,key,row.name||row.title);
+  }
   if(verb==='leadLink')return form(verb,'Ссылка в карточке лида',field('Название','title','','text','required maxlength="140"')+
     field('Адрес HTTPS','url','','url','required maxlength="1800"'),{key:type,label:'Добавить ссылку'});
   if(verb==='leadFile')return form(verb,'Файл в карточке лида',
@@ -670,6 +732,14 @@ function viewResult(result) {applyData({preferences:result});}
 async function submit(element) {
   const data=Object.fromEntries(new FormData(element));
   const type=element.dataset.form,key=element.dataset.id;
+  if(type==='calendarContact'){
+    calendarDownload(data.due,data.action+' · '+data.subject);
+    return view.closeModal();
+  }
+  if(type==='followTask'&&owner()){
+    await os('tasks','POST',{dealId:key,title:data.action+' · '+(get('deals',key)?.title||'Сделка').slice(0,80),dueOn:data.due});
+    return saved('Задача добавлена на '+data.due.split('-').reverse().join('.'));
+  }
   if(type.startsWith('flow')) return flow.submit(type,key,data);
   if(type==='clientIntakeForm'&&ui.clientPortal) {
     await request('leads','POST',{...data,consent:data.consent==='on',consentVersion:LEGAL_VERSION});
@@ -905,7 +975,7 @@ function clearDropLane() {
 }
 function leadHandoffTarget(target,active) {
   return active?.type==='requests'&&owner()&&get('requests',active.key)?.stage==='qualified'&&
-    target?.closest('[data-lead-handoff], .nav-item[data-action="go"][data-value="deals"]');
+    target?.closest('[data-lead-handoff], .sales-switch [data-action="go:deals"], .nav-item[data-action="go"][data-value="deals"]');
 }
 function pipelineDropTarget(target,active) {
   const handoff=leadHandoffTarget(target,active);
