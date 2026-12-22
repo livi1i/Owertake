@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {AnimatePresence} from 'framer-motion';
 import {NoticeMotion} from './notice-motion';
-import {MessageCircle,Tag,X} from 'lucide-react';
+import offerGlass from '../assets/offer-glass.svg';
+import {X} from 'lucide-react';
 import {COOKIE_ACCEPTED_EVENT} from '../lib/cookie-preferences';
 
 const storageKey='overtake:price-offer-once';
@@ -86,11 +87,11 @@ export function PriceMatch({allowed,onDiscuss,effectsPaused}:{allowed:boolean;on
 
   return <AnimatePresence>{visible && allowed && <NoticeMotion effectsPaused={effectsPaused} className="offer-notice small-notice" aria-labelledby="price-match-title"
     onKeyDown={event=>{if(event.key==='Escape') setVisible(false);}}>
-    <span className="small-notice-icon" aria-hidden="true"><Tag size={17}/></span>
+    <img src={offerGlass} width="58" height="58" alt=""/>
     <div>
       <h2 id="price-match-title">Нашли дешевле?</h2>
       <p>Сверим объём работ и, если сможем, предложим цену ниже.</p>
-      <button className="offer-action" type="button" onClick={()=>{setVisible(false);onDiscuss();}}><MessageCircle size={15} aria-hidden="true"/>Связаться</button>
+      <button className="offer-action" type="button" onClick={()=>{setVisible(false);onDiscuss();}}>Обсудить цену</button>
     </div>
     <button className="offer-close" type="button" onClick={()=>setVisible(false)} aria-label="Закрыть предложение"><X size={17}/></button>
   </NoticeMotion>}</AnimatePresence>;

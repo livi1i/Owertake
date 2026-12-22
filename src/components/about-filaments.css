@@ -144,3 +144,14 @@
     --about-opacity:.45;
   }
 }
+
+/* Carry the strands past the content column and crop only at the page edge. */
+.about-showcase > :is(.company-intro,.company-terms)::before {
+  inset-inline:calc(50% - 53vw);
+  mask-image:none;
+}
+@media (min-width:901px) {
+  .about-showcase > :is(.company-intro,.company-terms)::before {
+    background-size:100% 100%;
+  }
+}

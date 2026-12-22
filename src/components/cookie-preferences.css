@@ -37,24 +37,71 @@
 }
 .small-notice p { margin: 0; font-size: .81rem; line-height: 1.4; }
 .small-notice p a { color: var(--purple); text-decoration: underline; text-underline-offset: 2px; }
-.small-notice .notice-accept {
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 9px;
-  color: #fff;
-  background: #164bd4;
-  font-size: .76rem;
-  font-weight: 650;
+.notice-dock:has(.cookie-banner) { width:min(430px,calc(100% - 28px)); }
+.notice-dock .cookie-banner {order:2}
+.notice-dock .cookie-banner,.small-notice.offer-notice {
+  gap:12px;
+  padding:14px 16px;
+  border-radius:24px;
+  border:1px solid #fff;
+  background:linear-gradient(118deg,#f3fdfff5,#dff3fff5 57%,#e0e9fff7);
+  backdrop-filter:blur(16px);
+  color:#081a2e;
+  box-shadow:inset 0 1px 5px white,0 8px 26px #032a4730;
 }
-.small-notice .notice-accept:hover { background: #1037a6; }
-.notice-dock .cookie-banner { order: 2; }
-.offer-notice { grid-template-columns: auto minmax(0,1fr) auto; align-items: start; }
-.offer-notice h2 { margin: 0 0 2px; font-size: .9rem; line-height: 1.35; font-weight: 700; letter-spacing: 0; }
-.offer-notice p { color: var(--ui-muted); }
-.offer-notice .offer-action { display: flex; align-items: center; gap: 5px; min-height: 30px; margin-top: 2px; color: var(--purple); font-size: .8rem; font-weight: 650; text-align: left; }
-.offer-notice .offer-action:hover { text-decoration: underline; }
-.offer-notice .offer-close { display: grid; place-items: center; width: 34px; height: 34px; margin: -3px -4px 0 0; border-radius: 8px; }
-.offer-notice .offer-close:hover { background: var(--ui-soft); }
+.cookie-glass,.offer-notice img { filter:drop-shadow(0 5px 5px #0875eb33); }
+.cookie-banner p,.offer-notice p {font-size:.875rem;line-height:1.35;font-weight:500}
+.cookie-banner p a {color:#00577a;text-decoration-color:#0088ae99}
+:is(.cookie-banner .notice-accept,.offer-notice .offer-action) {
+  min-height:44px;
+  padding:0 17px;
+  border-radius:99px;
+  border:1px solid #73e8cd;
+  color:#05263f;
+  background:linear-gradient(105deg,#99ffe1,#ceffda);
+  box-shadow:0 4px 14px #10bdad30,inset 0 1px #ffffff96;
+  font-size:.875rem;
+  font-weight:750;
+  cursor:pointer;
+}
+:is(.cookie-banner .notice-accept,.offer-notice .offer-action):hover {box-shadow:0 4px 18px #10bdad66,inset 0 1px white}
+:is(.cookie-banner,.offer-notice) :focus-visible {outline:3px solid #00577a;outline-offset:3px}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.cookie-banner .notice-accept,.offer-notice .offer-action) {transition:box-shadow .25s,transform .25s}
+  :is(.cookie-banner .notice-accept,.offer-notice .offer-action):hover {transform:translateY(-2px)}
+}
+@media(max-width:440px) {
+  .notice-dock .cookie-banner {grid-template-columns:44px 1fr;gap:10px;padding:12px 16px}
+  .cookie-glass {width:44px;height:44px}
+  :is(.cookie-banner .notice-accept,.offer-notice .offer-action) {grid-column:1/-1}
+}
+.small-notice.offer-notice {
+  grid-template-columns:58px minmax(0,1fr);
+  align-items:start;
+  padding:18px;
+}
+.offer-notice h2 {
+  margin:0 28px 6px 0;
+  color:inherit;
+  font:800 1.15rem/1.2 "Archive Montserrat",sans-serif;
+  letter-spacing:var(--tracking-heading);
+}
+.offer-notice .offer-action {margin-top:13px}
+.offer-notice .offer-close {
+  position:absolute;right:5px;top:5px;display:grid;place-items:center;
+  width:44px;height:44px;border-radius:50%;color:#05263f;cursor:pointer;
+}
+.offer-notice .offer-close svg {
+  box-sizing:content-box;padding:6px;border-radius:50%;
+  background:#ffffff85;border:1px solid white;
+}
+.offer-notice .offer-close:hover svg {background:#afffe7}
+@media(max-width:440px){
+  .small-notice.offer-notice {grid-template-columns:44px minmax(0,1fr);padding:16px;gap:10px}
+  .offer-notice h2 {font-size:clamp(1rem,5vw,1.15rem)}
+  .offer-notice img {width:44px;height:44px}
+  .offer-notice .offer-action {width:100%}
+}
 @keyframes notice-in { from { opacity: 0; transform: translateY(9px) scale(.98); } }
 @media (max-width: 600px) {
   .small-notice .notice-accept, .offer-notice .offer-action, .offer-notice .offer-close { min-height: 44px; }

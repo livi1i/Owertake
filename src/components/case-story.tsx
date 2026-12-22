@@ -94,7 +94,7 @@ export function CaseStory({project,slug,next,nextArt}:{nextArt:React.ReactNode;p
       </div>
     </header>
     <div className="interior-wrap tour-body">
-      <CaseThreads slug={slug} lower/>
+      <CaseThreads slug={slug}/>
       <div className="tour-brief">
         <section><h2>Задача</h2><p>{review.goal}</p></section>
         <section><h2>Решение</h2><p>{solution}</p></section>
@@ -152,30 +152,6 @@ export function CaseStory({project,slug,next,nextArt}:{nextArt:React.ReactNode;p
     </div>
   </article>;
 }
-const threadPaths:Record<string,string>={
-  amoreterno:'M-40 354 C310 560 535 472 689 264 S1035 31 1250 189',
-  holodilka:'M-40 420 C330 348 460 570 650 357 S860 80 1250 143',
-  'motor-pskov':'M-40 480 C295 356 523 528 690 280 S960 302 1250 58',
-  'shariki-pskov':'M-40 351 C210 513 550 530 647 263 C772 -70 1010 485 1250 142',
-  'pskovskiy-holod':'M-40 404 Q444 547 641 339 T1250 92',
-  'medny-kaper':'M-40 470 C472 292 610 580 783 285 S1105 98 1250 234',
-  randweelore:'M-40 412 C655 628 1154 15 796 135 C514 230 765 579 1250 359',
-  xplore:'M-40 485 C410 316 452 616 705 303 S943 345 1250 56'
-};
-
-function CaseThreads({slug,lower=false}:{slug:string;lower?:boolean}){
-  const id='threads-'+slug+(lower?'-lower':'');
-  const d=threadPaths[slug];
-  return <svg className="case-threads" aria-hidden="true" viewBox="0 0 1200 500" preserveAspectRatio="none" fill="none">
-    <defs><linearGradient id={id}>
-      <stop stopColor="#9777ff" stopOpacity="0"/><stop offset=".36" stopColor="#9b93ff"/>
-      <stop offset=".62" stopColor="#5cffff"/><stop offset=".91" stopColor="var(--tint)"/>
-      <stop offset="1" stopColor="#46dbff" stopOpacity=".2"/>
-    </linearGradient></defs>
-    <g stroke={'url(#'+id+')'}>
-      <path d={d} strokeWidth="26" opacity=".55" style={{filter:'blur(13px)'}}/>
-      {[-19,-10,-4,0,3,11,22].map(y=><path key={y} d={d} transform={'translate(0 '+y+')'}
-        vectorEffect="non-scaling-stroke" strokeWidth={y?0.85:1.6} opacity={1/(1+Math.abs(y)*.18)}/>)}
-    </g>
-  </svg>
+function CaseThreads({slug}:{slug:string}){
+  return <div className="case-threads" data-scene={slug} aria-hidden="true"/>;
 }

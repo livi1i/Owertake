@@ -78,9 +78,43 @@
 }
 
 .case-tour .story-head::before {content:none}
-.case-threads {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;opacity:.72}
+.case-tour {overflow-x:clip}
 .tour-body {position:relative;isolation:isolate}
-.tour-body>.case-threads {top:36%;height:40%;transform:rotate(180deg);opacity:.4}
+/* Full-width V5.11 layers. Dark scenes use screen, light ones carry their own alpha. */
+.case-threads {
+  position:absolute;inset:0;pointer-events:none;z-index:-1;
+  --arc:url('../assets/portfolio-filaments/intro.webp');
+  --rise:url('../assets/portfolio-filaments/next-title.webp');
+  --sweep:url('../assets/about-filaments/principles.webp');
+  --low:url('../assets/portfolio-filaments/footer.webp');
+  --crest:url('../assets/portfolio-filaments/gallery.webp');
+  --flow:url('../assets/portfolio-filaments/process.webp');
+  --base:url('../assets/portfolio-filaments/gallery-base.webp');
+  --ripple:url('../assets/portfolio-filaments/home-title.webp');
+  --hero:var(--arc),var(--low);
+  --body:var(--crest),var(--flow),var(--base);
+}
+.case-threads[data-scene=holodilka] {--hero:var(--rise),var(--low);--body:var(--flow),var(--crest),var(--ripple)}
+.case-threads[data-scene=motor-pskov] {--hero:var(--sweep),var(--rise);--body:var(--base),var(--crest),var(--flow)}
+.case-threads[data-scene=shariki-pskov] {--hero:var(--arc),var(--rise);--body:var(--ripple),var(--flow),var(--crest)}
+.case-threads[data-scene=pskovskiy-holod] {--hero:var(--rise),var(--arc);--body:var(--flow),var(--base),var(--crest)}
+.case-threads[data-scene=medny-kaper] {--hero:var(--sweep),var(--low);--body:var(--crest),var(--base),var(--flow)}
+.case-threads[data-scene=randweelore] {--hero:var(--low),var(--sweep);--body:var(--base),var(--flow),var(--ripple)}
+.case-threads[data-scene=xplore] {--hero:var(--rise),var(--sweep);--body:var(--ripple),var(--crest),var(--base)}
+.story-head>.case-threads {
+  background-image:var(--hero);background-blend-mode:screen;background-repeat:no-repeat;
+  background-size:100% auto;background-position:center 15%,center 97%;
+  mix-blend-mode:screen;opacity:.85;
+  mask-image:radial-gradient(ellipse 32% 40% at 27% 56%,#0002 45%,black);
+}
+@media(max-width:800px) {
+  .story-head>.case-threads {mask-image:linear-gradient(#0003,black 46%)}
+}
+.tour-body>.case-threads {
+  inset-inline:calc(50% - 50vw);
+  background-image:var(--body);background-repeat:no-repeat;
+  background-size:100% auto;background-position:center 15%,center 62%,center 86%;
+}
 .tour-features div :is(a,button):hover {box-shadow:0 4px 16px #10bdad55}
 
 .next-picture [data-case-theme=wheel] {background-image:url('../assets/portfolio-showcase/wheel-scene.webp')}
@@ -125,4 +159,9 @@
  .next-caption {align-self:center;font-size:13px}
  .next-caption strong {font-size:clamp(16px,4.7vw,23px);margin-top:5px}
  .next-action {grid-column:1/-1;width:100%}
+}
+
+@media (max-width:600px) {
+  .story-head>.case-threads {background-size:145% auto;background-position:center 30%,center 94%}
+  .tour-body>.case-threads {background-size:155% auto}
 }

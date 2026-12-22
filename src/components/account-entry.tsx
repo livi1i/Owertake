@@ -65,9 +65,11 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
   const [folder, setFolder] = useState<number|null>(null);
   const [approved,setApproved]=useState(false);
   const [notify,setNotify]=useState(true);
+  const contentRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   function navigate(next:Section, focus=false) {
+    contentRef.current?.scrollTo(0, 0);
     setSection(next);
     setFolder(null);
     if (focus) titleRef.current?.focus();
@@ -89,7 +91,7 @@ export function AccountEntry({children, register}:{children:ReactNode;register:b
             <section className="account-demo" aria-label="Демонстрационный кабинет клиента">
             <div className="demo-layout">
               <nav className="demo-nav" aria-label="Разделы демо-кабинета"><span className="glass-logo" title="Демо-режим"><img src="/assets/enowave-glass-mark.png" alt=""/>ENOWAVE</span>{sections.map(({id,title,icon:Icon})=><button type="button" key={id} aria-current={section===id?'page':undefined} onClick={()=>navigate(id)}><Icon size={17} aria-hidden="true"/>{title}</button>)}</nav>
-              <div className="demo-content">
+              <div ref={contentRef} className="demo-content">
                 <div className="glass-heading">
                   <h2 tabIndex={-1} ref={titleRef}>{section==='overview'?<>Добро пожаловать<br/>в рабочее пространство</>:sections.find(item=>item.id===section)?.title}</h2>
                   <button type="button" aria-label="Сообщения и правки" onClick={()=>navigate('messages')}><Bell size={19}/></button>

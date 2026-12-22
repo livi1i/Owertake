@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="glass" x2=".68" y2="1">
+   <stop stop-color="#baffef"/><stop offset=".28" stop-color="#00dedc"/><stop offset=".56" stop-color="#008fff"/><stop offset=".84" stop-color="#1848cd"/><stop offset="1" stop-color="#bf98ff"/>
+  </linearGradient>
+  <linearGradient id="edge" x2=".2" y2="1">
+   <stop stop-color="#fff"/><stop offset=".54" stop-color="#79fcff"/><stop offset="1" stop-color="#deaaff"/>
+  </linearGradient>
+  <radialGradient id="chip" cx=".35" cy=".2" r=".8">
+   <stop stop-color="white"/><stop offset=".5" stop-color="#88fff3"/><stop offset="1" stop-color="#00b6f1"/>
+  </radialGradient>
+  <path id="disc" d="M33 6A26 26 0 1 0 58 32Q46 35 44 24Q32 24 33 6Z"/>
+ </defs>
+ <use href="#disc" y="3" fill="#4048d8"/>
+ <use href="#disc" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.5"/>
+ <path d="M10 35Q9 15 28 10M24 55Q45 61 54 39" fill="none" stroke="#fff" stroke-opacity=".8" stroke-linecap="round" stroke-width="2"/>
+ <g fill="url(#chip)" stroke="#efffff" stroke-width=".7">
+  <circle cx="23" cy="23" r="4"/><circle cx="18" cy="38" r="3"/><circle cx="33" cy="34" r="3.5"/><circle cx="39" cy="46" r="4"/>
+ </g>
+ <g fill="url(#glass)"><circle cx="44" cy="10" r="5"/><circle cx="55" cy="21" r="3.8"/><circle cx="56" cy="5" r="2.3"/></g>
+</svg>

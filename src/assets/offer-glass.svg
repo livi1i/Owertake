@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+ <defs>
+  <linearGradient id="t" x2=".8" y2="1">
+   <stop stop-color="#baffee"/><stop offset=".25" stop-color="#00ddd9"/><stop offset=".57" stop-color="#008fff"/><stop offset=".84" stop-color="#254bdb"/><stop offset="1" stop-color="#c5acfa"/>
+  </linearGradient>
+  <linearGradient id="glint" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#98efff"/></linearGradient>
+  <path id="tag" fill-rule="evenodd" d="M32 9 Q35 6 40 6 L57 6 Q65 6 65 14 L65 31 Q65 35 62 38 L35 65 Q30 70 25 65 L6 46 Q1 41 6 36 Z M55 20 A5 5 0 1 1 45 20 A5 5 0 1 1 55 20"/>
+ </defs>
+ <g transform="rotate(10 36 36)">
+  <use href="#tag" y="3" fill="#4048d8"/>
+  <use href="#tag" fill="url(#t)" stroke="url(#glint)" stroke-width="1.5"/>
+  <path d="M7 39 34 12 Q36 10 40 10 H57" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
+  <path d="M9 49 64 28 64 33 16 56Z" fill="#fff" opacity=".16"/>
+  <g stroke="url(#glint)" fill="none" stroke-width="3.7" stroke-linecap="round">
+   <circle cx="23" cy="37" r="4"/><circle cx="40" cy="46" r="4"/><path d="M28 53 35 30"/>
+  </g>
+ </g>
+</svg>

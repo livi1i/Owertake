@@ -258,5 +258,8 @@ html:has(.home-case-dialog[open]) {overflow:hidden}
 .portfolio-photo-status svg+svg {width:1.25em}
 
 .portfolio-photo-device[data-project=xplore] .portfolio-photo-display {background:#080916}
-.portfolio-photo-device[data-project=xplore] .portfolio-photo-display img {object-position:center}
+.portfolio-photo-device[data-project=xplore] .portfolio-photo-display img {
+  min-height:0;
+  object-fit:fill;
+}
 .portfolio-photo-device[data-project=randweelore] .portfolio-photo-display {background:#19191c}

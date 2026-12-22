@@ -2,7 +2,7 @@ import amoreterno from '../assets/portfolio-amoreterno-live.webp';
 import holodilka from '../assets/portfolio-holodilka-live.webp';
 import wheelResult from '../assets/cases/wheel-result.webp';
 import wheel from '../assets/cases/wheel.webp';
-import xplore from '../assets/cases/xplore-area.png';
+import xplore from '../assets/portfolio-xplore-direction.webp';
 import xploreSkill from '../assets/cases/xplore-skill.png';
 import motor from '../assets/portfolio-showcase/motor-pskov.webp';
 import shariki from '../assets/portfolio-showcase/shariki-pskov.webp';
@@ -19,8 +19,8 @@ export const portfolioFrames = [
   {slug:'amoreterno', screen:amoreterno, type:'laptop', label:'Сайт свадебных приглашений'},
   {slug:'holodilka', screen:holodilka, type:'laptop', label:'Каталог холодильного оборудования'},
   {slug:'randweelore', screen:wheel, type:'phone', label:'Mini App для случайного выбора'},
-  {slug:'xplore', screen:xplore, type:'phone', label:'Mini App для развития навыков'},
-  {slug:'xplore', screen:xploreSkill, type:'phone', label:'Выбор навыка'},
+  {slug:'xplore', screen:xploreSkill, type:'phone', label:'Mini App для развития навыков'},
+  {slug:'xplore', screen:xplore, type:'phone', label:'Создание направления'},
   {slug:'motor-pskov', screen:motor, type:'laptop', label:'Каталог автотоваров'},
   {slug:'shariki-pskov', screen:shariki, type:'laptop', label:'Сайт студии праздничного декора'},
   {slug:'pskovskiy-holod', screen:holod, type:'laptop', label:'Главная страница «Псковского холода»'},
