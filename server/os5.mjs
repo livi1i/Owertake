@@ -3,7 +3,7 @@ const os5Id = () => crypto.randomUUID();
 const os5Stamp = () => new Date().toISOString();
 export const os5Request = /^\/api\/os5(?:\/|$)/;
 
-export async function os5(request, path, user, body, db, prices, {fail,text,hex,json,documentRuntime}) {
+export async function os5(request, path, user, body, db, prices, {fail,text,hex,json,mailRuntime,documentRuntime}) {
   const os5NotFound = () => fail("Запись не найдена",404);
   if (!user) fail('Войдите в аккаунт',401);
   const owner = user.role === 'admin';
@@ -68,6 +68,53 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     if (!await one(`SELECT 1 FROM os5_projects p JOIN os5_memberships m ON m.project_id=p.id
       JOIN os5_invoices i ON i.id=p.invoice_id WHERE i.id=? AND m.user_id=? AND i.issued_at IS NOT NULL AND i.revoked_at IS NULL`,invoiceId,user.id)) os5NotFound();
   };
+  if(section==='framework'){
+    staff();
+    if(method==='GET')return json({enabled:Boolean(documentRuntime?.framework)});
+    if(!documentRuntime?.framework||method!=='POST')fail('Шаблоны 10.27 не подключены',503);
+    const lead=await get('leads',id);
+    const kind=options(body.kind,['B2B','B2C']);
+    const values={kind,contract_date:new Date(date(body.date)).toLocaleDateString('ru-RU',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'})};
+    for(const key of ['contract_number','customer_preamble','customer_requisites','customer_signer'])values[key]=required(body[key],key,3000);
+    const docx=await documentRuntime.framework(values);
+    await mutate(commandAudit('request',lead.id,'framework-draft',{kind,number:values.contract_number}));
+    return json({docx});
+  }
+  if(section==='mailbox'){
+    staff();
+    if(!mailRuntime)fail('Почтовый модуль на этом сервере не подключён',503);
+    return json(await mailRuntime({method,id,action,body,fail}));
+  }
+  if(section==='notices'){
+    if(method==='GET'&&!id){
+      if(owner)return json({items:await all('SELECT n.*,u.name recipient_name FROM os5_notices n LEFT JOIN users u ON u.id=n.recipient ORDER BY n.created DESC LIMIT 100')});
+      if(user.role!=='client')fail('Нет доступа',403);
+      return json({items:await all(`SELECT n.id,n.title,n.message,n.created,r.seen FROM os5_notices n
+        LEFT JOIN os5_notice_reads r ON r.notice_id=n.id AND r.user_id=?
+        WHERE n.recipient IS NULL OR n.recipient=? ORDER BY r.seen IS NULL DESC,n.created DESC LIMIT 100`,user.id,user.id)});
+    }
+    if(method==='POST'&&id&&action==='read'&&user.role==='client'){
+      await mutate(command('INSERT OR IGNORE INTO os5_notice_reads SELECT id,?,? FROM os5_notices WHERE id=? AND (recipient IS NULL OR recipient=?)',user.id,os5Stamp(),id,user.id));
+      return json({ok:true});
+    }
+    staff();
+    if(method==='POST'&&!id){
+      const target=required(body.target,'Получатель'),key=os5Id();
+      if(target!=='all'&&!(await one("SELECT id FROM users WHERE role='client' AND id=?",target)))fail('Выберите клиента');
+      if(target==='all'&&body.confirm!==true)fail('Подтвердите общую рассылку');
+      await mutate(command('INSERT INTO os5_notices VALUES (?,?,?,?,?,?)',key,user.id,target==='all'?null:target,required(body.title,'Тема',120),required(body.message,'Текст',2000),os5Stamp()),commandAudit('notice',key,'published',{target}));
+      return json({id:key},201);
+    }
+    os5NotFound();
+  }
+  if(section==='account-view'&&id&&method==='GET'){
+    staff();
+    if(!(await one("SELECT id FROM users WHERE role='client' AND id=?",id)))os5NotFound();
+    const projects=await all('SELECT p.title,p.id,(SELECT status FROM os5_project_board WHERE project_id=p.id) board_status FROM os5_memberships m JOIN os5_projects p ON p.id=m.project_id WHERE m.user_id=?',id);
+    const leads=await all('SELECT id,service,created FROM leads WHERE user_id=? ORDER BY created DESC',id);
+    await mutate(commandAudit('account',id,'support-view'));
+    return json({projects,leads});
+  }
   if (section==='maintenance') {
     const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const period=today.slice(0,7)+'-01';
@@ -122,7 +169,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
   if (['profile','alert-settings'].includes(section) && !id) {
     const key='os5:'+section+':'+user.id;
     const previous=JSON.parse((await one('SELECT data FROM content WHERE id=?',key))?.data||'{}');
-    if (method==='GET') return json({settings:previous});
+    if (method==='GET') return json({settings:previous,accountNumber:(await one('SELECT seq+9999 AS n FROM os5_account_numbers WHERE user_id=?',user.id))?.n});
     if (method==='PUT') {
       let settings;
       const commands=[];
@@ -181,7 +228,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     }
     if (method==='GET' && !action) return json({project,
       milestones:await all('SELECT position,title,ready_at,approved_at FROM os5_milestones WHERE project_id=? ORDER BY position',id),
-      infrastructure:await all('SELECT id,kind,title,provider,renewed_until,payer FROM os5_infrastructure WHERE project_id=? ORDER BY renewed_until',id),
+      infrastructure:await all('SELECT id,kind,title,provider,renewed_until,payer,(SELECT location FROM os5_host_location WHERE item_id=os5_infrastructure.id) location FROM os5_infrastructure WHERE project_id=? ORDER BY renewed_until',id),
       support:await all('SELECT id,kind,subject,body,created,resolved_at FROM os5_support WHERE project_id=? ORDER BY created DESC',id),
       documents:manager?[]:await all(`SELECT i.id,i.number,i.issued_at,i.total,
         EXISTS(SELECT 1 FROM os5_signatures s WHERE s.invoice_id=i.id AND s.source_hash=i.pdf_hash AND s.reviewed_at IS NOT NULL) AS signed_verified
@@ -231,7 +278,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       const key=os5Id(),kind=options(body.kind,['domain','hosting']),payer=options(body.payer,['client','agency']);
       const title=required(body.title,'Название'), provider=required(body.provider,'Поставщик');
       await mutate(command('INSERT INTO os5_infrastructure VALUES (?,?,?,?,?,?,?,?)',key,id,kind,title,provider,date(body.renewedUntil),payer,os5Stamp()),
-        commandAudit('project',id,'infrastructure-added',{id:key}));
+        ...(body.location?[command('INSERT INTO os5_host_location VALUES (?,?)',key,options(body.location,['agency','client','external']))]:[]),commandAudit('project',id,'infrastructure-added',{id:key}));
       return json({id:key},201);
     }
   }
@@ -343,7 +390,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     return json({ok:true});
   }
   if (manager && method==='GET' && !id && section==='infrastructure') {
-    return json({items:await all(`SELECT i.* FROM os5_infrastructure i JOIN os5_projects p ON p.id=i.project_id
+    return json({items:await all(`SELECT i.*,(SELECT location FROM os5_host_location WHERE item_id=i.id) location FROM os5_infrastructure i JOIN os5_projects p ON p.id=i.project_id
       WHERE p.owner_id=? ORDER BY i.renewed_until,i.id`,user.id)});
   }
   if (manager && method==='GET' && !id && section==='stages') return json({items:await all('SELECT * FROM os5_stages ORDER BY position,id')});
@@ -392,7 +439,9 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     if (body.consent!==true) fail('Подтвердите согласие клиента на обработку данных');
     const key=os5Id(),created=os5Stamp();
     const consent={recordId:key,purpose:'inquiry',version:'2026-11-16.1',accepted:true,created,source:'staff-recorded',actor:user.id};
-    await mutate(command('INSERT INTO leads(id,name,contact,service,description,created) VALUES (?,?,?,?,?,?)',key,...args,created),
+    const accountId=body.accountId||null;
+    if(accountId&&!await one("SELECT id FROM users WHERE role='client' AND id=?",accountId))fail('Аккаунт не найден');
+    await mutate(command('INSERT INTO leads(id,name,contact,service,description,created,user_id) VALUES (?,?,?,?,?,?,?)',key,...args,created,accountId),
       command('INSERT INTO content(id,data) VALUES (?,?)','consent:'+key,JSON.stringify(consent)),
       ...(savedClient?[command('INSERT INTO os5_lead_customer VALUES (?,?)',key,savedClient.id)]:[]),
       ...(canOwnLead(user)?[command("INSERT INTO os5_lead_workflow VALUES (?,?,'new',1)",key,user.id)]:[]),commandAudit('request',key,'created'));
@@ -405,7 +454,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       deals:`SELECT d.*,c.name AS client_name,p.id AS project_id FROM os5_deals d JOIN os5_clients c ON c.id=d.client_id
         LEFT JOIN os5_projects p ON p.deal_id=d.id WHERE d.archived_at IS NULL ORDER BY d.created DESC`,
       stages:'SELECT * FROM os5_stages ORDER BY position,id',
-      briefs:'SELECT b.*,d.title AS deal_title FROM os5_briefs b JOIN os5_deals d ON d.id=b.deal_id ORDER BY b.created DESC',
+      briefs:'SELECT b.*,(SELECT title FROM os5_brief_types WHERE brief_id=b.id) AS template,d.title AS deal_title FROM os5_briefs b JOIN os5_deals d ON d.id=b.deal_id ORDER BY b.created DESC',
       quotes:'SELECT q.*,d.title AS deal_title FROM os5_quotes q JOIN os5_deals d ON d.id=q.deal_id ORDER BY q.created DESC',
       invoices:`SELECT i.id,i.deal_id,i.number,i.total,i.start_min,i.created,i.issued_at,i.pdf_hash,i.revoked_at,
         d.title deal_title,f.document_id,
@@ -413,13 +462,13 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
           ELSE (SELECT COUNT(*) FROM os5_document_signatures s WHERE s.document_id=f.document_id AND s.version=f.version) END AS reviewed,
         COALESCE((SELECT SUM(p.amount) FROM os5_payments p WHERE p.invoice_id=i.id AND p.verified_at IS NOT NULL),0) paid
         FROM os5_invoices i JOIN os5_deals d ON d.id=i.deal_id LEFT JOIN os5_document_finance f ON f.invoice_id=i.id ORDER BY i.created DESC`,
-      partners:'SELECT p.*, (SELECT COUNT(*) FROM os5_referrals r WHERE r.partner_id=p.id) AS referrals FROM os5_partners p ORDER BY p.created DESC',
+      partners:'SELECT p.*, (SELECT COUNT(*) FROM os5_referrals r WHERE r.partner_id=p.id) AS referrals,(SELECT COUNT(*) FROM os5_deals d JOIN os5_referrals rr ON rr.request_id=d.request_id WHERE rr.partner_id=p.id AND (SELECT SUM(m.amount) FROM os5_payments m JOIN os5_invoices i ON i.id=m.invoice_id WHERE i.deal_id=d.id AND m.verified_at IS NOT NULL)>0) AS orders FROM os5_partners p ORDER BY p.created DESC',
       mail:'SELECT * FROM os5_mail_drafts ORDER BY updated_at DESC',
       payments:'SELECT p.*,i.number FROM os5_payments p JOIN os5_invoices i ON i.id=p.invoice_id ORDER BY p.created DESC',
       tasks:'SELECT * FROM os5_tasks ORDER BY done_at ASC,due_on ASC,created DESC',
       support:'SELECT * FROM os5_support ORDER BY created DESC',
-      infrastructure:'SELECT * FROM os5_infrastructure ORDER BY renewed_until',
-      users:'SELECT id,name,email,role,created FROM users ORDER BY created DESC',
+      infrastructure:'SELECT *,(SELECT location FROM os5_host_location WHERE item_id=os5_infrastructure.id) location FROM os5_infrastructure ORDER BY renewed_until',
+      users:'SELECT id,name,email,role,created,(SELECT seq+9999 FROM os5_account_numbers WHERE user_id=users.id) AS accountNumber,(SELECT COUNT(*) FROM leads WHERE user_id=users.id) AS inquiries,(SELECT COUNT(*) FROM os5_memberships WHERE user_id=users.id) AS memberships FROM users ORDER BY created DESC',
       notifications:"SELECT l.id,l.name,l.service,l.created,r.created AS read_at FROM leads l LEFT JOIN os5_request_reads r ON r.request_id=l.id AND r.user_id=? ORDER BY l.created DESC LIMIT 200",
       archive:`SELECT id,name title,archived_at,'client' AS kind FROM os5_clients WHERE archived_at IS NOT NULL
         UNION ALL SELECT id,title,archived_at,'deal' FROM os5_deals WHERE archived_at IS NOT NULL ORDER BY archived_at DESC`,
@@ -441,13 +490,14 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       const [days,leadStages,dealStages,projectStages,services,partners,origins]=await Promise.all([
         all(`WITH RECURSIVE dates(day) AS (
           SELECT date('now','+3 hours','-29 days') UNION ALL SELECT date(day,'+1 day') FROM dates WHERE day<date('now','+3 hours')
-        ), activity(day,leads,deals,projects,received) AS (
-          SELECT date(created,'+3 hours'),1,0,0,0 FROM leads WHERE created>=datetime('now','-31 days')
-          UNION ALL SELECT date(created,'+3 hours'),0,1,0,0 FROM os5_deals WHERE created>=datetime('now','-31 days')
-          UNION ALL SELECT date(created,'+3 hours'),0,0,1,0 FROM os5_projects WHERE created>=datetime('now','-31 days')
-          UNION ALL SELECT occurred_on,0,0,0,amount FROM os5_payments WHERE verified_at IS NOT NULL AND occurred_on>=date('now','-31 days')
+        ), activity(day,leads,deals,projects,received,registrations,sales,refunds) AS (
+          SELECT date(created,'+3 hours'),1,0,0,0 ,0,0,0 FROM leads WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,1,0,0 ,0,0,0 FROM os5_deals WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,0,1,0 ,0,0,0 FROM os5_projects WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,0,0,0,1,0,0 FROM users WHERE role='client' AND created>=datetime('now','-31 days')
+          UNION ALL SELECT occurred_on,0,0,0,amount,0,CASE WHEN amount>0 THEN 1 ELSE 0 END,CASE WHEN amount<0 THEN -amount ELSE 0 END FROM os5_payments WHERE verified_at IS NOT NULL AND occurred_on>=date('now','-31 days')
         ) SELECT dates.day,COALESCE(SUM(leads),0) leads,COALESCE(SUM(deals),0) deals,
-          COALESCE(SUM(projects),0) projects,COALESCE(SUM(received),0) received FROM dates
+          COALESCE(SUM(projects),0) projects,COALESCE(SUM(received),0) received,COALESCE(SUM(registrations),0) registrations,COALESCE(SUM(sales),0) sales,COALESCE(SUM(refunds),0) refunds FROM dates
           LEFT JOIN activity ON activity.day=dates.day GROUP BY dates.day ORDER BY dates.day`),
         all(`SELECT CASE WHEN d.id IS NOT NULL THEN 'converted' ELSE COALESCE(w.stage,'new') END AS id,COUNT(*) AS value
           FROM leads l LEFT JOIN os5_deals d ON d.request_id=l.id LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id GROUP BY 1`),
@@ -470,7 +520,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     await get('os5_infrastructure',id);
     const until=date(body.renewedUntil);
     await mutate(command('UPDATE os5_infrastructure SET renewed_until=? WHERE id=?',until,id),
-      commandAudit('infrastructure',id,'renewal-updated',{until}));
+      ...(body.location?[command('INSERT OR REPLACE INTO os5_host_location VALUES (?,?)',id,options(body.location,['agency','client','external']))]:[]),commandAudit('infrastructure',id,'renewal-updated',{until}));
     return json({ok:true});
   }
   if (method==='POST' && section==='notifications' && id && action==='read') {
@@ -678,7 +728,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     const deal=await get('os5_deals',required(body.dealId,'Сделка'));
     const scope=required(body.scope,'Объём работ',8000),key=os5Id();
     await mutate(command(`INSERT INTO os5_briefs(id,deal_id,revision,scope,author_id,created)
-      SELECT ?,?,COALESCE(MAX(revision),0)+1,?,?,? FROM os5_briefs WHERE deal_id=?`,key,deal.id,scope,user.id,os5Stamp(),deal.id),commandAudit('brief',key,'created'));
+      SELECT ?,?,COALESCE(MAX(revision),0)+1,?,?,? FROM os5_briefs WHERE deal_id=?`,key,deal.id,scope,user.id,os5Stamp(),deal.id),...(body.template?[command('INSERT INTO os5_brief_types(brief_id,title) VALUES(?,?)',key,required(body.template,'Направление',100))]:[]),commandAudit('brief',key,'created'));
     return json({id:key},201);
   }
   if (method==='POST' && section==='briefs' && id && action==='approve') {

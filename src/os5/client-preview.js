@@ -29,7 +29,7 @@ export function clientPreview({S,head,icon,btn,esc}) {
       ${compact&&!rows?'':btn(rows?'Новое обращение':'Обсудить проект','clientIntakeForm','primary sm')}</div>
       ${rows?'<ul class="lead-material-list">'+rows+'</ul>':'<p class="muted">Обращений пока нет. Расскажите о задаче, чтобы начать работу.</p>'}</section>`;
   };
-  const welcome=()=>head('Мой кабинет','Обсудите задачу с командой и следите за своими обращениями.')+
+  const welcome=()=>head('Мой кабинет №'+S.accountNumber,'Обсудите задачу с командой и следите за своими обращениями.')+
     `<section class="card portal-onboarding"><div><h2>${S.flowDocuments.length?'Проверьте документы':S.portalLeads.length?'Ваши обращения':'Начните с задачи'}</h2><p class="muted">${S.flowDocuments.length?'Документы уже доступны. Откройте их, чтобы проверить условия.':S.portalLeads.length?'Откройте обращение ниже, чтобы уточнить задачу или прочитать ответ команды.':'Опишите задачу. Здесь появятся ответы команды и согласованные документы.'}</p>
       <div class="form-actions">${S.flowDocuments.length?btn('Мои документы','go:client-documents','primary'):S.portalLeads.length?'':btn('Обсудить проект','clientIntakeForm','primary')}${btn('Повторно проверить доступ','portalRefresh','soft')}</div></div>
       <ol><li>Отправьте заявку</li><li>Согласуйте задачу и условия</li><li>Получите доступ к проекту</li></ol></section>`+

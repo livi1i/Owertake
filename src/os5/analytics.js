@@ -1,3 +1,4 @@
+import {outlook} from './outlook.js';
 import {leadStages,projectBoardStages,rubles} from './model.js';
 
 export function renderAnalytics({metric,esc,money},report,tab) {
@@ -30,6 +31,7 @@ export function renderAnalytics({metric,esc,money},report,tab) {
   const byStage=(options,rows)=>options.map(({id,label})=>({label,value:rows?.find(row=>row.id===id)?.value||0}));
   const cash=value=>money(rubles(value));
   const charts={
+    'Прогноз':()=>'',
     'Обзор':()=>trend('Новые лиды по дням','leads')+distribution('Сделки по этапам',report.dealStages||[]),
     'Лиды':()=>trend('Новые лиды по дням','leads')+distribution('Лиды по этапам',byStage(leadStages,report.leadStages))+
       distribution('Источники лидов',byStage([{id:'site',label:'Сайт'},{id:'staff',label:'Добавлены в CRM'},{id:'partner',label:'Партнёры'}],report.origins))+
@@ -41,6 +43,6 @@ export function renderAnalytics({metric,esc,money},report,tab) {
     'Партнёры':()=>distribution('Лиды от партнёров',report.partners||[]),
     'Сайт':()=>'<section class="card crm-chart"><h2>Посещаемость сайта</h2><p class="muted">Источник веб-аналитики не подключён. Заявки с сайта уже учитываются во вкладке «Лиды».</p></section>',
   };
-  return '<div class="metric-grid">'+kpis.map(([label,value,glyph])=>metric(label,'За весь период',value,glyph)).join('')+
-    '</div><div class="grid equal crm-charts">'+(charts[tab]||charts['Обзор'])()+'</div>';
+  return (!tab||tab==='Обзор'||tab==='Прогноз'?outlook(days,tab==='Прогноз'):'')+'<div class="metric-grid">'+kpis.map(([label,value,glyph])=>metric(label,'За весь период',value,glyph)).join('')+
+    '</div>'+'<div class="grid equal crm-charts">'+(charts[tab]||charts['Обзор'])()+'</div>';
 }

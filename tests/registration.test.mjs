@@ -4,10 +4,11 @@ import {api} from '../server/api.mjs';
 import {database} from '../scripts/local-db.mjs';
 
 test('registration requires a valid code and consumes it on success',async t=>{
-  const DB=database();
+  const DB=database(':memory:',{os5:true});
   t.after(()=>DB.sqlite.close());
   let delivered;
-  const env={DB,SEND_REGISTRATION_CODE:async mail=>{delivered=mail;}};
+  const welcomes=[];
+  const env={DB,SEND_WELCOME:async mail=>welcomes.push(mail),SEND_REGISTRATION_CODE:async mail=>{delivered=mail;}};
   const call=(path,data,settings=env)=>api(new Request('https://test.local/api/'+path,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
   }),settings);
@@ -24,6 +25,8 @@ test('registration requires a valid code and consumes it on success',async t=>{
   const confirm={email,challenge,code:delivered.code};
   assert.equal((await call('register/confirm',confirm)).status,200);
   assert.equal((await call('register/confirm',confirm)).status,400);
+  assert.deepEqual(welcomes,[{to:email,name:credentials.name}]);
+  assert.equal(DB.sqlite.prepare('SELECT seq+9999 AS n FROM os5_account_numbers').get().n,10000);
   assert.equal((await call('login',credentials)).status,200);
   assert.equal(DB.sqlite.prepare("SELECT COUNT(*) AS n FROM content WHERE id LIKE 'registration:%'").get().n,0);
 });

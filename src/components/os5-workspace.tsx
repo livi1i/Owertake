@@ -354,7 +354,7 @@ export function Os5Workspace({user,logout}:{user:User;logout:()=>void}) {
     return <>{active==='mail'&&<p className="os5-empty">Почтовый транспорт не настроен. Черновики можно сохранить и отредактировать.</p>}{renderTable(list)}</>;
   }
   return <main id="main" className="os5-shell" data-theme={prefs.theme} data-accent={prefs.accent} data-layout={prefs.layout} data-density={prefs.density}>
-    <aside className="os5-sidebar"><a className="os5-brand" href="/cabinet"><span><Logo/><small>WORKSPACE 5.0</small></span></a>
+    <aside className="os5-sidebar"><a className="os5-brand" href="/cabinet"><span><Logo/><small>Личный кабинет</small></span></a>
       <nav aria-label="Разделы рабочего пространства">{sections.map(([label,key,Icon])=><a href={link(key)} key={key} aria-current={active===key?'page':undefined}><Icon size={18}/>{label}</a>)}</nav>
       <a className="os5-legacy" href={owner?'/admin':'/account'}>Существующий кабинет</a>
     </aside>

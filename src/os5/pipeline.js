@@ -55,5 +55,5 @@ export function pipelineView(view,type) {
   return head(isProject?'Проекты':'Продажи',isLead?'Свяжитесь с человеком. Если задача подходит, перенесите лид в «Квалифицированный лид» и продолжайте в сделке.':
     isProject?'Меняйте рабочий статус и следите за согласованием этапов.':'Ведите согласование, договор и оплату по этапам.',
     isProject?btn('Условия перехода из сделки','flowInfo','soft'):isLead?btn(icon('plus')+' Новый лид','add:request','primary'):btn(icon('plus')+' Новая сделка','add:deal','primary'))+
-    sales+tools+body+handoff+(!isLead&&!isProject?'<div class="notice">'+icon('shield')+' Переход в проект учитывает подпись и условия оплаты. '+btn('Условия перехода','flowInfo','soft sm')+'</div>':'');
+    sales+(isLead&&isOwner?'<div class="lead-quick">'+btn('Регистрации без обращений · '+S.accounts.filter(a=>a.role==='customer'&&!a.inquiries&&!a.memberships).length,'registrations','soft sm')+'</div>':'')+tools+body+handoff+(!isLead&&!isProject?'<div class="notice">'+icon('shield')+' Переход в проект учитывает подпись и условия оплаты. '+btn('Условия перехода','flowInfo','soft sm')+'</div>':'');
 }

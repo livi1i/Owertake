@@ -84,6 +84,140 @@ function os5_dispatch(string $path,string $method,array $body): never {
     [,,, $section,$id,$action,$sub]=array_pad(explode('/',$path),7,null);
     $owner=$user['role']==='admin';
     $manager=$user['role']==='manager';
+    if ($section==='mailbox') {
+        admin();
+        $boxes=['agency'=>['enowave@mail.ru','mail.ru','ENOWAVE_MAIL_AGENCY'],'site'=>['site@enowave.ru','timeweb.ru','ENOWAVE_MAIL_SITE'],'info'=>['info@enowave.ru','timeweb.ru','ENOWAVE_MAIL_INFO']];
+        if(!$id&&$method==='GET'){
+            $states=[];$loader=getenv('ENOWAVE_MAIL_AUTOLOAD');
+            foreach($boxes as $key=>$item)$states[$key]=['configured'=>(bool)getenv($item[2]),'imap'=>function_exists('imap_open'),'smtp'=>$loader&&is_file($loader)];
+            reply(['boxes'=>$states]);
+        }
+        if(!isset($boxes[$id]))bad('Выберите ящик');
+        [$address,$host,$var]=$boxes[$id];
+        $secret=getenv($var);
+        if(!$secret)bad('Подключение не настроено. Укажите '.$var.' на сервере.',503);
+        if($method==='POST'&&$action==='send'){
+            $to=os5_string($body['to']??null,'Получатель');
+            $subject=os5_string($body['subject']??null,'Тема',170);
+            $message=os5_string($body['message']??null,'Сообщение',4000);
+            if(!filter_var($to,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$subject))bad('Проверьте адрес и тему');
+            $loader=getenv('ENOWAVE_MAIL_AUTOLOAD');
+            if(!$loader||!is_file($loader))bad('Не подключена библиотека SMTP',503);
+            require_once $loader;
+            try{
+                $mailer=new \PHPMailer\PHPMailer\PHPMailer(true);
+                $mailer->isSMTP();$mailer->Host='smtp.'.$host;$mailer->Port=465;$mailer->SMTPSecure='ssl';
+                $mailer->SMTPAuth=true;$mailer->Username=$address;$mailer->Password=$secret;
+                $mailer->CharSet='UTF-8';$mailer->Timeout=15;$mailer->setFrom($address,'ENOWAVE');
+                $mailer->addAddress($to);$mailer->Subject=$subject;$mailer->isHTML(true);$mailer->Body=office_html($subject,$message);$mailer->AltBody=$message;
+                $accepted=$mailer->send();
+            }catch(Throwable $e){bad('SMTP не подтвердил отправку. Проверьте почту перед повтором.',502);}
+            reply(['accepted'=>$accepted]);
+        }
+        if($method!=='GET'||($action&&!ctype_digit($action)))bad('Недопустимая операция');
+        if(!function_exists('imap_open'))bad('Нет расширения IMAP на сервере',503);
+        $conn=@imap_open('{imap.'.$host.':993/imap/ssl}INBOX',$address,$secret,OP_READONLY,1, ['DISABLE_AUTHENTICATOR'=>'GSSAPI']);
+        if(!$conn){imap_errors();bad('Проверьте IMAP и пароль приложения',502);}
+        $decode=static function($value){
+            $text='';
+            foreach(imap_mime_header_decode($value) as $part){
+                $text.=strtolower($part->charset)==='default'?$part->text:mb_convert_encoding($part->text,'UTF-8',$part->charset);
+            }
+            return $text;
+        };
+        try{
+            if($action){
+                $meta=imap_fetch_overview($conn,$action,FT_UID)[0]??null;
+                $text='Нет текстовой части или письмо больше 3 МБ. Откройте его в веб-почте.';
+                if($meta&&$meta->size<=3000000){
+                    $read=function($part,$num,$depth)use(&$read,$conn,$action){
+                        if($depth>8)return '';
+                        if(!empty($part->parts)){
+                            foreach($part->parts as $i=>$child){
+                                $found=$read($child,($num?$num.'.':'').($i+1),$depth+1);
+                                if($found!=='')return $found;
+                            }
+                            return '';
+                        }
+                        if($part->type!==0||strtoupper($part->disposition??'')==='ATTACHMENT')return '';
+                        $data=imap_fetchbody($conn,(int)$action,$num?:'1',FT_UID|FT_PEEK);
+                        if($part->encoding===3)$data=base64_decode($data);
+                        if($part->encoding===4)$data=quoted_printable_decode($data);
+                        foreach($part->parameters??[] as $p)if(strtolower($p->attribute)==='charset')$data=mb_convert_encoding($data,'UTF-8',$p->value);
+                        return strtoupper($part->subtype)==='HTML'?html_entity_decode(strip_tags($data)):$data;
+                    };
+                    $text=$read(imap_fetchstructure($conn,(int)$action,FT_UID),'',0)?:$text;
+                }
+                $result=['text'=>mb_substr($text,0,30000)];
+            }else{
+                $n=imap_num_msg($conn);$items=[];
+                if($n)foreach(imap_fetch_overview($conn,max(1,$n-24).':'.$n) as $m){
+                    $items[]=['id'=>$m->uid,'subject'=>$decode($m->subject??'Без темы'),'from'=>$decode($m->from??''),'date'=>date('Y-m-d',$m->udate)];
+                }
+                $result=['items'=>array_reverse($items)];
+            }
+        }catch(Throwable $e){bad('Не удалось прочитать сообщение',502);}
+        finally{imap_close($conn);}
+        reply($result);
+    }
+    if ($section==='account-view' && $method==='GET' && $id) {
+        admin();
+        if(!one("SELECT id FROM users WHERE role='client' AND id=?",[$id]))bad('Запись не найдена',404);
+        os5_audit('account',$id,'support-view');
+        reply(['projects'=>many('SELECT p.title,p.id,b.status board_status FROM os5_memberships m JOIN os5_projects p ON p.id=m.project_id LEFT JOIN os5_project_board b ON b.project_id=p.id WHERE m.user_id=?',[$id]),
+               'leads'=>many('SELECT id,service,created FROM leads WHERE user_id=? ORDER BY created DESC',[$id])]);
+    }
+    if ($section==='notices') {
+        if($method==='GET'&&!$id){
+            if($owner)reply(['items'=>many('SELECT n.*,u.name recipient_name FROM os5_notices n LEFT JOIN users u ON u.id=n.recipient ORDER BY n.created DESC LIMIT 100')]);
+            if($user['role']!=='client')bad('Нет доступа',403);
+            reply(['items'=>many('SELECT n.id,n.title,n.message,n.created,r.seen FROM os5_notices n LEFT JOIN os5_notice_reads r ON r.notice_id=n.id AND r.user_id=? WHERE n.recipient IS NULL OR n.recipient=? ORDER BY r.seen IS NULL DESC,n.created DESC LIMIT 100',[$user['id'],$user['id']])]);
+        }
+        if($method==='POST'&&$id&&$action==='read'&&$user['role']==='client'){
+            query('INSERT OR IGNORE INTO os5_notice_reads SELECT id,?,? FROM os5_notices WHERE id=? AND (recipient IS NULL OR recipient=?)',[$user['id'],stamp(),$id,$user['id']]);
+            reply(['ok'=>true]);
+        }
+        admin();
+        if($method==='POST'&&!$id){
+            $target=os5_string($body['target']??null,'Получатель');
+            if($target!=='all'&&!one("SELECT id FROM users WHERE role='client' AND id=?",[$target]))bad('Выберите клиента');
+            if($target==='all'&&($body['confirm']??false)!==true)bad('Подтвердите общую рассылку');
+            $title=os5_string($body['title']??null,'Тема',120);
+            $message=os5_string($body['message']??null,'Текст',2000);
+            $key=uid();
+            os5_atomic(function()use($key,$user,$target,$title,$message){
+                query('INSERT INTO os5_notices VALUES (?,?,?,?,?,?)',[$key,$user['id'],$target==='all'?null:$target,$title,$message,stamp()]);
+                os5_audit('notice',$key,'published',['target'=>$target]);
+            });
+            reply(['id'=>$key],201);
+        }
+        bad('Запись не найдена',404);
+    }
+    if (($owner||$manager)&&$section==='requests'&&$id&&$action==='materials'){
+        $sub=explode('/',$path)[6]??null;
+        os5_get('leads',$id);
+        if(!$owner&&!one('SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND responsible_id=?',[$id,$user['id']]))bad('Запись не найдена',404);
+        if($method==='GET')reply([
+            'links'=>many('SELECT id,title,url,created FROM os5_lead_links WHERE lead_id=? AND archived_at IS NULL ORDER BY created DESC',[$id]),
+            'archivedLinks'=>many('SELECT id,title,created FROM os5_lead_links WHERE lead_id=? AND archived_at IS NOT NULL ORDER BY created DESC LIMIT 60',[$id]),
+            'events'=>many("SELECT a.action,a.created,u.name AS author FROM os5_audit a LEFT JOIN users u ON u.id=a.actor_id WHERE a.entity='request' AND a.entity_id=? ORDER BY a.seq DESC LIMIT 30",[$id])
+        ]);
+        if($method==='POST'&&!$sub){
+            $url=os5_string($body['url']??null,'Ссылка',1800);
+            if(!filter_var($url,FILTER_VALIDATE_URL)||parse_url($url,PHP_URL_SCHEME)!=='https'||parse_url($url,PHP_URL_USER)!==null)bad('Нужна ссылка HTTPS');
+            $title=os5_string($body['title']??null,'Название',140);
+            $key=uid();
+            query('INSERT INTO os5_lead_links(id,lead_id,title,url,created_by,created) VALUES(?,?,?,?,?,?)',[$key,$id,$title,$url,$user['id'],stamp()]);
+            os5_audit('request',$id,'link-added');
+            reply(['id'=>$key],201);
+        }
+        if($method==='PUT'&&$sub){
+            $archive=($body['archived']??true)!==false;
+            query('UPDATE os5_lead_links SET archived_at=? WHERE id=? AND lead_id=?',[$archive?stamp():null,$sub,$id]);
+            os5_audit('request',$id,$archive?'link-archived':'link-restored');
+            reply(['ok'=>true]);
+        }
+    }
     if ($section==='maintenance') {
         $today=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d');
         $period=substr($today,0,7).'-01';
@@ -146,7 +280,7 @@ function os5_dispatch(string $path,string $method,array $body): never {
     if (in_array($section,['profile','alert-settings'],true)&&!$id) {
         $key='os5:'.$section.':'.$user['id'];
         $previous=json_decode(one('SELECT data FROM content WHERE id=?',[$key])['data']??'{}',true,512,JSON_THROW_ON_ERROR);
-        if ($method==='GET') reply(['settings'=>(object)$previous]);
+        if ($method==='GET') reply(['settings'=>(object)$previous,'accountNumber'=>one('SELECT seq+9999 AS n FROM os5_account_numbers WHERE user_id=?',[$user['id']])['n']??null]);
         if ($method==='PUT'&&$section==='profile') {
             $name=os5_string($body['name']??null,'Имя',80);
             $settings=['phone'=>txt($body['phone']??'',60),'tz'=>os5_choice($body['tz']??null,['Europe/Moscow','Europe/Kaliningrad','Europe/Stockholm'])];
@@ -187,7 +321,7 @@ function os5_dispatch(string $path,string $method,array $body): never {
             $project=os5_project($id);
             if ($method==='GET'&&!$action) reply(['project'=>$project,
                 'milestones'=>many('SELECT position,title,ready_at,approved_at FROM os5_milestones WHERE project_id=? ORDER BY position',[$id]),
-                'infrastructure'=>many('SELECT id,kind,title,provider,renewed_until,payer FROM os5_infrastructure WHERE project_id=? ORDER BY renewed_until',[$id]),
+                'infrastructure'=>many('SELECT id,kind,title,provider,renewed_until,payer,(SELECT location FROM os5_host_location WHERE item_id=os5_infrastructure.id) location FROM os5_infrastructure WHERE project_id=? ORDER BY renewed_until',[$id]),
                 'support'=>many('SELECT id,kind,subject,body,created,resolved_at FROM os5_support WHERE project_id=? ORDER BY created DESC',[$id]),
                 'documents'=>$manager?[]:many('SELECT i.id,i.number,i.issued_at FROM os5_invoices i JOIN os5_projects p ON p.invoice_id=i.id WHERE p.id=? AND i.revoked_at IS NULL',[$id]),
             ]);
@@ -235,8 +369,9 @@ function os5_dispatch(string $path,string $method,array $body): never {
             if ($method==='POST'&&$action==='infrastructure') {
                 admin();$key=uid();$kind=os5_choice($body['kind']??null,['domain','hosting']);$payer=os5_choice($body['payer']??null,['client','agency']);
                 $title=os5_string($body['title']??null,'Название');$provider=os5_string($body['provider']??null,'Поставщик');$until=os5_date($body['renewedUntil']??null);
-                os5_atomic(function()use($key,$id,$kind,$title,$provider,$until,$payer){
+                os5_atomic(function()use($key,$id,$kind,$title,$provider,$until,$payer,$body){
                     query('INSERT INTO os5_infrastructure VALUES(?,?,?,?,?,?,?,?)',[$key,$id,$kind,$title,$provider,$until,$payer,stamp()]);
+                    if(!empty($body['location']))query('INSERT INTO os5_host_location VALUES (?,?)',[$key,os5_choice($body['location'],['agency','client','external'])]);
                     os5_audit('project',$id,'infrastructure-added',['id'=>$key]);
                 });
                 reply(['id'=>$key],201);
@@ -314,7 +449,7 @@ function os5_dispatch(string $path,string $method,array $body): never {
              WHERE d.owner_id=? AND d.archived_at IS NULL ORDER BY d.created DESC',[$user['id']])]);
         if ($section==='support') reply(['items'=>many('SELECT s.id,s.project_id,s.kind,s.subject,s.body,s.created,s.resolved_at
             FROM os5_support s JOIN os5_projects p ON p.id=s.project_id WHERE p.owner_id=? ORDER BY s.created DESC',[$user['id']])]);
-        if ($section==='infrastructure') reply(['items'=>many('SELECT i.* FROM os5_infrastructure i JOIN os5_projects p ON p.id=i.project_id
+        if ($section==='infrastructure') reply(['items'=>many('SELECT i.*,(SELECT location FROM os5_host_location WHERE item_id=i.id) location FROM os5_infrastructure i JOIN os5_projects p ON p.id=i.project_id
             WHERE p.owner_id=? ORDER BY i.renewed_until,i.id',[$user['id']])]);
     }
     if ($manager&&$method==='POST'&&$section==='deals'&&$id&&$action==='stage') {
@@ -345,8 +480,10 @@ function os5_dispatch(string $path,string $method,array $body): never {
         if (($body['consent']??false)!==true) bad('Подтвердите согласие клиента на обработку данных');
         $key=uid();$created=stamp();
         $consent=['recordId'=>$key,'purpose'=>'inquiry','version'=>'2026-11-16.1','accepted'=>true,'created'=>$created,'source'=>'staff-recorded','actor'=>$user['id']];
-        os5_atomic(function()use($key,$created,$args,$consent){
-            query('INSERT INTO leads(id,name,contact,service,description,created) VALUES(?,?,?,?,?,?)',[$key,...$args,$created]);
+        $accountId=$body['accountId']??null;
+        if($accountId!==null&&!one("SELECT id FROM users WHERE role='client' AND id=?",[$accountId]))bad('Аккаунт не найден');
+        os5_atomic(function()use($key,$created,$args,$consent,$accountId){
+            query('INSERT INTO leads(id,name,contact,service,description,created,user_id) VALUES(?,?,?,?,?,?,?)',[$key,...$args,$created,$accountId]);
             query('INSERT INTO content(id,data) VALUES(?,?)',['consent:'.$key,json_encode($consent,JSON_THROW_ON_ERROR)]);
             os5_audit('request',$key,'created');
         });
@@ -357,7 +494,7 @@ function os5_dispatch(string $path,string $method,array $body): never {
             'clients'=>'SELECT * FROM os5_clients WHERE archived_at IS NULL ORDER BY created DESC',
             'deals'=>'SELECT d.*,c.name AS client_name,p.id AS project_id FROM os5_deals d JOIN os5_clients c ON c.id=d.client_id LEFT JOIN os5_projects p ON p.deal_id=d.id WHERE d.archived_at IS NULL ORDER BY d.created DESC',
             'stages'=>'SELECT * FROM os5_stages ORDER BY position,id',
-            'briefs'=>'SELECT b.*,d.title AS deal_title FROM os5_briefs b JOIN os5_deals d ON d.id=b.deal_id ORDER BY b.created DESC',
+            'briefs'=>'SELECT b.*,(SELECT title FROM os5_brief_types WHERE brief_id=b.id) AS template,d.title AS deal_title FROM os5_briefs b JOIN os5_deals d ON d.id=b.deal_id ORDER BY b.created DESC',
             'quotes'=>'SELECT q.*,d.title AS deal_title FROM os5_quotes q JOIN os5_deals d ON d.id=q.deal_id ORDER BY q.created DESC',
             'invoices'=>'SELECT i.id,i.deal_id,i.number,i.total,i.start_min,i.created,i.issued_at,i.pdf_hash,i.revoked_at,d.title AS deal_title,
                 (SELECT COUNT(*) FROM os5_signatures s WHERE s.invoice_id=i.id AND s.reviewed_at IS NOT NULL) AS reviewed,
@@ -366,12 +503,12 @@ function os5_dispatch(string $path,string $method,array $body): never {
             'payments'=>'SELECT p.*,i.number FROM os5_payments p JOIN os5_invoices i ON i.id=p.invoice_id ORDER BY p.created DESC',
             'tasks'=>'SELECT * FROM os5_tasks ORDER BY done_at ASC,due_on ASC,created DESC',
             'support'=>'SELECT * FROM os5_support ORDER BY created DESC',
-            'infrastructure'=>'SELECT * FROM os5_infrastructure ORDER BY renewed_until',
-            'users'=>'SELECT id,name,email,role,created FROM users ORDER BY created DESC',
+            'infrastructure'=>'SELECT *,(SELECT location FROM os5_host_location WHERE item_id=os5_infrastructure.id) location FROM os5_infrastructure ORDER BY renewed_until',
+            'users'=>'SELECT id,name,email,role,created,(SELECT seq+9999 FROM os5_account_numbers WHERE user_id=users.id) AS accountNumber,(SELECT COUNT(*) FROM leads WHERE user_id=users.id) AS inquiries,(SELECT COUNT(*) FROM os5_memberships WHERE user_id=users.id) AS memberships FROM users ORDER BY created DESC',
             'archive'=>"SELECT id,name AS title,archived_at,'client' AS kind FROM os5_clients WHERE archived_at IS NOT NULL
                 UNION ALL SELECT id,title,archived_at,'deal' FROM os5_deals WHERE archived_at IS NOT NULL ORDER BY archived_at DESC",
             'audit'=>'SELECT seq,actor_id,entity,entity_id,action,detail,created FROM os5_audit ORDER BY seq DESC LIMIT 100',
-            'partners'=>'SELECT p.*,(SELECT COUNT(*) FROM os5_referrals r WHERE r.partner_id=p.id) AS referrals FROM os5_partners p ORDER BY p.created DESC',
+            'partners'=>'SELECT p.*,(SELECT COUNT(*) FROM os5_referrals r WHERE r.partner_id=p.id) AS referrals,(SELECT COUNT(*) FROM os5_deals d JOIN os5_referrals rr ON rr.request_id=d.request_id WHERE rr.partner_id=p.id AND (SELECT SUM(m.amount) FROM os5_payments m JOIN os5_invoices i ON i.id=m.invoice_id WHERE i.deal_id=d.id AND m.verified_at IS NOT NULL)>0) AS orders FROM os5_partners p ORDER BY p.created DESC',
             'mail'=>'SELECT * FROM os5_mail_drafts ORDER BY updated_at DESC',
         ];
         if (isset($lists[$section])) reply(['items'=>many($lists[$section])]);
@@ -379,12 +516,38 @@ function os5_dispatch(string $path,string $method,array $body): never {
         if ($section==='prices') reply(['items'=>array_values(os5_prices())]);
         if ($section==='notifications') reply(['items'=>many('SELECT l.id,l.name,l.service,l.created,r.created AS read_at FROM leads l LEFT JOIN os5_request_reads r
             ON r.request_id=l.id AND r.user_id=? ORDER BY l.created DESC LIMIT 200',[$user['id']])]);
-        if (in_array($section,['overview','analytics'],true)) reply(['counts'=>one("SELECT
+        if (in_array($section,['overview','analytics'],true)) { $counts=one("SELECT
             (SELECT COUNT(*) FROM leads) AS requests,(SELECT COUNT(*) FROM os5_clients WHERE archived_at IS NULL) AS clients,
             (SELECT COUNT(*) FROM os5_deals WHERE archived_at IS NULL AND stage_id NOT IN ('won','lost')) AS deals,
             (SELECT COUNT(*) FROM os5_projects) AS projects,(SELECT COUNT(*) FROM os5_tasks WHERE done_at IS NULL) AS open_tasks,
             (SELECT COALESCE(SUM(total),0) FROM os5_invoices WHERE issued_at IS NOT NULL AND revoked_at IS NULL) AS billed,
-            (SELECT COALESCE(SUM(amount),0) FROM os5_payments WHERE verified_at IS NOT NULL) AS received"),'attribution'=>'unconfigured']);
+            (SELECT COALESCE(SUM(amount),0) FROM os5_payments WHERE verified_at IS NOT NULL) AS received");
+        if($section==='overview')reply(['counts'=>$counts,'attribution'=>'unconfigured']);
+        reply(['counts'=>$counts,
+            'days'=>many("WITH RECURSIVE dates(day) AS (
+          SELECT date('now','+3 hours','-29 days') UNION ALL SELECT date(day,'+1 day') FROM dates WHERE day<date('now','+3 hours')
+        ), activity(day,leads,deals,projects,received,registrations,sales,refunds) AS (
+          SELECT date(created,'+3 hours'),1,0,0,0 ,0,0,0 FROM leads WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,1,0,0 ,0,0,0 FROM os5_deals WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,0,1,0 ,0,0,0 FROM os5_projects WHERE created>=datetime('now','-31 days')
+          UNION ALL SELECT date(created,'+3 hours'),0,0,0,0,1,0,0 FROM users WHERE role='client' AND created>=datetime('now','-31 days')
+          UNION ALL SELECT occurred_on,0,0,0,amount,0,CASE WHEN amount>0 THEN 1 ELSE 0 END,CASE WHEN amount<0 THEN -amount ELSE 0 END FROM os5_payments WHERE verified_at IS NOT NULL AND occurred_on>=date('now','-31 days')
+        ) SELECT dates.day,COALESCE(SUM(leads),0) leads,COALESCE(SUM(deals),0) deals,
+          COALESCE(SUM(projects),0) projects,COALESCE(SUM(received),0) received,COALESCE(SUM(registrations),0) registrations,COALESCE(SUM(sales),0) sales,COALESCE(SUM(refunds),0) refunds FROM dates
+          LEFT JOIN activity ON activity.day=dates.day GROUP BY dates.day ORDER BY dates.day"),
+            'leadStages'=>many("SELECT CASE WHEN d.id IS NOT NULL THEN 'converted' ELSE COALESCE(w.stage,'new') END AS id,COUNT(*) AS value
+          FROM leads l LEFT JOIN os5_deals d ON d.request_id=l.id LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id GROUP BY 1"),
+            'dealStages'=>many("SELECT s.id,s.title AS label,COUNT(d.id) AS value FROM os5_stages s
+          LEFT JOIN os5_deals d ON d.stage_id=s.id AND d.archived_at IS NULL GROUP BY s.id ORDER BY s.position,s.id"),
+            'projectStages'=>many("SELECT COALESCE(b.status,CASE WHEN (SELECT COUNT(*) FROM os5_milestones m WHERE m.project_id=p.id AND m.approved_at IS NOT NULL)=6
+          THEN 'done' ELSE 'active' END) AS id, COUNT(*) AS value FROM os5_projects p LEFT JOIN os5_project_board b ON b.project_id=p.id GROUP BY 1"),
+            'services'=>many("SELECT service AS label,COUNT(*) AS value FROM leads GROUP BY service ORDER BY value DESC,service LIMIT 8"),
+            'partners'=>many("SELECT p.name AS label,COUNT(r.request_id) AS value FROM os5_partners p LEFT JOIN os5_referrals r ON r.partner_id=p.id
+          GROUP BY p.id ORDER BY value DESC,p.name LIMIT 8"),
+            'origins'=>many("SELECT CASE WHEN r.request_id IS NOT NULL THEN 'partner' WHEN EXISTS(SELECT 1 FROM content c WHERE c.id='consent:'||l.id AND CASE WHEN json_valid(c.data) THEN json_extract(c.data,'$.purpose')='inquiry' AND COALESCE(json_extract(c.data,'$.source'),'website')='website' ELSE 0 END) THEN 'site' ELSE 'staff' END AS id,
+          COUNT(*) AS value FROM leads l LEFT JOIN os5_referrals r ON r.request_id=l.id GROUP BY 1"),
+        ]);
+        }
     }
     os5_owner_action($method,$section,$id,$action,$body);
 }
@@ -548,10 +711,13 @@ function os5_owner_action(string $method,?string $section,?string $id,?string $a
     if ($section==='briefs'&&$method==='POST'&&!$id) {
         $deal=os5_get('os5_deals',os5_string($body['dealId']??null,'Сделка'));
         $scope=os5_string($body['scope']??null,'Объём работ',8000);$key=uid();
-        os5_atomic(function()use($deal,$scope,$key,$user){
+        $template=empty($body['template'])?null:os5_string($body['template'],'Направление',100);
+        os5_atomic(function()use($deal,$scope,$key,$user,$template){
             query('INSERT INTO os5_briefs(id,deal_id,revision,scope,author_id,created)
                 SELECT ?,?,COALESCE(MAX(revision),0)+1,?,?,? FROM os5_briefs WHERE deal_id=?',
-                [$key,$deal['id'],$scope,$user['id'],stamp(),$deal['id']]);os5_audit('brief',$key,'created');
+                [$key,$deal['id'],$scope,$user['id'],stamp(),$deal['id']]);
+            if($template)query('INSERT INTO os5_brief_types(brief_id,title) VALUES(?,?)',[$key,$template]);
+            os5_audit('brief',$key,'created');
         });
         reply(['id'=>$key],201);
     }
@@ -704,7 +870,8 @@ function os5_owner_other(string $method,?string $section,?string $id,?string $ac
     global $user;
     if ($section==='infrastructure'&&$method==='PUT'&&$id) {
         os5_get('os5_infrastructure',$id);$until=os5_date($body['renewedUntil']??null);
-        os5_atomic(function()use($id,$until){
+        os5_atomic(function()use($id,$until,$body){
+            if(!empty($body['location']))query('INSERT OR REPLACE INTO os5_host_location VALUES (?,?)',[$id,os5_choice($body['location'],['agency','client','external'])]);
             query('UPDATE os5_infrastructure SET renewed_until=? WHERE id=?',[$until,$id]);
             os5_audit('infrastructure',$id,'renewal-updated',['until'=>$until]);
         });

@@ -43,7 +43,10 @@ export async function localDocuments() {
   const word=process.platform==='win32'&&(process.env.OVERTAKE_WORD_PDF==='1'||
     process.env.OVERTAKE_WORD_PDF!=='0'&&installedWord);
   const catalog=JSON.parse(await readFile(join(directory,'catalog.json'),'utf8'));
-  return {catalog,pdfAvailable:Boolean(office||word),
+  const frameworkDir=process.env.ENOWAVE_FRAMEWORK_DIR||join(homedir(),'Desktop','Пакет документов ENOWAVE','Первичные документы');
+  const framework=['B2B','B2C'].every(kind=>existsSync(join(frameworkDir,'Enowave_Framework_'+kind+'_10.27_Universal.docx')))?
+    payload=>run(python,['scripts/framework-draft.py',frameworkDir],JSON.stringify(payload)):null;
+  return {catalog,framework,pdfAvailable:Boolean(office||word),
   source:async(kind)=>(await readFile(join(directory,kind+'.docx'))).toString('base64'),async render(payload) {
     const docx=await run(python,['scripts/render-os5-document.py','render',directory],JSON.stringify(payload));
     if (!office&&!word) return {docx,pdf:null};

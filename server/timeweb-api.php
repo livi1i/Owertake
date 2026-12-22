@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+/*office-schema*/
 function reply($data,int $status=200):never{http_response_code($status);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);exit;}
 function bad(string $message,int $status=400):never{throw new RuntimeException($message,$status);}
 function txt($v,int $max=3000):string{return is_string($v)?mb_substr(trim($v),0,$max):'';}
@@ -66,6 +67,50 @@ function record_consent(string $id,string $purpose):void{global $body;query('INS
 function signedin():void{global $user;if(!$user)bad('Войдите в аккаунт',401);}
 function admin():void{global $user;signedin();if($user['role']!=='admin')bad('Доступ только для команды',403);}
 function rate(string $type,int $limit):void{$key=$type.':'.($_SERVER['REMOTE_ADDR']??'local');$t=nowms();query('INSERT INTO attempts(key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END, expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',[$key,$t+900000,$t,$t]);if(one('SELECT count FROM attempts WHERE key=?',[$key])['count']>$limit)bad('Слишком много попыток. Попробуйте через 15 минут',429);}
+function office_html(string $subject,string $message,?string $name=null):string{
+ $shell=<<<'SHELL'
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{title}}</title></head>
+<body style="margin:0;background:#edf5fb;font:16px Arial,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden">{{preview}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#edf5fb"><tr><td align="center" style="padding:26px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:568px;table-layout:fixed;background:white;border-radius:24px;font:16px Arial,sans-serif;color:#062744">
+<tr><td bgcolor="#042646" style="padding:30px 6%;border-radius:24px 24px 0 0;background-image:linear-gradient(120deg,#021939,#005879);color:#f1fcff">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td><img width="36" height="36" src="https://enowave.ru/assets/enowave-glass-mark.png" alt="" style="display:block;border:0"></td><td style="padding-left:9px;font:bold 22px Arial,sans-serif;color:#f1fcff;letter-spacing:-.6px">ENOWAVE</td></tr></table>
+<p style="margin:32px 0 10px;color:#a7ffe2;font-size:12px;font-weight:700;letter-spacing:1.6px">{{label}}</p>
+<h1 style="margin:0;font:bold 30px/1.14 Arial,sans-serif;letter-spacing:-.9px;overflow-wrap:anywhere;color:#f1fcff">{{title}}</h1>
+</td></tr>
+<tr><td style="padding:28px 6% 30px;line-height:1.55;word-break:break-word;overflow-wrap:anywhere">{{content}}
+<p style="margin:24px 0 0"><a href="{{url}}" style="display:inline-block;padding:14px 24px;background:#a4ffdf;border-radius:40px;font:bold 16px/1.3 Arial,sans-serif;color:#03223f;text-decoration:none">{{cta}}</a></p>
+</td></tr>
+<tr><td style="padding:22px 6%;border-top:1px solid #d9eaf4;border-radius:0 0 24px 24px;background:#f8fcff;color:#3d5e73;font:14px/1.8 Arial,sans-serif">
+<b style="color:#042646">Команда ENOWAVE</b> · Псков<br>
+<a href="tel:+79517506700" style="color:#045e82;text-decoration:none;white-space:nowrap">+7 (951) 750-67-00</a> &nbsp; <a href="mailto:info@enowave.ru" style="color:#045e82">info@enowave.ru</a><br>
+<a href="https://enowave.ru/" style="color:#045e82">enowave.ru</a>
+</td></tr></table></td></tr></table></body></html>
+SHELL;
+ $welcome=<<<'WELCOME'
+<p style="margin:0 0 18px">Здравствуйте, {{name}}!</p>
+<p style="margin:0 0 22px">Спасибо за регистрацию в ENOWAVE. Почта подтверждена. В личном кабинете можно обсудить задачу, следить за ходом проекта и получать документы.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:#e5f9fa;border-radius:18px;padding:22px">
+<b style="font-size:12px;letter-spacing:1.3px;color:#056963">ВАШ БОНУС</b>
+<h2 style="margin:8px 0 12px;font:bold 23px/1.2 Arial,sans-serif;color:#052947">Бесплатная консультация</h2>
+Расскажите, что хотите запустить или улучшить. Обсудим задачу и подскажем, с чего начать.
+</td></tr></table>
+<p style="margin:20px 0 0">Чтобы договориться о консультации, ответьте на это письмо или оставьте обращение в кабинете. Достаточно пары предложений.</p>
+WELCOME;
+ $escape=fn($v)=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+ return strtr($shell,[
+ '{{title}}'=>$escape($subject),'{{preview}}'=>$name===null?$escape($subject):'Спасибо за регистрацию. Ваш бонус — бесплатная консультация.',
+ '{{label}}'=>$name===null?'ПИСЬМО АГЕНТСТВА':'ЛИЧНЫЙ КАБИНЕТ',
+ '{{content}}'=>$name===null?nl2br($escape($message)):str_replace('{{name}}',$escape($name),$welcome),
+ '{{url}}'=>'https://enowave.ru/cabinet','{{cta}}'=>'Открыть личный кабинет']);
+}
+function send_welcome_email(string $email,string $name):bool{
+ $subject='Добро пожаловать в ENOWAVE!';
+ $text="$name, спасибо за регистрацию! Ваш бонус — бесплатная консультация. Ответьте на это письмо или напишите на info@enowave.ru. +7 (951) 750-67-00 · https://enowave.ru/cabinet";
+ return send_enowave_email($email,$subject,$text,office_html($subject,'',$name),'info@enowave.ru');
+}
 function send_registration_email(string $email,string $code):bool{
  $text="Код подтверждения ENOWAVE: {$code}\r\n\r\nВведите его на странице регистрации. Код действует 10 минут. Если вы не запрашивали регистрацию, проигнорируйте это письмо.";
  $html=<<<HTML
@@ -113,6 +158,7 @@ function register_with_email(string $path,array $input):never{
   if($insert->rowCount()!==1)bad('Не удалось завершить регистрацию. Войдите или запросите новый код.',409);
   query('INSERT INTO content(id,data) VALUES (?,?)',['consent:'.$id,json_encode(['recordId'=>$id,'purpose'=>'account','version'=>$draft['consentVersion'],'accepted'=>true,'created'=>$draft['consentedAt']],JSON_THROW_ON_ERROR)]);
   query("DELETE FROM content WHERE id=? AND json_extract(data,'$.tokenHash')=?",[$key,$tokenHash]);$db->commit();
+  try{if(!send_welcome_email($email,$draft['name']))error_log('Welcome mail failed');}catch(Throwable $e){error_log('Welcome mail unavailable');}
   reply(['ok'=>true]);
  }
  query("DELETE FROM content WHERE id LIKE 'registration:%' AND json_extract(data,'$.expires')<=CAST(? AS INTEGER)",[$now]);
@@ -153,6 +199,9 @@ try{
  if($publicOnly)$db->exec("PRAGMA query_only=ON");
  if(!$publicOnly&&!one("SELECT name FROM sqlite_master WHERE name='users'")){$lock=fopen($private.'/schema.lock','c');flock($lock,LOCK_EX);if(!one("SELECT name FROM sqlite_master WHERE name='users'")){$db->beginTransaction();$db->exec(file_get_contents($private.'/schema.sql'));$db->commit();chmod($private.'/data.sqlite',0600);}flock($lock,LOCK_UN);fclose($lock);}
  $method=$_SERVER['REQUEST_METHOD'];$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$body=[];
+ if(!$publicOnly&&defined('OS5_OFFICE_SQL')&&($path==='/api/register/confirm'||str_starts_with($path,'/api/os5/'))&&os5_enabled()&&!one("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='os5_account_number'")){
+  os5_atomic(function()use($db){$db->exec(OS5_OFFICE_SQL);});
+ }
  if(!str_starts_with($path,'/api/')){
   if(!in_array($method,['GET','HEAD'],true))reply(['error'=>'Метод не поддерживается'],405);
   if(preg_match('~^/cabinet(?:/[a-z-]+)?$~D',$path)&&function_exists('os5_enabled')&&os5_enabled()){
@@ -169,7 +218,7 @@ try{
   $origin=$_SERVER['HTTP_ORIGIN']??'';
   $enowaveOrigin=$origin==='https://enowave.ru'&&($_SERVER['HTTP_HOST']??'')==='enowave.ru'&&$config['origin']==='https://helmerzy.tw1.ru';
   if($origin&&$origin!==$config['origin']&&!$enowaveOrigin)bad('Недопустимый источник запроса',403);
-  $requestLimit=$method==='POST'&&preg_match('~^/api/(?:leads/[\w-]+/attachments|os5/invoices/[\w-]+/(?:issue|signed))$~',$path)?710000:20000;$raw=file_get_contents('php://input',false,null,0,$requestLimit+1);if(strlen($raw)>$requestLimit)bad('Запрос слишком большой',413);$body=json_decode($raw,true);if(!is_array($body))bad('Некорректный запрос');
+  $requestLimit=$method==='POST'&&preg_match('~^/api/(?:leads/[\w-]+/attachments|os5/invoices/[\w-]+/(?:issue|signed))$~',$path)?710000:20000;if($method==='POST'&&preg_match('~^/api/leads/[\w-]+/attachments$~',$path))$requestLimit=2810000;$raw=file_get_contents('php://input',false,null,0,$requestLimit+1);if(strlen($raw)>$requestLimit)bad('Запрос слишком большой',413);$body=json_decode($raw,true);if(!is_array($body))bad('Некорректный запрос');
  }
  $cookie=$publicOnly?'':($_COOKIE['ot_session']??'');$user=$cookie?one('SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token=? AND s.expires>?',[hash('sha256',$cookie),nowms()]):null;
  if(preg_match('~^/api/os5(?:/|$)~',$path)){
@@ -196,20 +245,36 @@ try{
  if(preg_match('~^/api/leads/([\w-]+)/attachments$~',$path,$match)||preg_match('~^/api/attachments/([\w-]+)$~',$path,$fileMatch)){
   signedin();$leadRoute=str_starts_with($path,'/api/leads/');$id=$leadRoute?$match[1]:$fileMatch[1];$row=null;$attachment=null;
   if(!$leadRoute){$row=one('SELECT data FROM content WHERE id=?',['attachment:'.$id]);if(!$row)bad('Файл не найден',404);$attachment=json_decode($row['data'],true);}
-  $lead=one('SELECT id,user_id FROM leads WHERE id=?',[$leadRoute?$id:$attachment['leadId']]);if(!$lead||($user['role']!=='admin'&&$lead['user_id']!==$user['id']))bad('Проект или файл не найден',404);
+  $lead=one('SELECT id,user_id FROM leads WHERE id=?',[$leadRoute?$id:$attachment['leadId']]);$isStaff=$user['role']==='admin'||($lead&&$user['role']==='manager'&&one('SELECT 1 FROM os5_lead_workflow WHERE lead_id=? AND responsible_id=?',[$lead['id'],$user['id']]));
+  if(!$lead||(!$isStaff&&(!empty($attachment['internal'])||$lead['user_id']!==$user['id'])))bad('Проект или файл не найден',404);
   $meta=function($a)use($user){unset($a['base64']);$a['canArchive']=$user['role']==='admin'||$a['uploadedBy']===$user['id'];return $a;};
-  if($leadRoute&&$method==='GET')reply(['attachments'=>array_map(fn($r)=>$meta(json_decode($r['data'],true)),many("SELECT data FROM content WHERE id LIKE 'attachment:%' AND json_extract(data,'$.leadId')=?",[$lead['id']]))]);
+  if($leadRoute&&$method==='GET')reply(['attachments'=>array_map(fn($r)=>$meta(json_decode($r['data'],true)),many("SELECT data FROM content WHERE id LIKE 'attachment:%' AND json_extract(data,'$.leadId')=? AND (CAST(? AS INTEGER)=1 OR COALESCE(json_extract(data,'$.internal'),0)=0)",[$lead['id'],(int)$isStaff]))]);
   if($leadRoute&&$method==='POST'){rate('attachments',25);$filename=$body['filename']??null;$base64=$body['base64']??null;
    if(!is_string($filename)||mb_strlen($filename)>120||!trim($filename)||preg_match('~[\x00-\x1f\x7f/\\\\]~',$filename))bad('Укажите корректное имя файла');
-   if(!is_string($base64)||strlen($base64)>699052||strlen($base64)%4)bad('Некорректные данные файла');$bytes=base64_decode($base64,true);if($bytes===false||base64_encode($bytes)!==$base64)bad('Некорректные данные файла');$size=strlen($bytes);if(!$size||$size>524288)bad('Размер файла — от 1 байта до 512 КБ');
+   $internal=$isStaff&&($body['internal']??false)===true;$limit=$internal?2097152:524288;
+   if(!is_string($base64)||strlen($base64)>4*ceil($limit/3)||strlen($base64)%4)bad('Некорректные данные файла');$bytes=base64_decode($base64,true);if($bytes===false||base64_encode($bytes)!==$base64)bad('Некорректные данные файла');$size=strlen($bytes);if(!$size||$size>$limit)bad('Проверьте размер файла');
    $ext=strtolower(pathinfo($filename,PATHINFO_EXTENSION));$valid=false;
    if($ext==='pdf')$valid=str_starts_with($bytes,'%PDF-');
    if($ext==='png')$valid=substr($bytes,0,8)===hex2bin('89504e470d0a1a0a');
    if(in_array($ext,['jpg','jpeg'],true))$valid=substr($bytes,0,3)===hex2bin('ffd8ff');
    if($ext==='webp')$valid=substr($bytes,0,4)==='RIFF'&&substr($bytes,8,4)==='WEBP';
    if($ext==='txt')$valid=mb_check_encoding($bytes,'UTF-8')&&!preg_match('~[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]~',$bytes);
+   if($internal&&$ext==='docx'){
+      if(!class_exists('ZipArchive'))bad('Для DOCX требуется ZIP на сервере',503);
+      $tmp=tmpfile();fwrite($tmp,$bytes);fflush($tmp);$zip=new ZipArchive();
+      if($zip->open(stream_get_meta_data($tmp)['uri'])===true){
+        $valid=$zip->numFiles<=300&&$zip->locateName('word/document.xml')!==false&&$zip->locateName('[Content_Types].xml')!==false;
+        $expanded=0;
+        for($i=0;$valid&&$i<$zip->numFiles;$i++){
+          $entry=$zip->statIndex($i);$expanded+=$entry['size'];
+          if($expanded>12000000||str_contains($entry['name'],'..')||stripos($entry['name'],'vbaProject')!==false)$valid=false;
+        }
+        $zip->close();
+      }
+      fclose($tmp);
+   }
    if(!$valid)bad('Допустимы PDF, PNG, JPG, WebP и TXT в UTF-8 с соответствующим содержимым');
-   $item=['id'=>uid(),'leadId'=>$lead['id'],'filename'=>trim($filename),'size'=>$size,'uploadedBy'=>$user['id'],'created'=>stamp(),'archived'=>false,'base64'=>$base64];
+   $item=['id'=>uid(),'leadId'=>$lead['id'],'internal'=>$internal,'filename'=>trim($filename),'size'=>$size,'uploadedBy'=>$user['id'],'created'=>stamp(),'archived'=>false,'base64'=>$base64];
    $inserted=query("INSERT INTO content(id,data) SELECT ?,? WHERE (SELECT COUNT(*) FROM content WHERE id LIKE 'attachment:%' AND json_extract(data,'$.leadId')=?)<10 AND (SELECT COUNT(*) FROM content WHERE id LIKE 'attachment:%' AND json_extract(data,'$.uploadedBy')=?)<100",['attachment:'.$item['id'],json_encode($item,JSON_UNESCAPED_UNICODE),$lead['id'],$user['id']]);if(!$inserted->rowCount())bad('Лимит: 10 файлов на проект и 100 загрузок на пользователя, включая архив',409);reply(['attachment'=>$meta($item)],201);
   }
   if(!$leadRoute&&$method==='GET'){if($attachment['archived'])bad('Файл в архиве. Сначала восстановите его',404);header('Content-Type: application/octet-stream');header("Content-Disposition: attachment; filename=download.bin; filename*=UTF-8''".rawurlencode($attachment['filename']));header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Cross-Origin-Resource-Policy: same-origin');header('Content-Security-Policy: sandbox');echo base64_decode($attachment['base64']);exit;}

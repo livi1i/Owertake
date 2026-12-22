@@ -10,6 +10,7 @@ import {serviceSearchContent} from "../src/lib/service-search-content.ts";
 import {newPortfolioCases} from "../src/lib/new-portfolio-cases.ts";
 const seoDefaults={websitePriceSummary,priceGroups:pricebook(),pricebookTerms,onsitePriceTerms,services:defaultAgencyServices,projects:[...portfolioConcepts,...newPortfolioCases],faq:defaultFaq,servicePages:serviceSearchContent};
 import { createServer } from "vite";
+import {mailbox,registrationMail} from '../server/mailbox.mjs';
 import { api } from "../server/api.mjs";
 import { database } from "./local-db.mjs";
 import {localDocuments} from "./os5-document-runtime.mjs";
@@ -47,7 +48,7 @@ const server = await createServer({
             const chunks = [];
             for await (const chunk of req) {
               chunks.push(chunk);
-              if (chunks.reduce((n, c) => n + c.length, 0) > ((req.url==='/api/document-share'||/^\/api\/os5\/(invoices|document-flow)\/[^/]+\/(issue|signed|render)$/.test(req.url)||/^\/api\/leads\/[\w-]+\/attachments$/.test(req.url)) && req.method === "POST" ? 1_415_000 : 21000)) {
+              if (chunks.reduce((n, c) => n + c.length, 0) > ((req.url==='/api/document-share'||/^\/api\/os5\/(invoices|document-flow)\/[^/]+\/(issue|signed|render)$/.test(req.url)||/^\/api\/leads\/[\w-]+\/attachments$/.test(req.url)) && req.method === "POST" ? 2_815_000 : 21000)) {
                 res.writeHead(413);
                 res.end();
                 return;
@@ -63,7 +64,7 @@ const server = await createServer({
                   : Buffer.concat(chunks),
                 duplex: "half",
               }),
-              { DB: db, OS5_PRICES:prices, OS5_DOCFLOW:documents },
+              { DB: db, OS5_PRICES:prices, OS5_DOCFLOW:documents, OS5_MAIL:mailbox,...registrationMail },
             );
             res.writeHead(r.status, Object.fromEntries(r.headers));
             res.end(Buffer.from(await r.arrayBuffer()));

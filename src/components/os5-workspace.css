@@ -18,7 +18,7 @@
   background:var(--os-side);color:var(--os-side-ink);padding:20px 14px;min-width:0;
 }
 .os5-brand { display:flex;align-items:center;gap:10px;color:white;font-weight:820;letter-spacing:-.05em;font-size:1.23rem;margin:0 6px 24px; }
-.os5-brand small { display:block;color:#a9c7ec;font-size:.53rem;letter-spacing:.17em;margin-top:2px; }
+.os5-brand small { display:block;color:#a9c7ec;font-size:.72rem;letter-spacing:.035em;margin-top:2px; }
 .os5-sidebar nav { display:grid;gap:3px; }
 .os5-sidebar nav a,.os5-legacy { display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;min-height:41px;font-size:.86rem;font-weight:650; }
 .os5-sidebar nav a:hover,.os5-legacy:hover { background:#ffffff13; }

@@ -24,10 +24,10 @@ export const S = {
   projectStages, briefs:[], quotes:[], docs:[], payments:[], partners:[], accounts:[],
   sessions:[], loginHistory:[], notifications:[], tasks:[], services:[], mail:[], support:[],
   infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,docflowRender:false,docflowPdf:false,
-  flowDocuments:[],archiveDocuments:[],portalHasProjects:false,portalLeads:[],analytics:null,
+  flowDocuments:[],archiveDocuments:[],portalHasProjects:false,notices:[],portalLeads:[],analytics:null,
 };
 export const ui = {page:'overview',tab:'',pop:'',modal:'',clientPortal:false,activeProject:'',leadFilter:'all'};
-export const clientPages=['client-portal','client-intake','client-maintenance','client-requests','client-support','client-documents','client-infra','client-settings'];
+export const clientPages=['client-portal','client-notices','client-intake','client-maintenance','client-requests','client-support','client-documents','client-infra','client-settings'];
 
 export const id = value => /^[a-zA-Z0-9_-]{1,120}$/.test(value ?? '') ? value : '';
 const iso = value => /^\d{4}-\d{2}-\d{2}/.test(value ?? '') ? value.slice(0,10) : '';
@@ -62,14 +62,14 @@ const portalCollection = {
 };
 const ownerCollection = {
   overview:['overview','requests','tasks','audit','stages','deals'],
-  tasks:['tasks','deals'], notifications:['notifications'],
-  requests:['requests','clients','deals','stages','staff'], deals:['deals','clients','stages','invoices','briefs','quotes','prices','staff'],
+  tasks:['tasks','deals','projects'], notifications:['notifications','users','notices'],
+  requests:['users','requests','clients','deals','stages','staff'], deals:['deals','clients','stages','invoices','briefs','quotes','prices','staff'],
   clients:['clients','deals','stages','projects'], partners:['partners'],
   projects:['projects','clients','users'], briefs:['briefs','deals','prices'],
   support:['support','projects','clients'],'service-requests':['support','projects'],infrastructure:['infrastructure','projects','clients'],
   'client-service':['maintenance','infrastructure','projects'],
   documents:['invoices','deals','quotes','clients','payments','requests','projects'],payments:['payments','invoices','clients','deals'],
-  mail:['mail','clients','audit'], analytics:['analytics'],services:['prices'],users:['users','projects','audit'],
+  mail:['mail','clients','audit'], analytics:['analytics'],services:['prices'],users:['users','projects','audit','requests'],
   settings:['preferences','org'],archive:['archive'],
 };
 const managerCollection = {
@@ -82,6 +82,8 @@ export async function pageData(page) {
   const role=S.user.role;
   const collection=(role==='admin'?ownerCollection:role==='manager'?managerCollection:portalCollection)[page]||[];
   const results=Object.fromEntries(await Promise.all(collection.map(async key=>[key,await os(key)])));
+  if(role==='admin'&&['settings','mail'].includes(page))results.mailState=(await os('mailbox').catch(()=>({}))).boxes||{};
+  if(role==='client')results.notices=await os('notices');
   if(role==='client'&&(page==='client-intake'||page==='client-portal'&&!results.projects.projects.length))results.portalLeads=(await request('leads')).leads;
   if (S.docflowAvailable&&(['documents','client-documents'].includes(page)||
     role==='client'&&page==='client-portal'&&!results.projects.projects.length)) results.documentFlow=await os('document-flow');
@@ -106,7 +108,7 @@ function supportRow(row) {
     type:supportTypes[row.kind],status:row.resolved_at?'Закрыто':'Открыто',date:iso(row.created)};
 }
 function infraRow(row) {
-  return {id:id(row.id),projectId:id(row.project_id),name:row.title,provider:row.provider,
+  return {id:id(row.id),projectId:id(row.project_id),name:row.title,location:row.location||'',provider:row.provider,
     kind:row.kind==='domain'?'Домен':'Хостинг',until:iso(row.renewed_until),owner:payerTypes[row.payer]};
 }
 
@@ -114,6 +116,7 @@ export function applyData(result) {
   const data=key=>result[key]?.items;
   if(result.documentFlow) S.flowDocuments=result.documentFlow.items;
   if(result.archiveDocuments) S.archiveDocuments=result.archiveDocuments.items;
+  if(result.mailState)S.mailState=result.mailState;
   if(result.analytics) S.analytics=result.analytics;
   if(result.portalLeads)S.portalLeads=result.portalLeads;
   if(result.projects&&S.user?.role==='client')S.portalHasProjects=result.projects.projects.length>0;
@@ -146,7 +149,7 @@ export function applyData(result) {
   if (data('staff')) S.staff=data('staff').map(row=>({id:id(row.id),name:row.name,canOwnLead:Boolean(row.can_own_lead)}));
   if (data('stages')) S.dealStages=data('stages').map(row=>({id:id(row.id),label:row.title,terminal:Boolean(row.terminal)}));
   if (data('briefs')) S.briefs=data('briefs').map(row=>({
-    id:id(row.id),dealId:id(row.deal_id),template:'Бриф · v'+Number(row.revision),
+    id:id(row.id),dealId:id(row.deal_id),template:row.template||'Бриф',revision:Number(row.revision),
     goal:row.scope,status:row.approved_at?'Согласован':'Черновик',approved:Boolean(row.approved_at),
   }));
   if (data('invoices')) S.docs=data('invoices').map(row=>({
@@ -170,10 +173,11 @@ export function applyData(result) {
     id:id(row.id),title:'Новая заявка',text:row.name,date:iso(row.created),read:Boolean(row.read_at),
   }));
   if (data('partners')) S.partners=data('partners').map(row=>({
-    id:id(row.id),name:row.name,code:row.code,active:Boolean(row.active),requests:Number(row.referrals),
+    id:id(row.id),name:row.name,code:row.code,active:Boolean(row.active),requests:Number(row.referrals),orders:Number(row.orders||0),
   }));
+  if(data('notices'))S.notices=data('notices');
   if (data('users')) S.accounts=data('users').map(row=>({
-    id:id(row.id),name:row.name,email:row.email,status:'Зарегистрирован',
+    id:id(row.id),name:row.name,number:row.accountNumber,email:row.email,inquiries:Number(row.inquiries||0),memberships:Number(row.memberships||0),status:'Зарегистрирован',
     role:row.role==='admin'?'owner':row.role==='manager'?'manager':'customer',date:iso(row.created),
   }));
   if (data('mail')) S.mail=data('mail').map(row=>({
@@ -195,7 +199,7 @@ export function applyData(result) {
     const done=detail?milestones.filter(step=>step.approved_at).length:Number(row.completed_count??0);
     const domain=detail?.infrastructure.find(item=>item.kind==='domain');
     const hosting=detail?.infrastructure.find(item=>item.kind==='hosting');
-    return {id:id(row.id),title:row.title,clientId:id(detail?.project.client_id),clientName:row.client_name,
+    return {id:id(row.id),title:row.title,clientId:id(detail?.project.client_id||row.client_id),clientName:row.client_name,
       created:iso(row.created),milestones,documents:detail?.documents||[],details:detail,
       invoiceId:id(detail?.documents[0]?.id), progress: Math.round(done/6*100),
       stage:projectStages[done].id,boardStage:id(row.board_status)||(done===6?'done':'active'),version:Number(row.board_version||0),

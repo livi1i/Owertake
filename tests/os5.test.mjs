@@ -169,7 +169,7 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
 test('OS5 migration is additive, repeatable and preserves public content and original records',()=>{
   const db=database();
   db.sqlite.exec("INSERT INTO content VALUES ('public','{}'); INSERT INTO leads(id,name,contact,service,description,created) VALUES('legacy','Name','Contact','Site','Description','2026-11-25')");
-  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql','0007_os5_deal_access.sql','0008_os5_document_archive.sql']
+  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql','0007_os5_deal_access.sql','0008_os5_document_archive.sql','0009_os5_inbox.sql']
     .map(name=>readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8')).join('\n');
   db.sqlite.exec(migration);
   db.sqlite.exec(migration);
@@ -374,7 +374,8 @@ test('OS5 links original request, unique customer, approved brief, price snapsho
   assert.equal((await os('overview')).data.counts.received,0);
   assert.equal((await os('projects')).data.projects.length,0);
   assert.equal((await os('deals/'+deal+'/project','POST',{})).status,409);
-  const brief=(await os('briefs','POST',{dealId:deal,scope:'A responsive site with one contact form'})).data.id;
+  const brief=(await os('briefs','POST',{dealId:deal,template:'Лендинг',scope:'A responsive site with one contact form'})).data.id;
+  assert.equal((await os('briefs')).data.items.find(b=>b.id===brief).template,'Лендинг');
   const lines=[{code:'P26-7',quantity:2,unitAmount:1}];
   assert.equal((await os('quotes','POST',{briefId:brief,lines})).status,409);
   assert.equal((await os('briefs/'+brief+'/approve','POST',{basis:'Client approval recorded'})).status,200);
@@ -472,6 +473,9 @@ test('OS5 links original request, unique customer, approved brief, price snapsho
   const verifyRefund=id=>os('payments/'+id+'/verify','POST',{basis:'Checked against test bank refund'});
   assert.equal((await verifyRefund(partRefund.data.id)).status,200);
   assert.equal((await os('overview')).data.counts.received,555000);
+  assert.equal((await os('partners')).data.items[0].orders,1);
+  const report=(await os('analytics')).data;
+  assert.equal(report.days.reduce((n,d)=>n+d.registrations,0),2);
   const excessiveRefund=await refund(600000,'bank-refund-2');
   assert.equal(excessiveRefund.status,201);
   assert.equal((await verifyRefund(excessiveRefund.data.id)).status,409);
@@ -479,4 +483,35 @@ test('OS5 links original request, unique customer, approved brief, price snapsho
   const audit=(await os('audit')).data.items;
   assert.equal(audit.filter(event=>event.action==='converted').length,1);
   assert.equal(audit.filter(event=>event.action==='verified').length,2);
+});
+
+test('Office: private notices, all recipients, read state, support access and linked leads', async t=>{
+  const {account,db}=await fixture(t);
+  const a=await account('owner@example.test','admin'),b=await account('bob@example.test'),c=await account('eve@example.test');
+  const post={title:'Домен',message:'Проверьте дату',target:b.id};
+  assert.equal((await c.os('notices','POST',post)).status,403);
+  assert.equal((await c.os('account-view/'+b.id)).status,403);
+  assert.equal((await c.os('mailbox/site')).status,403);
+  assert.equal((await a.os('notices','POST',{...post,target:'all'})).status,400);
+  const notice=await a.os('notices','POST',post);
+  assert.equal(notice.status,201);
+  assert.equal((await c.os('notices')).data.items.length,0);
+  assert.equal((await b.os('notices')).data.items.length,1);
+  await b.os('notices/'+notice.data.id+'/read','POST',{});
+  assert.ok((await b.os('notices')).data.items[0].seen);
+  assert.equal((await a.os('notices','POST',{...post,target:'all',confirm:true})).status,201);
+  assert.equal((await c.os('notices')).data.items.length,1);
+  const lead={name:'Bob',contact:'bob@example.test',accountId:b.id,consent:true,service:'CRM'};
+  assert.equal((await a.os('requests','POST',lead)).status,201);
+  assert.equal((await a.os('account-view/'+b.id)).data.leads.length,1);
+  assert.equal((await a.os('account-view/'+c.id)).data.leads.length,0);
+  assert.equal((await a.os('users')).data.items.find(x=>x.id===b.id).inquiries,1);
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) n FROM os5_audit WHERE action='support-view'").get().n,2);
+});
+test('Office: cash forecast, refunds, empty period', async()=>{
+  const {projection,sums,chart}=await import('../src/os5/outlook.js');
+  assert.equal(sums([{received:15000},{received:-5000}]).received,10000);
+  assert.deepEqual(projection(10000,20,5000,25),{receipts:12000,result:4000});
+  assert.equal(projection(-2000,0,500,10).result,-2500);
+  assert.doesNotMatch(chart([{day:'2026-12-12',received:0}]),/NaN|Infinity/);
 });

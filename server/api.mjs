@@ -97,7 +97,8 @@ export async function api(req, env) {
     ).results;
   try {
     const requestLimit = req.method!=='POST'?20000:
-      path==='/api/document-share'||/^\/api\/leads\/[\w-]+\/attachments$/.test(path)||/^\/api\/os5\/document-flow\/[\w-]+\/signed$/.test(path)?1_410_000:
+      /^\/api\/leads\/[\w-]+\/attachments$/.test(path)?2_810_000:
+      path==='/api/document-share'||/^\/api\/os5\/document-flow\/[\w-]+\/signed$/.test(path)?1_410_000:
       os5Request.test(path)&&/\/(issue|signed|render)$/.test(path)?710000:20000;
     if (!["GET", "HEAD"].includes(req.method)) {
       if (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
@@ -142,7 +143,7 @@ export async function api(req, env) {
           ? Math.round(Number(configured)*100) : item.minor;
         return [item.code,{...item,minor}];
       }));
-      try {return await os5(req,path,user,body,db,prices,{fail,text,hex,json,documentRuntime:env.OS5_DOCFLOW});}
+      try {return await os5(req,path,user,body,db,prices,{fail,text,hex,json,mailRuntime:env.OS5_MAIL,documentRuntime:env.OS5_DOCFLOW});}
       catch(error){ return os5Error(error,json); }
     }
     const requireUser = () => {
@@ -238,7 +239,7 @@ export async function api(req, env) {
         ORDER BY json_extract(data,'$.created') DESC`,lead.id,Number(staff))).map(r=>meta(JSON.parse(r.data)))});
       if(leadRoute&&req.method==='POST'){
         await rate('attachments',25);const filename=body.filename;
-        const internal=staff&&body.internal===true,max=internal?1048576:524288;
+        const internal=staff&&body.internal===true,max=internal?2097152:524288;
         if(typeof filename!=='string'||filename.length>120||!filename.trim()||/[\/\\\x00-\x1f\x7f]/.test(filename))fail('Укажите корректное имя файла');
         if(typeof body.base64!=='string'||body.base64.length>4*Math.ceil(max/3)||body.base64.length%4||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.base64))fail('Некорректные данные файла');
         if(btoa(atob(body.base64))!==body.base64)fail('Некорректные данные файла');const bytes=Uint8Array.from(atob(body.base64),c=>c.charCodeAt(0));if(!bytes.length||bytes.length>max)fail('Проверьте размер файла');
@@ -394,7 +395,9 @@ export async function api(req, env) {
       } else {
         await run(sql,...args);await recordConsent(id,'inquiry');
       }
-      return json({id,reference:'EW-'+id.replaceAll('-','').slice(0,12).toUpperCase().match(/.{4}/g).join('-')});
+      const reference='EW-'+id.replaceAll('-','').slice(0,12).toUpperCase().match(/.{4}/g).join('-');
+      try{await env.SEND_LEAD?.({reference,name,contact,service,description})}catch{console.warn('Lead notification failed')}
+      return json({id,reference});
     }
     if (path === "/api/leads" && req.method === "GET") {
       requireUser();

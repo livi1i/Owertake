@@ -657,3 +657,214 @@ body :is(h1,h2,h3,h4,h5,h6,.card-title,.metric-value) {
  .lead-quick strong {width:100%}
  .lead-quick .btn {flex:auto}
 }
+
+
+/* Office controls */
+.app [hidden],form [hidden]{display:none!important}
+.office-grid,.office-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:16px;margin:16px 0}
+.office-grid>* {min-width:0;overflow-wrap:anywhere}
+.office-grid h3,.office-outlook h2,.office-note h3{font-size:clamp(16px,1.3vw,21px);line-height:1.3;margin:6px 0 12px}
+.office-outlook{display:grid;gap:16px;margin-block:18px}
+.office-outlook .card-head{flex-wrap:wrap;gap:10px}
+.office-outlook .select{width:min(100%,340px)}
+.office-outlook .card{min-width:0}
+.office-plot{color:#496880;font-size:12px}
+.office-plot svg{width:100%;display:block;max-height:285px}
+.office-totals{background:linear-gradient(118deg,#032047,#005875);border-radius:20px;color:#e6f9ff;padding:22px;line-height:1.5}
+.office-totals strong{display:block;font-size:clamp(18px,2vw,30px);letter-spacing:-.035em;color:#a5ffdb;overflow-wrap:anywhere}
+.office-outlook output{color:#006d80;font-weight:700}
+.office-outlook details summary{cursor:pointer;padding:14px 0;color:#005c80}
+.office-note{border-top:1px solid var(--line);padding:16px 0}
+.office-note p,.office-message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.office-check{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+body :is(.app,.form-grid) input:is([type=checkbox],[type=radio],[type=range]){accent-color:#007590}
+.office-check input[type=checkbox]{appearance:none;width:42px;height:24px;border:1px solid #80a7bf;border-radius:20px;background:#c3d8e5;cursor:pointer;flex:none;margin:0}
+.office-check input[type=checkbox]:checked{background:linear-gradient(118deg,#0077aa,#008677);border-color:#007680}
+.office-check input[type=checkbox]::before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 2px 4px #00344740;margin:2px}
+.office-check input:checked::before{transform:translateX(18px)}
+body input[type=range]{appearance:none;width:100%;min-height:44px;background:transparent;cursor:pointer}
+body input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:20px;background:linear-gradient(90deg,#057aaa,#14dbb5)}
+body input[type=range]::-webkit-slider-thumb{appearance:none;background:#073650;border:3px solid #a2ffe2;box-shadow:0 2px 6px #07365038;border-radius:50%;width:22px;height:22px;margin-top:-7px}
+body input[type=range]::-moz-range-track{height:7px;border-radius:20px;background:linear-gradient(90deg,#057aaa,#14dbb5)}
+body input[type=range]::-moz-range-thumb{background:#073650;border:3px solid #a2ffe2;border-radius:50%;width:18px;height:18px}
+body .input[type=date]{border-radius:14px;background:#edf9ff;color:#063553;min-height:46px;font:inherit;min-width:0}
+body .input[type=date]::-webkit-calendar-picker-indicator{padding:7px;background-color:#a9ffdf;border-radius:10px;cursor:pointer}
+body :is(.office-check input,input[type=range],.sales-switch button):focus-visible{outline:3px solid #0085be;outline-offset:3px}
+form[data-form$=request] .field:has(input:required) label{font-weight:700;color:#005978}
+form[data-form$=request] input:required:valid{border-color:#169c8c}
+form[data-form$=request] input:user-invalid{border-color:#b3364c}
+@media(max-width:620px){.office-totals{padding:16px;gap:10px}.office-totals>div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.office-grid{grid-template-columns:1fr}.office-outlook .select{font-size:13px}}
+
+
+/* Общие элементы CRM, включая окна поверх рабочей области. */
+@media (forced-colors:none){
+  html,body,body * {scrollbar-color:#1683ab #dcf1f8;scrollbar-width:thin}
+  body .sidebar,body .sidebar * {scrollbar-color:#53d8dc #063854}
+  @supports selector(::-webkit-scrollbar) {
+    html,body,body *,body .sidebar,body .sidebar * {scrollbar-color:auto;scrollbar-width:auto}
+    ::-webkit-scrollbar{width:10px;height:10px}
+    ::-webkit-scrollbar-button{display:none;width:0;height:0}
+    ::-webkit-scrollbar-corner{background:transparent}
+    ::-webkit-scrollbar-track{background:#d5edf76b;border-radius:20px}
+    ::-webkit-scrollbar-thumb{background:linear-gradient(155deg,#15bcae,#0876ae) padding-box;border:2px solid transparent;border-radius:20px;min-height:38px;min-width:38px}
+    ::-webkit-scrollbar-thumb:hover{background:linear-gradient(145deg,#03877d,#054d80) padding-box}
+    .sidebar::-webkit-scrollbar-thumb,.sidebar *::-webkit-scrollbar-thumb{background:linear-gradient(#86ffe0,#28badb) padding-box}
+  }
+  body input[type=checkbox]:not(.office-check input),body input[type=radio]{
+    appearance:none;display:inline-grid;place-content:center;flex:none;width:20px;height:20px;min-height:20px;padding:0;border-radius:6px;border:1.5px solid #6097ac;background:#f2fcff;cursor:pointer;vertical-align:middle}
+  body input[type=radio]{border-radius:50%}
+  body input:is([type=checkbox],[type=radio]):checked:not(.office-check input){background:linear-gradient(135deg,#0461a0,#008979);border-color:transparent}
+  body input[type=checkbox]:checked:not(.office-check input)::after{content:'';width:10px;height:5px;border:solid white;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+  body input[type=radio]:checked::after{content:'';width:8px;height:8px;background:white;border-radius:50%}
+  body :is(.switch,.office-check input[type=checkbox]){width:46px;height:26px;padding:3px;display:inline-flex;align-items:center;background:#c0dbe7;box-shadow:inset 0 0 0 1px #73a2b6;border:0;border-radius:18px}
+  body :is(.switch.on,.office-check input[type=checkbox]:checked){background:linear-gradient(115deg,#064673,#008c95);box-shadow:inset 0 0 0 1px #05647c}
+  body :is(.switch,.office-check input[type=checkbox])::before{margin:0;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 2px 4px #042c4840}
+  body :is(.switch.on,.office-check input[type=checkbox]:checked)::before{transform:translateX(20px);background:#a4ffe1}
+  body input[type=range]{margin:0;--rail:linear-gradient(to right,#0463a3,#00ada1 var(--fill,0%),#c1deeb var(--fill,0%))}
+  body input[type=range]::-webkit-slider-runnable-track{background:var(--rail);height:8px}
+  body input[type=range]::-moz-range-track{background:var(--rail);height:8px}
+  body :is(input,button,select,summary):focus-visible{outline:3px solid #0586ba;outline-offset:3px}
+}
+body .workspace .tabs,body .modal .tabs{flex-wrap:wrap;max-width:100%;overflow:visible;height:auto;gap:3px}
+body .workspace .tabs button{white-space:normal;line-height:1.3;height:auto;min-height:36px}
+body .workspace :is(.card,.page-head,.grid>*,.card-head>*,.row>*,.office-grid>*),body .main{min-width:0}
+body .workspace .card-head{flex-wrap:wrap;gap:10px}
+body .workspace .table-wrap{overscroll-behavior-inline:contain}
+body .workspace .table-wrap [hidden]{display:none!important}
+.crm-filter{display:flex;align-items:center;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+.crm-filter input.input{flex:1 1 175px;max-width:440px;min-width:0}
+.crm-filter output{color:#325a72;font-size:13px}
+.crm-order{display:inline-flex;align-items:center;gap:5px;text-align:left;font:inherit;color:inherit;padding:5px 0;background:none;border:0;cursor:pointer}
+.crm-order:after{content:'↕';color:#5286a0}
+th[aria-sort=ascending] .crm-order:after{content:'↑';color:#006e86}
+th[aria-sort=descending] .crm-order:after{content:'↓';color:#006e86}
+body .office-plot{position:relative;margin-top:16px}
+body .office-plot svg{max-height:260px;width:100%;overflow:visible}
+.office-plot .day-hit:hover,.office-plot .day-hit:focus{fill:#068cb522;outline:none}
+.office-plot output{display:block;min-height:24px;text-align:center;font-size:14px;font-weight:650}
+.office-outlook .office-grid label{line-height:1.55;font-weight:600}
+.office-outlook .office-grid output{float:right;padding:1px 8px;background:#c5f6ea;border-radius:12px}
+.office-outlook .office-grid input:not([type=range]){display:block;margin-top:6px}
+body .office-outlook .office-totals{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+body .office-totals strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body .office-outlook details[open]{max-height:340px;overflow:auto}
+.crm-report .metric-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.crm-report .metric{min-height:0;padding:13px}
+.crm-report .metric .list-round,.crm-report .metric svg{display:none}
+.crm-report .metric *{overflow-wrap:anywhere}
+.crm-report .metric .metric-value{font-size:clamp(18px,2vw,28px)}
+.crm-quick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.crm-quick[hidden]{display:none}
+body .office-check{line-height:1.35}
+body .office-check:has(input:disabled){opacity:.66}
+body .workspace .input[type=search]{border-radius:14px}
+@media(max-width:1000px){
+ .crm-report .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .crm-report .metric{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+ body .crm-report .metric>*{margin:0}
+ body .crm-report .metric> :last-child{display:none}
+}
+@media(max-width:540px){
+ body .office-outlook .office-grid{grid-template-columns:1fr}
+ body .workspace .tabs{width:100%}
+ body .workspace .tabs button{flex:1 1 auto;min-height:40px}
+ body .workspace :is(input,select,textarea){font-size:16px}
+ body .workspace .card{max-width:100%}
+ .crm-filter{gap:8px}
+}
+
+body .workspace :is(.pipeline-lane,.pipeline-card,.guide-lesson,.nav-item)[hidden],body .nav-item[hidden],body .crm-report .metric-symbol{display:none!important}
+body .workspace input[type=range]:focus-visible{outline:0}
+body input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #036486,0 0 0 6px #59e6db5e}
+body input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px #036486}
+body .office-plot svg{overflow:hidden}
+body .crm-report .office-outlook .card-head .select{flex:1 1 155px;width:auto}
+body .crm-report .office-outlook .card-head [data-period]{flex:0 0 125px}
+body .crm-report .office-outlook .card-head h2{flex:1 1 100%}
+body .workspace .office-grid h3{overflow-wrap:anywhere}
+@media(forced-colors:active){body .workspace input[type=range]:focus-visible{outline:2px solid Highlight}}
+.crm-stage{margin-block:14px;font-size:14px}
+.crm-gauge{margin:8px 0;min-width:65px;height:7px;border-radius:20px;background:#267c9e20}
+.crm-gauge i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#007bb7,#12caa7)}
+.office-totals .crm-gauge{background:#ffffff24}
+.office-totals .crm-gauge i{background:linear-gradient(90deg,#38b8ed,#9bffcf)}
+.office-totals>div:nth-child(2) .crm-gauge i{background:#c1b9fe}
+body .office-outlook [data-cursor]{display:block;text-align:center;font-size:14px;font-weight:650;min-height:24px}
+@media(max-width:760px){
+  html:has(.mobile-dock){scroll-padding-bottom:105px}
+  body .workspace{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+}
+.sidebar .branding .brand-sub{font-size:12px;letter-spacing:.035em;font-weight:600;line-height:1.3;text-transform:none}
+body .app .main,.workspace .grid,.workspace .table-wrap,.workspace .metric,.workspace .setting-split,.form-grid>*{min-width:0}
+body .workspace :is(.list-item,.head-actions,.form-actions,.pipeline-toolbar){flex-wrap:wrap}
+body :is(.workspace,.modal) :is(.list-item>div,.field,.btn,.tag,.office-grid>*,.switch-row>div){min-width:0;overflow-wrap:anywhere}
+body .modal :is(.field,.form-grid,textarea,input:not([type=checkbox],[type=radio]),select){max-width:100%}
+body .modal-cover{height:100dvh;overflow-y:auto}
+body .modal{max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+body .mobile-dock{bottom:max(8px,env(safe-area-inset-bottom));padding-bottom:6px}
+@media(min-width:831px) and (max-width:1100px){
+ body:not(.layout-top) .sidebar{width:208px;padding-inline:10px}
+ .sidebar .nav-item{padding-inline:10px}
+ .workspace .setting-split,.workspace .grid.equal,.workspace .grid.two,.workspace .grid.three{grid-template-columns:minmax(0,1fr)}
+ .topbar .top-search .kbd{display:none}
+ body .topbar{padding-inline:16px}
+}
+@media(max-width:830px){
+ body .topbar{gap:6px;padding-inline:clamp(8px,2vw,16px)}
+ body .topbar .top-right{gap:4px;min-width:0}
+ body .mobile-dock .btn{flex:1 1 0;min-width:0;min-height:46px;padding:4px 1px;font-size:clamp(9px,2.5vw,12px);white-space:normal}
+ body .workspace .grid.two,body .workspace .grid.three{grid-template-columns:minmax(0,1fr)}
+ body .workspace{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+}
+@media(max-width:540px){
+ body .modal-cover{padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+ body .modal{width:100%;max-height:calc(100dvh - 18px - env(safe-area-inset-bottom));padding:16px}
+ body .modal .form-grid,body .workspace .form-grid{grid-template-columns:minmax(0,1fr)}
+ body .modal .form-actions{flex-wrap:wrap;gap:8px}
+ body .modal .btn,body .workspace .head-actions .btn{min-height:44px;white-space:normal;max-width:100%}
+ body .workspace .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .workspace .metric-value{overflow-wrap:anywhere}
+ body .workspace .card-head{align-items:flex-start}
+}
+@media(max-width:380px){
+ body .topbar .avatar-btn>span:nth-child(2),body .topbar .avatar-btn>.icon{display:none}
+ body .topbar .avatar-btn{padding:4px}
+ body .topbar .workspace-logo .logo{font-size:15px}
+ body .mobile-dock{width:calc(100vw - 10px);gap:0;padding-inline:2px}
+ body .mobile-dock .btn{font-size:9px}
+ body .workspace .metric{padding:12px}
+ body .workspace .metric-label{padding-inline-end:0}
+ body .workspace .metric-symbol{display:none}
+ body .workspace .metric-value{font-size:19px}
+}
+@media(min-width:2200px){
+ body{--crm-scale:1.25;zoom:var(--crm-scale)}
+}
+@media(min-width:3000px){
+ body{--crm-scale:1.65;zoom:var(--crm-scale)}
+}
+@media(min-width:3800px){
+ body{--crm-scale:2;zoom:var(--crm-scale)}
+}
+@media(min-width:2200px){
+ body .app{min-height:calc(100dvh / var(--crm-scale))}
+ body:not(.layout-top) .sidebar,body .modal-cover{height:calc(100dvh / var(--crm-scale))}
+ body .modal{max-height:calc(100dvh / var(--crm-scale) - 36px)}
+}
+
+/* Keep the corner highlight within the metric for narrow cards. */
+body .workspace .metric::after{inset:auto 0 0 auto;pointer-events:none;width:73px;height:56px;background:radial-gradient(circle 65px at 65px 65px,#e1f2ff,transparent 70%);z-index:0}
+body .workspace .metric>div{z-index:1}
+@media(max-width:350px){
+ body .topbar .workspace-logo .logo{font-size:13px;gap:3px}
+ body .topbar .top-right{gap:2px}
+ body .topbar :is(.top-search,.icon-btn,.avatar-btn){min-width:36px;width:36px;padding-inline:3px}
+ body .topbar{padding-inline:5px;gap:2px}
+}
+@media(max-width:350px){
+ body .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;padding-inline:5px 16px}
+ body .topbar .workspace-topbrand{min-width:0}
+ body .topbar .top-right{display:grid;grid-template-columns:repeat(4,36px)}
+ body .topbar .avatar-btn .avatar{width:28px;height:28px;flex:none}
+ body .mobile-dock{width:calc(100% - 12px)}
+}

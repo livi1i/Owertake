@@ -38,6 +38,7 @@ export async function registerWithEmail({db,env,path,body,rate,one,run,password}
       db.prepare("DELETE FROM content WHERE id=? AND json_extract(data,'$.tokenHash')=?").bind(key,tokenHash),
     ]);
     if(!(insert.meta?.changes ?? insert.changes))return respond({error:'Не удалось завершить регистрацию. Войдите или запросите новый код.'},409);
+    try{await env.SEND_WELCOME?.({to:email,name:draft.name})}catch{console.warn('Welcome email failed')}
     return respond({ok:true});
   }
 

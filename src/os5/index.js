@@ -7,6 +7,10 @@ import {documentWorkspace} from './document-flow.js';
 import {showSharedDocument} from './shared-document.js';
 import {LEGAL_VERSION} from '../lib/consent-version.ts';
 
+document.addEventListener('pointerover',event=>{const point=event.target.closest('[data-point]');if(point)point.closest('[data-plot]').querySelector('[data-cursor]').value=point.dataset.point});
+import {recalculate} from './outlook.js';
+document.addEventListener('input',e=>recalculate(e.target,S.analytics?.days||[]));
+import {officeAction,menuPreset,saveNav,places} from './office.js';
 bindTypography(document.body);
 
 const managerPages=['overview','guide','requests','deals','projects','client-service','service-requests','support','infrastructure','settings'];
@@ -52,8 +56,8 @@ function showError(error) {
 let latestRead=0;
 async function refresh() {
   const read=++latestRead;
-  const result=await pageData(ui.page);
-  if (owner()&&ui.page!=='notifications') result.notifications=await os('notifications');
+  const [result,notifications]=await Promise.all([pageData(ui.page),owner()&&ui.page!=='notifications'?os('notifications'):null]);
+  if(notifications)result.notifications=notifications;
   if (read!==latestRead) return;
   const currentBoard=document.querySelector('.pipeline-board');
   const boardOffset=currentBoard?.scrollLeft??0;
@@ -65,7 +69,7 @@ async function refresh() {
 function accountRows() {
   const {esc,icon}=view;
   return `<div class="account-row account-current"><span class="avatar">${esc(S.profile.name.slice(0,1))}</span>
-    <span class="account-identity"><b>${esc(S.profile.name)}</b><small>${esc(S.profile.email)}</small></span>${icon('check')}</div>
+    <span class="account-identity"><b>${esc(S.profile.name)}</b><small>№${S.accountNumber} · ${esc(S.profile.email)}</small></span>${icon('check')}</div>
     <div class="divider"></div>
     <button type="button" class="account-row" data-action="accountSwitch">${icon('users')}<span>Сменить аккаунт</span></button>
     <button type="button" class="account-row" data-action="accountCreate">${icon('plus')}<span>Добавить аккаунт</span></button>
@@ -79,7 +83,7 @@ function overview() {
   const steps=S.dealStages.map(stage=>({label:stage.label,value:S.deals.filter(deal=>deal.stage===stage.id).length}));
   const top=Math.max(1,...steps.map(step=>step.value));
   return '<section class="workspace-masthead" data-workspace-background="services">'+head('Рабочий стол','Заявки, сделки, проекты и задачи команды.',
-    btn(icon('plus')+' Новый лид','add:request','primary'))+
+    (owner()?btn('Аналитика','go:analytics','soft')+btn(icon('plus')+' Новый лид','add:request','primary'):'') )+
     '</section><div class="metric-grid">'+metric('Лиды',owner()?'Входящие обращения':'Ваши обращения',S.requests.length,'inbox')+
     metric('Открытые сделки','Перейти в воронку',S.counts.deals??S.deals.filter(deal=>!['won','lost'].includes(deal.stage)).length,'deal')+
     metric('Активные проекты','Этапы и согласования',S.counts.projects??S.projects.length,'folder','green')+
@@ -96,7 +100,7 @@ function overview() {
         (deal?btn('К сделке','taskDeal:'+deal.id,'soft sm'):'')+'</div>';
     }).join('')||'<div class="empty">Нет открытых задач</div>')+'</div></div>'+
     '<div class="grid equal"><div class="card"><div class="card-head"><h3 class="card-title">Продажи — путь к заказу</h3>'+btn('Открыть воронку','go:deals','soft sm')+'</div>'+
-    (steps.some(step=>step.value)?'<div class="mini-chart">'+steps.map(step=>'<i title="'+esc(step.label+': '+step.value)+'" style="height:'+(step.value/top*100)+'%"></i>').join('')+'</div>':'<div class="empty">Пока нет сделок для диаграммы</div>')+
+    (steps.some(step=>step.value)?steps.map(step=>'<div class="crm-stage"><div class="row between"><span>'+esc(step.label)+'</span><b>'+step.value+'</b></div><div class="crm-gauge"><i style="width:'+step.value/top*100+'%"></i></div></div>').join(''):'<div class="empty">Пока нет сделок для диаграммы</div>')+
     '</div><div class="card"><div class="card-head"><h3 class="card-title">История действий</h3>'+btn('Уведомления','go:notifications','soft sm')+'</div>'+(rawEvents()||'<div class="empty">Нет событий</div>')+'</div></div>';
 }
 const todayInMoscow=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -112,7 +116,7 @@ function maintenanceTable() {
     const used=Number(plan.used_minutes);
     return '<tr><td>'+(ui.clientPortal?'<b>'+title+'</b>':btn(title,'maintenanceDetail:'+plan.id,'sm'))+
       '</td><td><b>'+esc(plan.client_name)+'</b><br>'+esc(plan.project_title)+'</td><td>'+duration(plan.monthly_minutes)+
-      '</td><td>'+duration(used)+(used>plan.monthly_minutes?' '+tag('Сверх лимита','peach'):'')+'</td><td>'+
+      '</td><td>'+duration(used)+'<div class="crm-gauge"><i style="width:'+Math.min(100,100*used/Math.max(1,plan.monthly_minutes))+'%"></i></div>'+(used>plan.monthly_minutes?' '+tag('Сверх лимита','peach'):'')+'</td><td>'+
       (plan.active?tag('Активно','green'):tag('На паузе','gray'))+'</td></tr>';
   }));
 }
@@ -224,15 +228,15 @@ function leadFields(row={}) {
   const custom=!!selected&&!requestOptions.includes(selected);
   const linked=owner()&&!row.dealId&&S.clients.length?
     selection('Карточка клиента','clientId',opts(S.clients,'name'),row.clientId||''):'';
-  return field('Имя заказчика','name',row.name||'','text','required maxlength="80"')+
-    field('Контакт','contact',row.contact||'','text','required maxlength="200"')+
+  return field('Имя заказчика · обязательно','name',row.name||'','text','required maxlength="80"')+
+    field('Телефон, почта или Telegram · обязательно','contact',row.contact||'','text','required maxlength="200"')+
     `<details class="lead-direction full"><summary><span>Направление <small>необязательно</small></span>
       <strong data-direction-value>${esc(custom?'Другая задача':selected||'Выберите направление')}</strong>${icon('chevron','sm')}</summary>
       <fieldset><legend class="sr-only">Направление лида</legend>${[['','Без направления'],...requestOptions.map(value=>[value,value]),['custom','Другая задача']]
         .map(([value,label])=>`<label><input type="radio" name="serviceOption" value="${esc(value)}"
         ${value===(custom?'custom':selected)?'checked':''}> <span>${esc(label)}</span></label>`).join('')}</fieldset></details>`+
     `<div class="full" data-lead-custom ${custom?'':'hidden'}>${field('Как назвать задачу','customService',custom?row.service:'','text','maxlength="100" '+(custom?'required':''))}</div>`+
-    textarea('Описание задачи','description',row.description||'')+
+    textarea('Описание задачи · необязательно','description',row.description||'')+
     (linked?`<details class="full lead-direction" ${row.clientId?'open':''}><summary>Привязать существующего клиента</summary>${linked}</details>`:'');
 }
 function add(type,preset='') {
@@ -248,7 +252,7 @@ function add(type,preset='') {
   if (type==='membership') return form(type,'Предоставить доступ к проекту',choice('Проект','projectId',S.projects,preset)+
     choice('Пользователь','userId',S.accounts.filter(row=>row.role==='customer'),'','email')+textarea('Основание проверки полномочий','basis'));
   if (type==='mail') return form(type,'Новое письмо',field('Получатель','to','','email','required')+field('Тема','subject',preset,'text','required')+
-    textarea('Текст письма','body'),{label:'Сохранить черновик',desc:'Отправка станет доступна после подключения почтового сервиса.'});
+    textarea('Текст письма','body'),{label:'Сохранить черновик',desc:'Черновик сохраняется в CRM. Перед отправкой можно выбрать ящик.'});
   view.formOpen(type,'',type==='deal'?{clientId:preset}:type==='support'?{projectId:preset||ui.activeProject,
     oneOff:['service-requests','client-requests'].includes(ui.page)}:type==='brief'?{template:preset||'Сайт'}:{});
 }
@@ -274,13 +278,15 @@ async function detail(type,key) {
           'Для запуска выпустите договор, проверьте подписи и сверьте аванс, если он предусмотрен.')+'</p>')+'</div>'+
       (next?btn('Перейти к этапу «'+esc(next.label)+'»','advanceDeal:'+key+':'+next.id,'primary sm'):
         deal.projectId?btn('Открыть проект','linkedProject:'+deal.projectId,'primary sm'):'')+'</section>';
-    const access=owner()?await os('deals/'+key+'/access'):null;
+    const access=owner()&&S.docflowAvailable?await os('deals/'+key+'/access'):null;
     const accessCard=access?'<section class="card"><div class="card-head"><h3 class="card-title">Доступ клиента к документам</h3>'+
       btn('Привязать аккаунт','grantDealAccess:'+key,'soft sm')+'</div>'+
       (access.items.length?access.items.map(row=>'<div class="list-item"><div><b>'+esc(row.name)+'</b><small>'+esc(row.email)+'</small></div>'+
         btn('Отозвать','revokeDealAccess:'+key+':'+id(row.user_id),'soft sm')+'</div>').join(''):
         '<p class="muted">Подтвердите аккаунт клиента, чтобы выпущенные договоры и счета появились в его кабинете до запуска проекта.</p>')+'</section>':'';
-    const body=workflow+followUpBar(S.requests.find(r=>r.dealId===key),key)+display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[])])+
+    const linkedFiles=deal.requestId&&owner()?(await request('leads/'+deal.requestId+'/attachments')).attachments.filter(f=>!f.archived):[];
+    const folder=deal.requestId&&owner()?'<section class="card"><div class="card-head"><h3>Материалы сделки</h3>'+btn('Добавить документ','leadFile:'+deal.requestId,'soft sm')+'</div><p class="muted">Общие файлы с лидом. Подпись и оплату проверяйте в документах отдельно.</p>'+linkedFiles.map(f=>'<p><a href="/api/attachments/'+id(f.id)+'">'+esc(f.filename)+'</a></p>').join('')+'</section>':'';
+    const body=workflow+folder+followUpBar(S.requests.find(r=>r.dealId===key),key)+display([['Название',deal.title],['Клиент',get('clients',deal.clientId)?.name||deal.clientName],['Смета',quote?money(quote.total):'Не рассчитана'],...(doc?[['Ранее оформленный документ',doc.number]]:[])])+
       (briefs.length?'<div class="card">'+table(['Бриф','Статус'],briefs.map(row=>'<tr><td>'+btn(row.template,'detail:brief:'+row.id,'sm')+'</td><td>'+tag(row.status)+'</td></tr>'))+'</div>':'')+
       accessCard+actions(owner()?btn('Бриф','newBrief:'+key,'soft'):'',owner()?btn('Смета','newQuote:'+key,'soft'):'',
         deal.stage!=='won'?btn('Перенести','chooseStage:deals:'+key,'soft'):'',
@@ -295,7 +301,7 @@ async function detail(type,key) {
     const [{links,archivedLinks,events},{attachments},{messages}]=await Promise.all([os('requests/'+key+'/materials'),request('leads/'+key+'/attachments'),
       request('leads/'+key+'/messages')]);
     const date=value=>new Date(value).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Moscow'});
-    const eventNames={created:'Лид создан',updated:'Карточка обновлена',assigned:'Ответственный изменён',
+    const eventNames={'framework-draft':'Сформирован рамочный договор 10.27',created:'Лид создан',updated:'Карточка обновлена',assigned:'Ответственный изменён',
       stage:'Этап изменён',converted:'Лид переведён в сделку','link-added':'Ссылка добавлена','link-archived':'Ссылка в архиве','link-restored':'Ссылка восстановлена'};
     const linksList=links.map(link=>`<li><div><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.title)}</a>
       <small>${esc(new URL(link.url).hostname)}</small></div>${btn('В архив','leadArchiveLink:'+key+':'+link.id,'sm soft')}</li>`).join('');
@@ -313,7 +319,7 @@ async function detail(type,key) {
       followUpBar(row,row.dealId)+actions(row.stage==='new'?btn('Связались','contacted:'+key,'primary'):'',row.dealId&&(owner()||get('deals',row.dealId))||owner()&&row.stage==='qualified'?btn(row.dealId?'Открыть сделку':'В сделки','requestToDeal:'+key,'primary'):'',
         row.dealId?'':btn('Перенести','chooseStage:requests:'+key,'soft'),
         mayAssignLead(row)?btn(row.ownerId?'Сменить ответственного':'Назначить ответственного','assignLead:'+key,'soft'):'',
-        btn('Редактировать','edit:request:'+key,'soft'),flow.action('lead',key))+
+        btn('Редактировать','edit:request:'+key,'soft'),(S.framework?btn('Рамочный 10.27','framework:'+key,'soft'):'')+flow.action('lead',key))+
       `<div class="lead-detail-grid"><section class="card"><h3>Данные лида</h3>${display([['Контакт',row.contact],['Услуга',row.service],
         ['Описание',row.description],['Источник',row.source],['Ответственный',row.ownerName||'Без ответственного']])}</section>
         <section class="card"><h3>История изменений</h3>${activity?'<ul class="lead-material-list">'+activity+'</ul>':'<p class="muted">История пока пуста.</p>'}</section></div>
@@ -363,7 +369,7 @@ async function detail(type,key) {
       milestones.map(row=>'<div class="list-item"><div><b>'+esc(row.title)+'</b><small>'+(row.approved_at?'Согласован':row.ready_at?'На согласовании':'Впереди')+'</small></div>'+
         (!row.ready_at&&owner()?btn('На согласование','readyMilestone:'+key+':'+Number(row.position),'soft sm'):'')+'</div>').join('')+'</div>'+
       actions(...documents.map(row=>download('invoices/'+id(row.id)+'/pdf',row.number)),flow.action('project',key),owner()?btn('Доступ к проекту','add:membership:'+key,'soft'):'',btn('Новое обращение','add:support:'+key,'soft'));
-    return opened('Проект',key,body);
+    return opened('Проект',project.title,body);
   }
   if (type==='support') {
     const row=get('support',key);
@@ -371,19 +377,19 @@ async function detail(type,key) {
     const {messages}=await os('support/'+key+'/messages');
     return opened(row.title,'Обращение',display([['Сообщение',row.body],['Тип',row.type]])+
       '<div class="card">'+messages.map(message=>'<div class="list-item"><div><b>'+esc(message.author)+'</b><small>'+esc(message.body)+'</small></div></div>').join('')+'</div>'+
-      wrapper('reply',textarea('Ответ','body'),key)+
+      wrapper('reply',textarea('Ответ','body'),key).replace('>Сохранить изменения<','>Отправить ответ<')+
       actions(flow.action('request',key),!ui.clientPortal&&S.docflowAvailable?btn('Классифицировать','flowClassify:'+key,'soft'):'',
         ui.clientPortal?'':btn(row.status==='Закрыто'?'Открыть снова':'Завершить обращение','resolveSupport:'+key,'soft')));
   }
   if (type==='mail') {
     const row=get('mail',key);
     return form('mail','Черновик',field('Получатель','to',row.to,'email','required')+
-      field('Тема','subject',row.subject,'text','required')+textarea('Текст','body',row.body),{key,desc:'Почтовая отправка пока не подключена.'});
+      field('Тема','subject',row.subject,'text','required')+textarea('Текст','body',row.body),{key,desc:'Сохраните изменения и нажмите «К отправке» в списке черновиков.'});
   }
   if (type==='user') {
     const row=get('accounts',key);
-    return opened('Аккаунт',key,display([['Имя',row.name],['Email',row.email],['Роль',row.role],['Дата регистрации',row.date]])+
-      actions(row.role==='owner'?'':btn('Изменить роль','edit:user:'+key,'soft')));
+    return opened('Аккаунт',key,display([['Номер кабинета','№'+row.number],['Имя',row.name],['Email',row.email],['Роль',row.role],['Дата регистрации',row.date]])+
+      actions(row.role==='customer'?btn('Что видит клиент','supportView:'+key,'soft')+btn('Создать лид','userLead:'+key,'primary')+btn('Доступ к проекту','userAccess:'+key,'soft')+btn('Уведомить','composeNotice:'+key,'soft'):'',row.role==='owner'?'':btn('Изменить роль','edit:user:'+key,'soft')));
   }
   if (type==='partner') {
     const row=get('partners',key);
@@ -456,7 +462,7 @@ function edit(type,key) {
     request:()=>leadFields(get('requests',key)),
     deal:()=>field('Название сделки','title',get('deals',key).title,'text','required'),
     task:()=>{const row=get('tasks',key);return field('Задача','title',row.title,'text','required')+field('Срок','due',row.due,'date');},
-    infra:()=>field('Оплачено до','until',get('infrastructure',key).until,'date','required'),
+    infra:()=>selection('Размещение','location',places,get('infrastructure',key).location)+field('Оплачено до','until',get('infrastructure',key).until,'date','required'),
     user:()=>selection('Роль','role',[['client','Клиент'],['manager','Менеджер']],get('accounts',key).role==='manager'?'manager':'client')+
       textarea('Основание изменения','basis'),
   };
@@ -469,6 +475,29 @@ function edit(type,key) {
 async function onAction(el) {
   const [verb,type,key,sub]=el.dataset.action.split(':');
   if(verb.startsWith('flow')&&verb!=='flowInfo') return flow.dispatch(verb,type,key);
+  if(verb==='menuPreset'&&!ui.clientPortal){menuPreset(type,staffNav());view.render();return notify('Меню обновлено')}
+  if(['draftBox','seenNotice','noticeRefresh','composeNotice','supportView','writeBox','readBox','readMessage'].includes(verb))return officeAction(verb,type,key,view,form,refresh,notify);
+  if(verb==='registrations'&&owner()){await view.navigate('users');ui.tab='Без обращений';return view.render()}
+  if(verb==='framework'&&owner()){
+    const row=get('requests',type);
+    return form('draftFramework','Рамочный договор 10.27',
+      selection('Назначение заказа','kind',[['','Выберите назначение'],['B2B','B2B · для бизнеса'],['B2C','B2C · для личных нужд']],'','required')+
+      field('Номер договора','contract_number','','text','required maxlength="70"')+
+      field('Дата договора','date',followDate(0),'date','required')+
+      field('Подписант','customer_signer',row.name,'text','required')+
+      textarea('Заказчик в преамбуле · обязательно','customer_preamble',row.name)+
+      textarea('Реквизиты заказчика · обязательно','customer_requisites',row.name+'\n'+row.contact),
+      {key:type,label:'Скачать черновик DOCX',desc:'Без первого заказа. Проверьте ФИО, полномочия и реквизиты. Приложение останется незаполненным. Черновик не меняет статус подписания.'});
+  }
+  if(verb==='userLead'&&owner()){
+    const user=get('accounts',type);
+    if(user?.role!=='customer')return;
+    return form('request','Обращение клиента','<input type="hidden" name="accountId" value="'+esc(user.id)+'">'+
+      leadFields({name:user.name,contact:user.email})+check('Клиент обратился и дал согласие на обработку данных','consent'),
+      {desc:'Заявка и её описание появятся у клиента. Указывайте только согласованные сведения.',label:'Создать лид'});
+  }
+  if(verb==='userAccess'&&owner())return form('membership','Доступ к проекту',choice('Проект','projectId',S.projects)+
+    choice('Аккаунт','userId',S.accounts.filter(a=>a.role==='customer'),type,'email')+textarea('Основание проверки полномочий','basis'),{label:'Предоставить доступ'});
   if(verb==='taskDeal'&&owner()){await view.navigate('deals');return detail('deal',type);}
   if(verb==='contacted'&&get('requests',type)?.stage==='new')return move('requests',type,'contact');
   if(verb==='copyContact'){
@@ -487,9 +516,9 @@ async function onAction(el) {
   }
   if(verb==='leadLink')return form(verb,'Ссылка в карточке лида',field('Название','title','','text','required maxlength="140"')+
     field('Адрес HTTPS','url','','url','required maxlength="1800"'),{key:type,label:'Добавить ссылку'});
-  if(verb==='leadFile')return form(verb,'Файл в карточке лида',
+  if(verb==='leadFile')return form(verb,'Файл в карточке лида',selection('Тип документа','category',['Материал','Подписанный договор','Счёт','Акт','Приложение','Другое'])+
     '<div class="field full"><label for="lead-upload">Выберите файл</label><input class="input" id="lead-upload" name="file" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.txt" required></div>',
-    {key:type,label:'Загрузить файл',desc:'PDF, DOCX, PNG, JPG, WebP или TXT до 1 МБ. Файл виден только команде.'});
+    {key:type,label:'Загрузить файл',desc:'PDF, DOCX, PNG, JPG, WebP или TXT до 2 МБ. Файл виден только команде.'});
   if(verb==='leadRestoreLink'||verb==='leadRestoreFile') {
     if(verb==='leadRestoreLink')await os('requests/'+type+'/materials/'+id(key),'PUT',{archived:false});
     else await request('attachments/'+id(key),'PUT',{archived:false});
@@ -679,7 +708,7 @@ async function onAction(el) {
     return view.render();
   }
   if (verb==='briefTemplate') return view.formOpen('brief','',{template:type});
-  if (verb==='mailTpl') return add('mail','ENOWAVE · '+type);
+  if (verb==='mailTpl') return officeAction('writeBox','info',type,view,form,refresh,notify);
   if (verb==='maintenanceAdd'&&owner()) return form(verb,'Добавить обслуживание',
     choice('Проект','projectId',S.projects,'','title')+
     field('Название услуги','title','','text','required maxlength="200"')+
@@ -732,6 +761,23 @@ function viewResult(result) {applyData({preferences:result});}
 async function submit(element) {
   const data=Object.fromEntries(new FormData(element));
   const type=element.dataset.form,key=element.dataset.id;
+  if(type==='draftFramework'){
+    const {docx}=await os('framework/'+key,'POST',data);
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(docx),c=>c.charCodeAt(0))],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+    link.download='ENOWAVE-'+data.kind+'-'+data.date+'.docx';
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    return saved('Черновик сформирован',()=>detail('request',key));
+  }
+  if(type==='publishNotice'){
+    await os('notices','POST',{...data,confirm:data.confirm==='on'});
+    return saved('Уведомление опубликовано в кабинете');
+  }
+  if(type==='sendBox'){
+    const result=await os('mailbox/'+(data.sender||key)+'/send','POST',data);
+    if(!result.accepted)throw Error('Отправка не подтверждена');
+    return saved('Почтовый сервер принял письмо');
+  }
   if(type==='calendarContact'){
     calendarDownload(data.due,data.action+' · '+data.subject);
     return view.closeModal();
@@ -755,14 +801,14 @@ async function submit(element) {
   }
   if(type==='leadFile') {
     const file=data.file;
-    if(!file?.size||file.size>1048576)throw Error('Выберите файл размером до 1 МБ');
+    if(!file?.size||file.size>2097152)throw Error('Выберите файл размером до 2 МБ');
     const base64=await new Promise((resolve,reject)=>{
       const reader=new FileReader();
       reader.onload=()=>resolve(reader.result.split(',')[1]);
       reader.onerror=()=>reject(Error('Не удалось прочитать файл'));
       reader.readAsDataURL(file);
     });
-    await request('leads/'+key+'/attachments','POST',{filename:file.name,base64,internal:true});
+    await request('leads/'+key+'/attachments','POST',{filename:(data.category==='Материал'?'':data.category+' — ')+file.name,base64,internal:true});
     return saved('Файл добавлен',()=>detail('request',key));
   }
   if(type==='leadArchiveLink'||type==='leadArchiveFile') {
@@ -831,14 +877,14 @@ async function submit(element) {
     await os('deals/'+dealId+'/access/'+userId,'DELETE',{});
     return saved('Доступ отозван',()=>detail('deal',dealId));
   }
-  else if (type==='brief') await os('briefs','POST',{dealId:data.dealId,scope:data.goal});
+  else if (type==='brief') await os('briefs','POST',{dealId:data.dealId,scope:data.goal,template:data.template});
   else if (type==='task') await os('tasks','POST',{dealId:data.dealId,title:data.title,dueOn:data.due});
   else if (type==='partner') await os('partners','POST',{name:data.name,code:data.code});
   else if (type==='support') await os('projects/'+id(data.projectId)+'/support','POST',{
     kind:{Консультация:'question',Доработка:'change',Ошибка:'defect'}[data.type],subject:data.title,body:data.body,
   });
   else if (type==='infra') await os('projects/'+id(data.projectId)+'/infrastructure','POST',{
-    kind:data.kind==='Домен'?'domain':'hosting',title:data.name,provider:data.provider,renewedUntil:data.until,payer:data.owner==='Клиент'?'client':'agency',
+    kind:data.kind==='Домен'?'domain':'hosting',title:data.name,provider:data.provider,location:data.location,renewedUntil:data.until,payer:data.owner==='Клиент'?'client':'agency',
   });
   else if (type==='doc') await os('invoices','POST',{quoteId:data.quoteId,terms:data.terms,...(data.start?{startMinor:minor(data.start)}:{})});
   else if (type==='payment') await os('payments','POST',{...data,amount:minor(data.amount)});
@@ -851,7 +897,7 @@ async function submit(element) {
   }
   else if (type==='editdeal') await os('deals/'+key,'PUT',{title:data.title,version:get('deals',key).version});
   else if (type==='edittask') await os('tasks/'+key,'PUT',{title:data.title,dueOn:data.due});
-  else if (type==='editinfra') await os('infrastructure/'+key,'PUT',{renewedUntil:data.until});
+  else if (type==='editinfra') await os('infrastructure/'+key,'PUT',{location:data.location,renewedUntil:data.until});
   else if (type==='edituser') await os('users/'+key+'/role','POST',data);
   else if (['stageMove','leadStageMove','projectStageMove'].includes(type)) {
     return move(type==='projectStageMove'?'projects':type==='stageMove'?'deals':'requests',key,data.stage);
@@ -910,6 +956,19 @@ document.addEventListener('submit',event=>{
   if (form) {event.preventDefault();run(()=>submit(form),event.submitter);}
 });
 document.addEventListener('change',event=>{
+  if(event.target.matches('[data-nav]')){
+    const key=event.target.dataset.nav;
+    saveNav(event.target);
+    view.render();
+    document.querySelector('[data-nav="'+key+'"]')?.focus({preventScroll:true});
+    return;
+  }
+  if(event.target.name==='target'&&event.target.form?.dataset.form==='publishNotice'){
+    const warning=event.target.form.querySelector('[data-broadcast]');
+    warning.hidden=event.target.value!=='all';
+    warning.firstElementChild.checked=false;
+    warning.firstElementChild.required=!warning.hidden;
+  }
   flow.changed(event);
   const field=event.target;
   if(field.form&&['request','editrequest'].includes(field.form.dataset.form)) {
@@ -943,6 +1002,7 @@ document.addEventListener('click',event=>{
   menu.querySelector('summary').focus({preventScroll:true});
 });
 document.addEventListener('input',event=>{
+  if(event.target.id==='account-query'){const q=event.target.value.trim().replace(/^№\s*/,'').toLowerCase();for(const row of document.querySelectorAll('tr[data-account]'))row.hidden=/^\d{5,}$/.test(q)?row.dataset.account.split(' ')[0]!==q:!row.dataset.account.toLowerCase().includes(q);return;}
   if(event.target.name==='flow-search')flow.changed(event);
   if (event.target.id!=='directory-search') return;
   const query=event.target.value.trim().toLowerCase().replaceAll('ё','е');
@@ -1112,9 +1172,11 @@ async function start() {
   S.user=user;
   const [prefs,profile,alerts,docflow]=await Promise.all([os('preferences'),os('profile'),os('alert-settings'),
     os('document-flow/status').catch(error=>{if(error.status===404||error.status===403)return {};throw error;})]);
+  S.framework=owner()&&(await os('framework').catch(()=>({}))).enabled;
   S.docflowAvailable=Boolean(docflow.enabled);
   S.docflowRender=Boolean(docflow.render);
   S.docflowPdf=Boolean(docflow.pdf);
+  S.accountNumber=profile.accountNumber;
   S.profile={...S.profile,...profile.settings,name:user.name,email:user.email};
   S.notify=alerts.settings;
   ui.clientPortal=user.role==='client';
