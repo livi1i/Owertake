@@ -60,7 +60,7 @@ export async function officeAction(verb,key,id,v,form,refresh,notify){
       selection('Получатель','target',[['','Выберите клиента'],...customers.map(a=>[a.id,a.name+' · '+a.email]),['all','Все клиенты']],key||'','required')+
       field('Тема','title','','text','required maxlength="120" list="noticeTopics"')+
       '<datalist id="noticeTopics"><option>Продление домена</option><option>Продление хостинга</option><option>Плановые работы</option><option>Изменения в проекте</option></datalist>'+
-      textarea('Сообщение','message')+'<label hidden data-broadcast class="full"><input type="checkbox" name="confirm"> Подтверждаю публикацию для всех, включая будущих клиентов</label>',
+      textarea('Сообщение','message')+'<section class="full notice-preview" aria-live="polite"></section>'+'<label hidden data-broadcast class="full"><input type="checkbox" name="confirm"> Подтверждаю публикацию для всех, включая будущих клиентов</label>',
       {label:'Опубликовать',desc:'Для сервисных сообщений. Не публикуйте личные данные и рекламные рассылки для всех.'});
   }
   if(verb==='supportView'){
@@ -72,7 +72,7 @@ export async function officeAction(verb,key,id,v,form,refresh,notify){
   }
   if(!Object.hasOwn(mailboxes,key))return;
   const draft=verb==='draftBox'?S.mail.find(row=>row.id===id):null;
-  if(verb==='writeBox'||draft)return form('sendBox','Новое письмо',selection('Отправитель','sender',Object.entries(mailboxes),key)+field('Получатель','to',draft?.to||'','email','required')+field('Тема','subject',draft?.subject||examples[id]?.[0]||'','text','required maxlength="170"')+textarea('Сообщение','message',draft?.body||examples[id]?.[1]||''),{key,label:'Отправить письмо'});
+  if(verb==='writeBox'||draft)return form('sendBox','Новое письмо','<input type="hidden" name="requestId" value="'+crypto.randomUUID()+'">'+selection('Отправитель','sender',Object.entries(mailboxes),key)+field('Получатель','to',draft?.to||'','email','required')+field('Тема','subject',draft?.subject||examples[id]?.[0]||'','text','required maxlength="170"')+textarea('Сообщение','message',draft?.body||examples[id]?.[1]||''),{key,label:'Отправить письмо'});
   if(verb==='readBox'||verb==='readMessage'){
     const data=await os('mailbox/'+key+(id?'/'+id:''));
     return openModal(mailboxes[key],id?'Текст письма':'Последние 25 входящих',

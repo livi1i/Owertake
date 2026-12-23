@@ -7,7 +7,7 @@ import {pricebook} from '../src/lib/public-prices.ts';
 import {S as workspaceState,applyData} from '../src/os5/model.js';
 import {documentWorkspace} from '../src/os5/document-flow.js';
 
-const prices=pricebook().flatMap(group=>group.offers).map(({amount,...item})=>({...item,minor:Math.round(amount*100)}));
+const prices=pricebook().flatMap(group=>group.offers.map(o=>({...o,groupId:group.id,groupName:group.name}))).map(({amount,...item})=>({...item,minor:Math.round(amount*100)}));
 const pdf=mark=>Buffer.from('%PDF-1.4\n% '+mark+'\n%%EOF\n').toString('base64');
 const organization={name:'Test seller',taxId:'123456789012',registration:'123456789012345',address:'Test address',
   signatory:'Test signer',bank:'Test bank',bik:'123456789',account:'12345678901234567890',
@@ -169,7 +169,7 @@ test('full OS5 contracts own the immutable signed version and gate projects acco
 test('OS5 migration is additive, repeatable and preserves public content and original records',()=>{
   const db=database();
   db.sqlite.exec("INSERT INTO content VALUES ('public','{}'); INSERT INTO leads(id,name,contact,service,description,created) VALUES('legacy','Name','Contact','Site','Description','2026-11-25')");
-  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql','0007_os5_deal_access.sql','0008_os5_document_archive.sql','0009_os5_inbox.sql']
+  const migration=['0001_os5.sql','0002_os5_lead_workflow.sql','0003_os5_maintenance.sql','0004_os5_documents.sql','0005_os5_collaboration.sql','0006_os5_project_board.sql','0007_os5_deal_access.sql','0008_os5_document_archive.sql','0009_os5_inbox.sql','0010_os5_team.sql','0012_renewals.sql','0013_framework_orders.sql']
     .map(name=>readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8')).join('\n');
   db.sqlite.exec(migration);
   db.sqlite.exec(migration);
@@ -349,6 +349,13 @@ test('OS5 links original request, unique customer, approved brief, price snapsho
   const os=owner.os;
   const partner=await os('partners','POST',{name:'Partner',code:'partner-test'});
   assert.equal(partner.status,201);
+  const rules='partners/'+partner.data.id;
+  const inquiry={name:'Test',contact:'client@example.test',service:'Лендинг',description:'Project scope',consent:true,promo:'partner-test'};
+  assert.equal((await os(rules,'PUT',{until:'2000-01-01'})).status,200);
+  assert.equal((await call('leads','POST',inquiry,clientAccount.cookie)).status,400);
+  assert.equal((await os(rules,'PUT',{service:'CRM'})).status,200);
+  assert.equal((await call('leads','POST',inquiry,clientAccount.cookie)).status,400);
+  assert.equal((await os(rules,'PUT',{service:'Лендинг'})).status,200);
   const req=await call('leads','POST',{name:'Test',contact:'client@example.test',service:'Лендинг',description:'Project scope',consent:true,referral:'partner-test'},clientAccount.cookie);
   assert.equal(req.status,200);
   const list=await os('requests');
@@ -514,4 +521,22 @@ test('Office: cash forecast, refunds, empty period', async()=>{
   assert.deepEqual(projection(10000,20,5000,25),{receipts:12000,result:4000});
   assert.equal(projection(-2000,0,500,10).result,-2500);
   assert.doesNotMatch(chart([{day:'2026-12-12',received:0}]),/NaN|Infinity/);
+});
+
+test('CRM price updates survive reload, reflect on public catalog and reject stale writes',async t=>{
+  const {db,account,call}=await fixture(t);
+  const admin=await account('owner@example.test','admin'),customer=await account('buyer@example.test');
+  db.sqlite.prepare("INSERT OR REPLACE INTO content VALUES('public',?)").run(JSON.stringify({projects:[],prices:{},contacts:{}}));
+  const path='prices/P26-7',offer={name:'Updated service',scope:'New scope',groupId:'01',period:'month',active:true};
+  const data={amount:99900,previous:690000,revision:0,offer};
+  assert.equal((await customer.os(path,'PUT',data)).status,403);
+  assert.equal((await admin.os(path,'PUT',data)).status,200);
+  assert.equal((await admin.os(path,'PUT',data)).status,409);
+  const items=async()=>pricebook((await call('content')).data.prices).flatMap(g=>g.offers);
+  const updated=(await items()).find(o=>o.code==='P26-7');
+  assert.equal(updated.amount,999);
+  assert.equal(updated.scope,offer.scope);
+  assert.equal(updated.period,'month');
+  assert.equal((await admin.os(path,'PUT',{...data,previous:99900,revision:1,offer:{...offer,active:false}})).status,200);
+  assert.equal((await items()).some(o=>o.code==='P26-7'),false);
 });

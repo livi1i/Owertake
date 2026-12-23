@@ -97,7 +97,7 @@ BEFORE UPDATE ON os5_document_finance BEGIN SELECT RAISE(ABORT,'os5_document_fin
 
 DROP TRIGGER IF EXISTS os5_project_gate;
 CREATE TRIGGER os5_project_gate BEFORE INSERT ON os5_projects
-WHEN NOT EXISTS (
+WHEN NEW.deal_id IS NOT NULL AND NOT EXISTS (
   SELECT 1 FROM os5_deals d JOIN os5_invoices i ON i.deal_id=d.id JOIN os5_quotes q ON q.id=i.quote_id
   JOIN os5_briefs b ON b.id=q.brief_id LEFT JOIN os5_document_finance f ON f.invoice_id=i.id
   WHERE EXISTS (SELECT 1 FROM users WHERE id=NEW.created_by AND role='admin') AND d.id=NEW.deal_id

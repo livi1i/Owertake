@@ -18,7 +18,7 @@ import './contacts-showcase.css';
 import './contacts-filaments.css';
 
 const people=[
-  {name:'Илья',handle:'Helmer_off',phone:'+79517506700',displayPhone:'+7 (951) 750-67-00'},
+  {name:'Илья',handle:'helmeroff',phone:'+79517506700',displayPhone:'+7 (951) 750-67-00'},
   {name:'Иван',handle:'vanyaskaaa',phone:'+79052950349',displayPhone:'+7 (905) 295-03-49'},
 ];
 const scenes={hero:[heroArt,1046,1033],steps:[stepsArt,481,415],meeting:[officeArt,860,511],faq:[faqArt,550,399]} as const;

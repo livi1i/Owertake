@@ -17,6 +17,7 @@ function searchBefore(node,rows,label,onFilter){
       if(!row.hidden)visible++;
       onFilter?.(row,!!input.value&&!row.hidden);
     }
+    node.dispatchEvent(new Event('filtered'));
     bar.lastChild.textContent=visible?'Показано '+visible+' из '+rows.length:'Ничего не найдено';
   }
   node.before(bar);
@@ -30,6 +31,24 @@ function tables(root){
     const rows=Array.from(body.rows);
     if(rows.some(row=>row.cells.length!==table.tHead.rows[0].cells.length))continue;
     if(!rows[0].hasAttribute('data-account'))searchBefore(wrap,rows,'Поиск по таблице');
+    if(rows.length>25&&!rows[0].hasAttribute('data-account')){
+      const pager=document.createElement('div');
+      pager.className='crm-quick';
+      pager.innerHTML='<button type="button" class="btn soft">Назад</button><output aria-live="polite"></output><button type="button" class="btn soft">Далее</button>';
+      wrap.after(pager);
+      const [prev,label,next]=pager.children;
+      let page=0;
+      function turn(n){
+        const matches=rows.filter(r=>!r.hidden),pages=Math.max(1,Math.ceil(matches.length/25));
+        page=Math.max(0,Math.min(n,pages-1));
+        matches.forEach((r,i)=>r.style.display=Math.floor(i/25)===page?'':'none');
+        prev.disabled=!page;next.disabled=page>=pages-1;
+        label.textContent=(page+1)+' / '+pages;
+        pager.hidden=pages===1;
+      }
+      prev.onclick=()=>turn(page-1);next.onclick=()=>turn(page+1);
+      wrap.addEventListener('filtered',()=>turn(0));turn(0);
+    }
     for(const th of table.tHead.rows[0].cells){
       if(!th.textContent.trim()||/Действия/.test(th.textContent)||th.children.length)continue;
       const button=document.createElement('button');
@@ -41,13 +60,15 @@ function tables(root){
         th.setAttribute('aria-sort',reverse?'descending':'ascending');
         const value=row=>row.cells[th.cellIndex].textContent.trim().replace(/(\d)\s+(?=\d{3}(?:\D|$))/g,'$1');
         rows.sort((a,b)=>compare.compare(value(a),value(b))*(reverse?-1:1));
-        body.append(...rows);
+        body.append(...rows);wrap.dispatchEvent(new Event('filtered'));
       };
     }
   }
 }
 export function enhance(root){
   tables(root);
+  root.querySelectorAll('select').forEach(searchable);
+  noticePreview(root);
   const board=root.querySelector('.pipeline-board');
   if(board){
     const cards=Array.from(board.querySelectorAll('.pipeline-card'));
@@ -83,4 +104,61 @@ export function enhance(root){
     }
     date.after(bar);
   }
+}
+function searchable(select){
+  if(select.multiple||select.disabled||select.dataset.picker)return;
+  select.dataset.picker='true';
+  const picker=document.createElement('dialog');
+  picker.className='crm-picker';
+  picker.setAttribute('aria-label',select.labels?.[0]?.firstChild?.textContent?.trim()||'Выбор значения');
+  picker.innerHTML='<div class="crm-filter"><input type="search" class="input" placeholder="Найти вариант" aria-label="Поиск вариантов"><button class="btn soft" type="button">Закрыть</button></div><div class="crm-options"></div>';
+  const input=picker.querySelector('input'),list=picker.lastChild;
+  const draw=()=>{
+    list.replaceChildren();
+    for(const option of select.options){
+      if(option.hidden||option.matches(':disabled')||!normal(option.label).includes(normal(input.value)))continue;
+      const item=document.createElement('button');
+      item.type='button';item.textContent=option.label;
+      item.setAttribute('aria-pressed',String(option.selected));
+      item.onclick=()=>{
+        picker.close();
+        if(select.selectedIndex===option.index)return;
+        select.selectedIndex=option.index;
+        for(const name of ['input','change'])select.dispatchEvent(new Event(name,{bubbles:true}));
+      };
+      list.append(item);
+    }
+    if(!list.children.length)list.textContent='Ничего не найдено';
+    list.scrollTop=0;
+  };
+  function open(event){
+    event.preventDefault();
+    if(picker.open||select.disabled)return;
+    select.focus({preventScroll:true});
+    input.value='';draw();document.body.append(picker);picker.showModal();input.focus();
+  }
+  picker.onclose=()=>{picker.remove();if(select.isConnected)select.focus({preventScroll:true})};
+  picker.querySelector('button').onclick=()=>picker.close();
+  input.oninput=draw;
+  picker.onkeydown=e=>{
+    e.stopPropagation();
+    if(e.key==='Enter'&&e.target===input){e.preventDefault();list.firstElementChild?.click()}
+    if(['ArrowUp','ArrowDown'].includes(e.key)){
+      e.preventDefault();
+      const items=Array.from(list.children),i=items.indexOf(e.target);
+      items[i<0?0:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();
+    }
+  };
+  select.addEventListener('pointerdown',e=>{if(e.button===0)open(e)});
+  select.addEventListener('click',open);
+  select.addEventListener('keydown',e=>{if(['Enter',' ','ArrowDown','ArrowUp'].includes(e.key))open(e)});
+}
+function noticePreview(root){
+  const preview=root.querySelector('.notice-preview'),form=preview?.closest('form');
+  if(!form)return;
+  const update=()=>{
+    const controls=form.elements;
+    preview.textContent=[controls.namedItem('target').selectedOptions[0]?.textContent,controls.namedItem('title').value||'Тема',controls.namedItem('message').value||'Текст уведомления'].join('\n');
+  };
+  form.addEventListener('input',update);update();
 }

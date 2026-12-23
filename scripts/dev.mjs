@@ -15,7 +15,7 @@ import { api } from "../server/api.mjs";
 import { database } from "./local-db.mjs";
 import {localDocuments} from "./os5-document-runtime.mjs";
 const os5 = process.env.OVERTAKE_OS5_PREVIEW === "1" || process.argv.includes('--os5');
-const prices = os5 ? pricebook().flatMap(group=>group.offers).map(({amount,...item})=>({...item,minor:Math.round(amount*100)})) : undefined;
+const prices = os5 ? pricebook().flatMap(group=>group.offers.map(o=>({...o,groupId:group.id,groupName:group.name}))).map(({amount,...item})=>({...item,minor:Math.round(amount*100)})) : undefined;
 const previewDb = process.env.OVERTAKE_PREVIEW_DB || (os5?".local/overtake-os5-preview.sqlite":".local/overtake.sqlite");
 const db = database(previewDb,{os5,previewContent:true});
 const documents=os5?await localDocuments():undefined;
@@ -48,7 +48,7 @@ const server = await createServer({
             const chunks = [];
             for await (const chunk of req) {
               chunks.push(chunk);
-              if (chunks.reduce((n, c) => n + c.length, 0) > ((req.url==='/api/document-share'||/^\/api\/os5\/(invoices|document-flow)\/[^/]+\/(issue|signed|render)$/.test(req.url)||/^\/api\/leads\/[\w-]+\/attachments$/.test(req.url)) && req.method === "POST" ? 2_815_000 : 21000)) {
+              if (chunks.reduce((n, c) => n + c.length, 0) > ((req.method==='PUT'&&req.url==='/api/os5/avatar')?231000:(req.method==='POST'&&/^\/api\/os5\/(?:renewals|orders\/[\w-]+\/(?:link|act))$/.test(req.url))?710000:(req.url==='/api/document-share'||/^\/api\/os5\/(invoices|document-flow)\/[^/]+\/(issue|signed|render)$/.test(req.url)||/^\/api\/leads\/[\w-]+\/attachments$/.test(req.url)) && req.method === "POST" ? 2_815_000 : 21000)) {
                 res.writeHead(413);
                 res.end();
                 return;

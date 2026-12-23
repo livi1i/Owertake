@@ -2,14 +2,10 @@ export function clientPreview({S,head,icon,btn,esc}) {
   const sections={
     'client-maintenance':['Обслуживание','server','Регулярная поддержка и лимит часов',[
       ['Подключённые услуги','Название плана, месячный лимит и остаток времени.'],['Работы','Что уже учтено за текущий месяц.']]],
-    'client-requests':['Разовые работы','inbox','Дополнительные работы по запросу',[
-      ['Тема и проект','Опишите, какую правку или функцию нужно добавить.'],['Статус и переписка','Здесь команда согласует объём, цену и сроки.']]],
     'client-documents':['Документы','doc','Договоры, счета, акты и брифы',[
       ['Документ и версия','Здесь можно открыть выпущенный PDF и скачать его.'],['Подписанный экземпляр','После проверки менеджера он будет доступен в карточке.']]],
     'client-infra':['Домен и хостинг','globe','Подключённая инфраструктура',[
       ['Домен','Имя, провайдер и дата продления.'],['Хостинг','Услуга, плательщик и срок действия.']]],
-    'client-support':['Поддержка 24/7','support','Бесплатные консультации и сообщения об ошибках',[
-      ['Вопрос по проекту','Выберите проект и опишите, с чем нужна помощь.'],['Переписка','Ответы команды сохраняются в обращении.']]],
   };
   const locked=page=>!S.portalHasProjects&&!!sections[page]&&!(page==='client-documents'&&S.flowDocuments.length);
   const link=(label,url)=>`<a class="btn primary" href="${url}">${label}</a>`;
@@ -33,7 +29,7 @@ export function clientPreview({S,head,icon,btn,esc}) {
     `<section class="card portal-onboarding"><div><h2>${S.flowDocuments.length?'Проверьте документы':S.portalLeads.length?'Ваши обращения':'Начните с задачи'}</h2><p class="muted">${S.flowDocuments.length?'Документы уже доступны. Откройте их, чтобы проверить условия.':S.portalLeads.length?'Откройте обращение ниже, чтобы уточнить задачу или прочитать ответ команды.':'Опишите задачу. Здесь появятся ответы команды и согласованные документы.'}</p>
       <div class="form-actions">${S.flowDocuments.length?btn('Мои документы','go:client-documents','primary'):S.portalLeads.length?'':btn('Обсудить проект','clientIntakeForm','primary')}${btn('Повторно проверить доступ','portalRefresh','soft')}</div></div>
       <ol><li>Отправьте заявку</li><li>Согласуйте задачу и условия</li><li>Получите доступ к проекту</li></ol></section>`+
-    intake(true)+`<section class="card"><h2 class="card-title">После подключения проекта</h2>
+    intake(true)+`<div class="form-actions">${btn('Поддержка 24/7','go:client-support','soft')}${btn('Разовые работы','go:client-requests','soft')}</div>`+`<section class="card"><h2 class="card-title">После подключения проекта</h2>
       <div class="portal-module-grid">${Object.entries(sections).map(([page,[title,glyph]])=>
       `<button class="btn soft" type="button" data-action="go:${page}">${icon(glyph)} <span>${title}</span><small>${locked(page)?'Предпросмотр':'Открыть'}</small></button>`).join('')}</div></section>`;
   return {locked,preview,intake,welcome};

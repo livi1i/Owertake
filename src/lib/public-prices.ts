@@ -1,7 +1,7 @@
 import {workbookGroups} from './pricebook-data.ts';
 
 export type PricePeriod = 'once' | 'month' | 'year' | 'hour' | 'km';
-export type PublicOffer = { code: string; name: string; scope: string; amount: number; period: PricePeriod };
+export type PublicOffer = { code: string; name: string; scope: string; amount: number; period: PricePeriod; active?:boolean; categoryId?:string };
 export type PriceOverrides = Readonly<Record<string, string>>;
 
 const selection: Readonly<Record<string, readonly number[]>> = {
@@ -35,6 +35,14 @@ const selection: Readonly<Record<string, readonly number[]>> = {
 export const offerCode = (row:number) => 'P26-'+row;
 
 export function priceOverride(offer:PublicOffer, prices:PriceOverrides):PublicOffer {
+  const raw=prices['meta:'+offer.code];
+  if(raw){
+    let meta:Partial<PublicOffer>&{groupId?:string}={};
+    try{meta=JSON.parse(raw)||{}}catch{meta={}}
+    if(typeof meta.name==='string'&&typeof meta.scope==='string'&&meta.period&&['once','month','year','hour','km'].includes(meta.period)){
+      offer={...offer,name:meta.name,scope:meta.scope,period:meta.period,active:meta.active!==false,categoryId:meta.groupId};
+    }
+  }
   const amount = prices[offer.code];
   return typeof amount === 'string' && /^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(amount) && Number(amount)>0
     ? {...offer,amount:Number(amount)}
@@ -53,11 +61,17 @@ export function offerAt(row:number, prices:PriceOverrides = {}):PublicOffer {
 }
 
 export function pricebook(prices:PriceOverrides = {}) {
-  return groups.map(group=>({...group,offers:group.offers.map(offer=>priceOverride(offer,prices))}));
+  const result=groups.map(({id,name})=>({id,name,offers:[] as PublicOffer[]}));
+  const buckets=new Map<string,PublicOffer[]>(result.map(row=>[row.id,row.offers]));
+  for(const group of groups)for(const base of group.offers){
+    const offer=priceOverride(base,prices);
+    if(offer.active!==false)(buckets.get(offer.categoryId||group.id)??buckets.get(group.id)!).push(offer);
+  }
+  return result;
 }
 
 export function offersFor(slug:string, prices:PriceOverrides = {}):readonly PublicOffer[] {
-  return Object.hasOwn(selection,slug) ? selection[slug].map(row=>offerAt(row,prices)) : [];
+  return Object.hasOwn(selection,slug) ? selection[slug].map(row=>offerAt(row,prices)).filter(o=>o.active!==false) : [];
 }
 
 const rubles = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
@@ -68,7 +82,7 @@ export function formatPrice(amount:number, period:PricePeriod = 'once') {
 }
 
 export function offerPrice(offer:PublicOffer) {
-  return formatPrice(offer.amount,offer.period);
+  return offer.active===false?'временно недоступно':formatPrice(offer.amount,offer.period);
 }
 
 export const websitePriceSummary = 'Создание сайтов в Пскове в ENOWAVE. Визитка на шаблоне — {10}, лендинг до 6 блоков — {7}, корпоративный сайт «Старт» — {11}, интернет-магазин без онлайн-оплаты — {16}.';

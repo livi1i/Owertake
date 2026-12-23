@@ -1,6 +1,30 @@
 import {outlook} from './outlook.js';
 import {leadStages,projectBoardStages,rubles} from './model.js';
 
+function conversion(rows,esc) {
+  const staff=new Map(rows.map(r=>[r.staff,r.staff ? r.label || 'Бывший сотрудник' : 'Без ответственного']));
+  return `<section class="card crm-conversion"><h2>Конверсия лидов</h2>
+    <div class="grid equal"><label>Когда поступил лид<select data-lead-period>
+      <option value="999">За всё время</option><option value="7">За 7 дней</option>
+      <option value="30">За 30 дней</option><option value="90">За 90 дней</option></select></label>
+    <label>Ответственный за лид<select data-agent><option value="*">Все сотрудники</option>
+    ${[...staff].map(([id,label])=>`<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select></label></div>
+    <p role="status">${conversionText(rows)}</p>
+    <small>Считаем долю лидов выбранной группы, которые дошли до сделки и проекта к сегодняшнему дню.</small></section>`;
+}
+export function conversionText(rows,period=999,agent='*') {
+  const group=rows.filter(r=>r.span<=Number(period)&&(agent==='*'||r.staff===agent));
+  const sum=key=>group.reduce((n,r)=>n+Number(r[key]),0);
+  const total=sum('leads');
+  if(!total)return 'По этим условиям лидов нет.';
+  const rate=n=>n+' ('+(n/total).toLocaleString('ru-RU',{style:'percent',maximumFractionDigits:1})+')';
+  return 'Лидов — '+total+' · До сделки — '+rate(sum('converted'))+' · До проекта — '+rate(sum('launched'));
+}
+export function updateConversion(target,rows) {
+  const panel=target.closest('.crm-conversion');
+  if(panel)panel.querySelector('[role=status]').textContent=conversionText(rows||[],panel.querySelector('[data-lead-period]').value,panel.querySelector('[data-agent]').value);
+}
+
 export function renderAnalytics({metric,esc,money},report,tab) {
   if(!report)return '<p class="muted" role="status">Загружаем показатели CRM…</p>';
   const {counts,days}=report;
@@ -44,5 +68,5 @@ export function renderAnalytics({metric,esc,money},report,tab) {
     'Сайт':()=>'<section class="card crm-chart"><h2>Посещаемость сайта</h2><p class="muted">Источник веб-аналитики не подключён. Заявки с сайта уже учитываются во вкладке «Лиды».</p></section>',
   };
   return (!tab||tab==='Обзор'||tab==='Прогноз'?outlook(days,tab==='Прогноз'):'')+'<div class="metric-grid">'+kpis.map(([label,value,glyph])=>metric(label,'За весь период',value,glyph)).join('')+
-    '</div>'+'<div class="grid equal crm-charts">'+(charts[tab]||charts['Обзор'])()+'</div>';
+    '</div>'+(!tab||['Обзор','Лиды','Сделки'].includes(tab)?conversion(report.conversion||[],esc):'')+'<div class="grid equal crm-charts">'+(charts[tab]||charts['Обзор'])()+'</div>';
 }

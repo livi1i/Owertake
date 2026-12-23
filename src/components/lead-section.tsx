@@ -109,8 +109,9 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
     setBusy(true);
     try {
       const payload = `Способ связи: ${method}\n\n${description.trim()}`;
-      const referral=new URLSearchParams(location.search).get("ref");
-      const response = await api('leads',{name,contact,service,description:payload,...(referral&&/^[a-z0-9][a-z0-9-]{2,39}$/.test(referral)?{referral}:{}),consent:data.has('consent'),consentVersion:LEGAL_VERSION});
+      const promo=String(data.get("promo")||"").trim().toLowerCase();
+      const referral=promo||new URLSearchParams(location.search).get("ref");
+      const response = await api('leads',{name,contact,service,description:payload,promo,...(referral&&/^[a-z0-9][a-z0-9-]{2,39}$/.test(referral)?{referral}:{}),consent:data.has('consent'),consentVersion:LEGAL_VERSION});
       setResult(response.reference || 'EW-'+String(response.id).replaceAll('-','').slice(0,12).toUpperCase().replace(/(.{4})(?=.)/g,'$1-'));
       window.dispatchEvent(new Event('overtake:leads'));
     } catch (error) {
@@ -165,6 +166,7 @@ export function LeadSection({prefill,heading='Обсудим ваш проект
         <StudioSelect label="Что нужно" value={service} onChange={setService} placeholder="Выберите услугу" groups={[{choices:selectOptions.map(value => ({value,label:value}))}]}/>
         <label>Коротко о задаче<textarea name="description" rows={layout==='home' ? (prefill?.description ? 6 : 3) : (prefill ? 7 : 4)} minLength={10} maxLength={4400} value={description}
           onChange={event => setDescription(event.target.value)} placeholder={layout==='home'?'Опишите задачу, цели и важные детали':'Что должно получиться и когда это нужно?'} required/></label>
+        <details><summary>Есть промокод?</summary><label>Промокод партнёра<input name="promo" maxLength={40} autoCapitalize="none" placeholder="Код из приглашения"/></label></details>
         <ConsentLabel purpose="для ответа на обращение"/>
         {error && <p role="alert" className="error">{error}</p>}
         <button className="btn purple" type="submit" disabled={busy}>{busy ? 'Отправляем…' : 'Отправить заявку'}</button>

@@ -44,7 +44,7 @@ const api = (await readFile("server/api.mjs", "utf8")).replace(/^import \{(?:os5
 const os5 = (await readFile("server/os5.mjs", "utf8")).replace(/^import \{documentFlow\}[^\n]+\n/,"");
 const registration = await readFile("server/registration.mjs", "utf8");
 const docflow = await readFile("server/document-flow.mjs", "utf8");
-const os5Prices=pricebook().flatMap(group=>group.offers).map(({amount,...item})=>({...item,minor:Math.round(amount*100)}));
+const os5Prices=pricebook().flatMap(group=>group.offers.map(o=>({...o,groupId:group.id,groupName:group.name}))).map(({amount,...item})=>({...item,minor:Math.round(amount*100)}));
 const seo = await readFile("server/seo.mjs", "utf8");
 const wrapper = `
 const assets=${JSON.stringify(assets)};

@@ -786,10 +786,7 @@ function Auth({ onSuccess, initialTab = "login", standalone=false }: {
         {!standalone&&<p className="form-note">
           <LockKeyhole size={14} /> Доступ только к вашим проектам и переписке.
         </p>}
-        {!standalone&&<p className="form-note">
-          Подтверждение почты и восстановление пароля будут доступны после
-          подключения почтового сервиса.
-        </p>}
+        {tab==="login"&&<p className="account-mode-link"><a href="/account?recover=1">Забыли пароль?</a></p>}
         {standalone&&<p className="account-mode-link">{tab==="login"?"Нет аккаунта? ":"Уже есть аккаунт? "}
           <a href={(tab==="login"?"/register":"/account") + (new URLSearchParams(location.search).has("next") ? "?" + new URLSearchParams({next:new URLSearchParams(location.search).get("next") || ""}) : "")}>{tab==="login"?"Зарегистрироваться":"Войти"}</a>
         </p>}
@@ -801,6 +798,33 @@ if (location.pathname === "/" && location.hash === "#home") {
   history.replaceState(history.state, "", location.pathname + location.search);
 }
 
+const recovering=location.pathname==='/account'&&new URLSearchParams(location.search).has('recover');
+const token=recovering?location.hash.slice(1):'';
+if(token)history.replaceState(null,'','/account?recover=1');
+function Recover(){
+  const [msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(false);
+  return <main className="mail-copy"><section><strong>ENOWAVE</strong>
+    <h1>{token?'Новый пароль':'Восстановление доступа'}</h1>
+    {!done&&<form onSubmit={async e=>{
+      e.preventDefault();
+      if(busy)return;
+      const data=new FormData(e.currentTarget),password=data.get('password');
+      if(token&&password!==data.get('repeat'))return setMsg('Пароли не совпадают');
+      setBusy(true);
+      try{
+        await api('recovery',token?{token,password}:{email:data.get('email')});
+        setDone(true);
+        setMsg(token?'Пароль изменён. Войдите с новым паролем.':'Если адрес зарегистрирован, на него придёт ссылка. Она действует 15 минут. Проверьте также спам.');
+      }catch(err){setMsg(err instanceof Error?err.message:'Повторите попытку позже')}
+      finally{setBusy(false)}
+    }}>
+      {token?<><label>Новый пароль от 12 символов<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128}/></label>
+        <label>Повторите пароль<input name="repeat" type="password" autoComplete="new-password" required/></label></>:<label>Почта аккаунта<input name="email" type="email" required autoComplete="email"/></label>}
+      <button disabled={busy}>{busy?'Подождите…':token?'Сохранить пароль':'Получить ссылку'}</button>
+    </form>}
+    <p role="status">{msg}</p><a style={{color:'inherit'}} href="/account">Вернуться ко входу</a>
+  </section></main>
+}
 function CopyMailCode(){
   const [status,setStatus]=useState('');
   const field=useRef<HTMLInputElement>(null);
@@ -824,6 +848,6 @@ function CopyMailCode(){
 if(!location.pathname.startsWith('/cabinet')) bindTypography(document.getElementById('root')!);
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <LoadBoundary>{mailCode?<CopyMailCode/>:<App />}</LoadBoundary>
+    <LoadBoundary>{recovering?<Recover/>:mailCode?<CopyMailCode/>:<App />}</LoadBoundary>
   </React.StrictMode>,
 );

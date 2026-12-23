@@ -199,8 +199,21 @@ try{
  if($publicOnly)$db->exec("PRAGMA query_only=ON");
  if(!$publicOnly&&!one("SELECT name FROM sqlite_master WHERE name='users'")){$lock=fopen($private.'/schema.lock','c');flock($lock,LOCK_EX);if(!one("SELECT name FROM sqlite_master WHERE name='users'")){$db->beginTransaction();$db->exec(file_get_contents($private.'/schema.sql'));$db->commit();chmod($private.'/data.sqlite',0600);}flock($lock,LOCK_UN);fclose($lock);}
  $method=$_SERVER['REQUEST_METHOD'];$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$body=[];
- if(!$publicOnly&&defined('OS5_OFFICE_SQL')&&($path==='/api/register/confirm'||str_starts_with($path,'/api/os5/'))&&os5_enabled()&&!one("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='os5_account_number'")){
+ if(!$publicOnly&&defined('OS5_OFFICE_SQL')&&($path==='/api/register/confirm'||str_starts_with($path,'/api/os5/'))&&os5_enabled()&&!one("SELECT 1 FROM sqlite_master WHERE name IN ('os5_partner_numbers_insert','os5_account_messages','os5_renewal_bills','os5_maintenance_terms','os5_framework_orders','os5_outgoing','os5_ticket_response') GROUP BY 1 HAVING count(*)=7")){
   os5_atomic(function()use($db){$db->exec(OS5_OFFICE_SQL);});
+ }
+ if(!$publicOnly&&defined('OS5_DIRECT_SQL')&&str_starts_with($path,'/api/os5/')&&os5_enabled()&&!one("SELECT 1 FROM sqlite_master WHERE name='os5_project_direct_gate'")){
+  $db->exec('PRAGMA foreign_keys=OFF; PRAGMA legacy_alter_table=ON');
+  try {
+   os5_atomic(function()use($db){
+    if(one("SELECT 1 FROM sqlite_master WHERE name='os5_project_direct_gate'"))return;
+    if(array_column(many('PRAGMA table_info(os5_projects)'),'name')!==['id','deal_id','client_id','invoice_id','owner_id','created_by','title','created']
+      ||one("SELECT 1 FROM sqlite_master WHERE tbl_name='os5_projects' AND ((type='index' AND sql IS NOT NULL) OR (type='trigger' AND name NOT IN ('os5_project_gate','os5_create_project_plan','os5_document_link_new_project')))")
+      ||!one("SELECT 1 FROM sqlite_master WHERE name='os5_document_finance'"))throw new RuntimeException('Unsupported project schema');
+    $db->exec(OS5_DIRECT_SQL);
+    if(one('PRAGMA foreign_key_check'))throw new RuntimeException('Invalid project references');
+   });
+  } finally {$db->exec('PRAGMA legacy_alter_table=OFF; PRAGMA foreign_keys=ON');}
  }
  if(!str_starts_with($path,'/api/')){
   if(!in_array($method,['GET','HEAD'],true))reply(['error'=>'Метод не поддерживается'],405);
@@ -218,7 +231,46 @@ try{
   $origin=$_SERVER['HTTP_ORIGIN']??'';
   $enowaveOrigin=$origin==='https://enowave.ru'&&($_SERVER['HTTP_HOST']??'')==='enowave.ru'&&$config['origin']==='https://helmerzy.tw1.ru';
   if($origin&&$origin!==$config['origin']&&!$enowaveOrigin)bad('Недопустимый источник запроса',403);
-  $requestLimit=$method==='POST'&&preg_match('~^/api/(?:leads/[\w-]+/attachments|os5/invoices/[\w-]+/(?:issue|signed))$~',$path)?710000:20000;if($method==='POST'&&preg_match('~^/api/leads/[\w-]+/attachments$~',$path))$requestLimit=2810000;$raw=file_get_contents('php://input',false,null,0,$requestLimit+1);if(strlen($raw)>$requestLimit)bad('Запрос слишком большой',413);$body=json_decode($raw,true);if(!is_array($body))bad('Некорректный запрос');
+  $requestLimit=$method==='POST'&&preg_match('~^/api/(?:leads/[\w-]+/attachments|os5/invoices/[\w-]+/(?:issue|signed))$~',$path)?710000:20000;if($method==='POST'&&preg_match('~^/api/leads/[\w-]+/attachments$~',$path))$requestLimit=2810000;
+  if($method==='PUT'&&$path==='/api/os5/avatar')$requestLimit=231000;
+  if($method==='POST'&&preg_match('~^/api/os5/(?:renewals|orders/[\w-]+/(?:link|act))$~',$path))$requestLimit=710000;
+  $raw=file_get_contents('php://input',false,null,0,$requestLimit+1);if(strlen($raw)>$requestLimit)bad('Запрос слишком большой',413);$body=json_decode($raw,true);if(!is_array($body))bad('Некорректный запрос');
+ }
+ if($method==='POST'&&$path==='/api/recovery'){
+  rate('recovery',8);
+  $db->exec('CREATE TABLE IF NOT EXISTS password_links (digest TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL)');
+  query('DELETE FROM password_links WHERE expires<=?',[nowms()]);
+  if(isset($body['token'])){
+   $token=$body['token'];$pass=$body['password']??null;
+   if(!is_string($token)||!preg_match('/^[a-f0-9]{64}$/D',$token))bad('Запросите новую ссылку');
+   if(!is_string($pass)||mb_strlen($pass)<12||mb_strlen($pass)>128)bad('Пароль должен содержать от 12 до 128 символов');
+   $salt=uid();$hash=hash_pbkdf2('sha256',$pass,$salt,100000,64);
+   $db->beginTransaction();
+   try{
+    $digest=hash('sha256',$token);
+    $row=one('SELECT user_id FROM password_links WHERE digest=? AND expires>?',[$digest,nowms()]);
+    if(!$row)bad('Ссылка истекла или уже использована. Запросите новую.');
+    $id=$row['user_id'];
+    query('DELETE FROM password_links WHERE user_id=?',[$id]);
+    query('UPDATE users SET password=?,salt=? WHERE id=?',[$hash,$salt,$id]);
+    query('DELETE FROM sessions WHERE user_id=?',[$id]);
+    $db->commit();
+   }catch(Throwable $e){$db->rollBack();throw $e;}
+   reply(['ok'=>true]);
+  }
+  $email=strtolower(txt($body['email']??'',200));
+  $u=one('SELECT id FROM users WHERE email=?',[$email]);
+  if($u&&filter_var($email,FILTER_VALIDATE_EMAIL)){
+   $token=bin2hex(random_bytes(32));$digest=hash('sha256',$token);$now=nowms();
+   $put=query('INSERT INTO password_links SELECT ?,?,? WHERE (SELECT COUNT(*) FROM password_links WHERE user_id=?)<3 AND NOT EXISTS(SELECT 1 FROM password_links WHERE user_id=? AND expires>?)',[$digest,$u['id'],$now+900000,$u['id'],$u['id'],$now+840000]);
+   if($put->rowCount()){
+    $url='https://enowave.ru/account?recover=1#'.$token;
+    $note='Ссылка действует 15 минут. Если вы не запрашивали смену пароля, проигнорируйте письмо.';
+    $html='<div style="background:#032443;color:white;padding:32px;border-radius:24px;font:16px Arial"><b style="color:#acffdf">ENOWAVE</b><h2>Восстановление доступа</h2><a style="display:inline-block;background:#acffdf;color:#032443;border-radius:28px;padding:14px 22px;text-decoration:none" href="'.$url.'">Задать новый пароль</a><p>'.$note.'</p></div>';
+    if(!send_enowave_email($email,'ENOWAVE — восстановление доступа',$url."\n".$note,$html))query('DELETE FROM password_links WHERE digest=?',[$digest]);
+   }
+  }
+  reply(['ok'=>true]);
  }
  $cookie=$publicOnly?'':($_COOKIE['ot_session']??'');$user=$cookie?one('SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token=? AND s.expires>?',[hash('sha256',$cookie),nowms()]):null;
  if(preg_match('~^/api/os5(?:/|$)~',$path)){
@@ -295,10 +347,16 @@ try{
   if(!$name||!$contact||!$service||mb_strlen($description)<10||empty($body['consent']))bad('Заполните поля, опишите задачу (от 10 символов) и подтвердите согласие');
   $id=uid();$os=function_exists('os5_enabled')&&os5_enabled();
   $save=function()use($name,$contact,$service,$description,$id,$user,$body,$os){
+   if(($body['promo']??'')!==''){
+    $promo=$body['promo'];
+    if(!$os||!is_string($promo)||!preg_match('/^[a-z0-9][a-z0-9-]{2,39}$/D',$promo)||!one('SELECT id FROM os5_partners WHERE active=1 AND code=? AND COALESCE(NULLIF((SELECT json_extract(data,\'$.until\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),\'9999-12-31\')>=date(\'now\',\'+3 hours\') AND COALESCE(NULLIF((SELECT json_extract(data,\'$.service\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),?)=?',[$promo,$service,$service]))
+     bad('Промокод не найден или отключён. Проверьте его или оставьте поле пустым.');
+    $body['referral']=$promo;
+   }
    query('INSERT INTO leads(id,user_id,name,contact,service,description,created) VALUES (?,?,?,?,?,?,?)',[$id,$user['id']??null,$name,$contact,$service,$description,stamp()]);
    record_consent($id,'inquiry');
    if($os&&is_string($body['referral']??null)&&preg_match('/^[a-z0-9][a-z0-9-]{2,39}$/D',$body['referral']))
-    query('INSERT INTO os5_referrals(request_id,partner_id,created) SELECT ?,id,? FROM os5_partners WHERE active=1 AND code=?',[$id,stamp(),$body['referral']]);
+    query('INSERT INTO os5_referrals(request_id,partner_id,created) SELECT ?,id,? FROM os5_partners WHERE active=1 AND code=? AND COALESCE(NULLIF((SELECT json_extract(data,\'$.until\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),\'9999-12-31\')>=date(\'now\',\'+3 hours\') AND COALESCE(NULLIF((SELECT json_extract(data,\'$.service\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),?)=?',[$id,stamp(),$body['referral'],$service,$service]);
   };
   if($os)os5_atomic($save);else $save();
   $reference=lead_reference($id);

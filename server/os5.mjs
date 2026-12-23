@@ -3,7 +3,7 @@ const os5Id = () => crypto.randomUUID();
 const os5Stamp = () => new Date().toISOString();
 export const os5Request = /^\/api\/os5(?:\/|$)/;
 
-export async function os5(request, path, user, body, db, prices, {fail,text,hex,json,mailRuntime,documentRuntime}) {
+export async function os5(request, path, user, body, db, prices, {fail,text,hex,json,priceSource,mailRuntime,documentRuntime}) {
   const os5NotFound = () => fail("Запись не найдена",404);
   if (!user) fail('Войдите в аккаунт',401);
   const owner = user.role === 'admin';
@@ -20,6 +20,45 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     user.id, entity, key, event, JSON.stringify(detail), os5Stamp(),
   );
   const staff = () => { if (!owner) fail('Требуются права владельца',403); };
+  if(manager&&section==='tasks'){
+    if(method==='GET'&&!id)return json({items:await all("SELECT t.*,a.priority,a.assignee,u.name AS employee FROM os5_tasks t LEFT JOIN os5_task_details a ON t.id=a.task_id LEFT JOIN users u ON u.id=a.assignee WHERE a.assignee=? ORDER BY t.done_at IS NOT NULL,CASE a.priority WHEN 'high' THEN 0 WHEN 'low' THEN 2 ELSE 1 END,t.due_on IS NULL,t.due_on,t.created DESC",user.id)});
+    if(method==='POST'&&id&&action==='done'){
+      const done=body.done!==false;
+      const result=await mutate(command('UPDATE os5_tasks SET done_at=? WHERE id=? AND EXISTS(SELECT 1 FROM os5_task_details WHERE task_id=? AND assignee=?)',done?os5Stamp():null,id,id,user.id),
+        command("INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created) SELECT ?,'task',?,?, '{}',? WHERE changes()=1",user.id,id,done?'done':'reopened',os5Stamp()));
+      if(!(result[0].meta?.changes??result[0].changes))os5NotFound();
+      return json({ok:true});
+    }
+    staff();
+  }
+  async function taskDetails(key){
+    if(body.assignee===undefined&&body.priority===undefined)return [];
+    const assignee=body.assignee||null;
+    if(assignee&&!await one("SELECT id FROM users WHERE id=? AND role IN ('admin','manager')",assignee))fail('Нужен сотрудник агентства');
+    return [command('INSERT INTO os5_task_details VALUES(?,?,?) ON CONFLICT(task_id) DO UPDATE SET assignee=excluded.assignee,priority=excluded.priority',key,assignee,options(body.priority||'normal',['normal','high','low']))];
+  }
+  if(section==='prices'&&method==='PUT'&&id&&!action){
+    staff();
+    if(!Object.hasOwn(prices,id))os5NotFound();
+    if(!Number.isSafeInteger(body.amount)||body.amount<1||body.amount>9999999999)fail('Проверьте цену');
+    if(!priceSource||prices[id].minor!==body.previous)fail('Обновите каталог перед изменением цены',409);
+    const content=JSON.parse(priceSource);
+    content.prices={...content.prices,[id]:(body.amount/100).toFixed(2)};
+    if(body.offer!==undefined){
+      const item=body.offer;
+      if((prices[id].revision||0)!==body.revision)fail('Обновите каталог перед изменением услуги',409);
+      if(!item||typeof item.name!=='string'||!item.name.trim()||item.name.length>200||
+        typeof item.scope!=='string'||!item.scope.trim()||item.scope.length>4000||
+        !Object.values(prices).some(p=>p.groupId===item.groupId)||typeof item.active!=='boolean'||
+        !['once','month','year','hour','km'].includes(item.period))fail('Проверьте параметры услуги');
+      content.prices['meta:'+id]=JSON.stringify({name:item.name.trim(),scope:item.scope.trim(),period:item.period,
+        groupId:item.groupId,active:item.active,revision:body.revision+1});
+    }
+    const result=await mutate(command("UPDATE content SET data=? WHERE id='public' AND data=?",JSON.stringify(content),priceSource),
+      command("INSERT INTO os5_audit(actor_id,entity,entity_id,action,detail,created) SELECT ?,'price',?,'updated',?,? WHERE changes()=1",user.id,id,JSON.stringify({from:body.previous,to:body.amount}),os5Stamp()));
+    if(!(result[0].meta?.changes??result[0].changes))fail('Данные изменились. Обновите каталог',409);
+    return json({ok:true});
+  }
   const leadOwnerNames=new Set(['илья','иван','ваня']);
   const canOwnLead=person=>person?.role==='admin'&&leadOwnerNames.has(person.name.trim().toLowerCase().split(/\s+/)[0]);
   const siteLead=alias=>`EXISTS(SELECT 1 FROM content c WHERE c.id='consent:'||${alias}.id
@@ -80,10 +119,32 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     await mutate(commandAudit('request',lead.id,'framework-draft',{kind,number:values.contract_number}));
     return json({docx});
   }
+  if(section==='outgoing'&&method==='GET'&&!id){
+    staff();
+    return json({items:await all('SELECT mailbox,recipient,subject,state,created FROM os5_outgoing ORDER BY created DESC LIMIT 100')});
+  }
   if(section==='mailbox'){
     staff();
     if(!mailRuntime)fail('Почтовый модуль на этом сервере не подключён',503);
-    return json(await mailRuntime({method,id,action,body,fail}));
+    if(method!=='POST'||action!=='send')return json(await mailRuntime({method,id,action,body,fail}));
+    const key=body.requestId;
+    if(!/^[a-f0-9-]{36}$/.test(key)||!['site','info','agency'].includes(id))fail('Откройте новую форму письма');
+    const to=required(body.to,'Получатель'),subject=required(body.subject,'Тема',170),message=required(body.message,'Сообщение',4000);
+    const digest=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([user.id,id,to,subject,message]))));
+    const [claim]=await mutate(command("INSERT OR IGNORE INTO os5_outgoing VALUES(?,?,?,?,?,?,'pending',?)",key,user.id,id,to,subject,digest,os5Stamp()));
+    if(!(claim.meta?.changes??claim.changes)){
+      const row=await one('SELECT * FROM os5_outgoing WHERE id=?',key);
+      if(row?.fingerprint===digest&&row.state==='accepted')return json({accepted:true});
+      fail('Запрос уже зарегистрирован. Проверьте историю отправки',409);
+    }
+    try{
+      const result=await mailRuntime({method,id,action,body:{to,subject,message},fail});
+      await mutate(command('UPDATE os5_outgoing SET state=? WHERE id=?',result.accepted?'accepted':'unknown',key));
+      return json(result);
+    }catch(error){
+      await mutate(command('UPDATE os5_outgoing SET state=? WHERE id=?',[400,503].includes(error.status)?'failed':'unknown',key));
+      throw error;
+    }
   }
   if(section==='notices'){
     if(method==='GET'&&!id){
@@ -119,9 +180,9 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const period=today.slice(0,7)+'-01';
     if (!id&&method==='GET') return json({items:await all(`
-      SELECT m.*,p.title AS project_title,c.name AS client_name,
+      SELECT m.*,p.title AS project_title,c.name AS client_name,terms.starts,terms.ends,terms.cycle,terms.cost,employee.name AS responsible,
         (SELECT COALESCE(SUM(w.minutes),0) FROM os5_maintenance_work w WHERE w.plan_id=m.id AND w.worked_on>=? AND w.worked_on<=?) AS used_minutes
-      FROM os5_maintenance_plans m JOIN os5_projects p ON p.id=m.project_id
+      FROM os5_maintenance_plans m JOIN os5_projects p ON p.id=m.project_id LEFT JOIN os5_maintenance_terms terms ON terms.plan_id=m.id LEFT JOIN users employee ON employee.id=p.owner_id
       JOIN os5_clients c ON c.id=p.client_id WHERE ?=1 OR (?=1 AND p.owner_id=?) OR
         (?=0 AND EXISTS(SELECT 1 FROM os5_memberships a WHERE a.project_id=p.id AND a.user_id=?))
       ORDER BY m.active DESC,m.created DESC`,period,today,Number(owner),Number(manager),user.id,Number(manager),user.id)});
@@ -133,9 +194,12 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     if (!id&&method==='POST') {
       staff();
       const project=await getProject(body.projectId);
+      const starts=body.starts?date(body.starts):'0001-01-01',ends=body.ends?date(body.ends):null;
+      if(ends&&ends<starts)fail('Проверьте период обслуживания');
       const key=os5Id();
       await mutate(command('INSERT INTO os5_maintenance_plans(id,project_id,title,monthly_minutes,created) VALUES (?,?,?,?,?)',
         key,project.id,required(body.title,'Название услуги'),minutes(body.monthlyMinutes,44640),os5Stamp()),
+        command('INSERT INTO os5_maintenance_terms VALUES(?,?,?,?,?)',key,starts,ends,options(body.cycle??'month',['month','quarter','year']),body.cost==null?null:amount(body.cost)),
         commandAudit('maintenance',key,'created',{projectId:project.id}));
       return json({id:key},201);
     }
@@ -154,6 +218,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       }
       if (action==='work'&&method==='POST') {
         const workedOn=date(body.workedOn);
+        if(await one('SELECT 1 FROM os5_maintenance_terms WHERE plan_id=? AND (starts>? OR ends<?)',id,workedOn,workedOn))fail('Дата вне срока обслуживания',409);
         if (workedOn>today) fail('Дата работ не может быть в будущем');
         const key=os5Id();
         await mutate(command(`INSERT INTO os5_maintenance_work(id,plan_id,actor_id,worked_on,minutes,note,created)
@@ -166,10 +231,22 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     }
     os5NotFound();
   }
+  if(section==='avatar'&&method==='PUT'&&!id){
+    const v=body.image;
+    if(v!==null){
+      if(typeof v!=='string'||v.length>230000||!/^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(v))fail('Некорректный PNG');
+      let raw;
+      try{raw=atob(v);}catch{fail('Некорректный PNG');}
+      const header=new DataView(Uint8Array.from(raw.slice(0,24),c=>c.charCodeAt(0)).buffer);
+      if(raw.length<65||raw.slice(12,16)!=='IHDR'||header.getUint32(16)!==192||header.getUint32(20)!==192||raw.slice(-8,-4)!=='IEND')fail('Нужен PNG 192 × 192');
+    }
+    await mutate(command("INSERT INTO content(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",'os5:avatar:'+user.id,JSON.stringify(v)));
+    return json({ok:true});
+  }
   if (['profile','alert-settings'].includes(section) && !id) {
     const key='os5:'+section+':'+user.id;
     const previous=JSON.parse((await one('SELECT data FROM content WHERE id=?',key))?.data||'{}');
-    if (method==='GET') return json({settings:previous,accountNumber:(await one('SELECT seq+9999 AS n FROM os5_account_numbers WHERE user_id=?',user.id))?.n});
+    if (method==='GET') return json({settings:previous,avatar:section==='profile'?JSON.parse((await one('SELECT data FROM content WHERE id=?','os5:avatar:'+user.id))?.data||'null'):null,accountNumber:(await one('SELECT seq+9999 AS n FROM os5_account_numbers WHERE user_id=?',user.id))?.n});
     if (method==='PUT') {
       let settings;
       const commands=[];
@@ -201,7 +278,20 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
       return json({preferences:{theme,accent,layout,density}});
     }
   }
-  if (section==='projects' && !id && method==='GET') return json({projects:await all(`SELECT p.id,p.title,p.created,p.deal_id,p.owner_id,c.name client_name,
+  if(section==='projects'&&!id&&method==='POST'){
+    staff();
+    if(typeof body.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(body.requestId))fail('Обновите форму');
+    const key='direct-'+body.requestId, title=required(body.title,'Название'),client=required(body.clientId,'Клиент'),
+      employee=required(body.ownerId,'Ответственный'),due=body.due?date(body.due):null;
+    if(!await one("SELECT 1 FROM users WHERE id=? AND role IN ('admin','manager')",employee)||
+       !await one("SELECT 1 FROM os5_clients WHERE id=? AND archived_at IS NULL",client))fail('Проверьте клиента и ответственного');
+    await mutate(command('INSERT INTO os5_projects VALUES(?,NULL,?,NULL,?,?,?,?) ON CONFLICT(id) DO NOTHING',key,client,employee,user.id,title,os5Stamp()),
+      command('UPDATE os5_tasks SET due_on=? WHERE id=? AND changes()=1',due,key+'-kickoff'),
+      command("INSERT INTO os5_task_details SELECT ?,?,'normal' WHERE changes()=1",key+'-kickoff',employee));
+    if(!await one('SELECT 1 FROM os5_projects WHERE id=? AND created_by=? AND client_id=? AND owner_id=? AND title=?',key,user.id,client,employee,title))fail('Запрос уже обработан',409);
+    return json({id:key},201);
+  }
+  if (section==='projects' && !id && method==='GET') return json({projects:await all(`SELECT p.id,p.title,p.created,p.deal_id,p.owner_id,p.client_id,c.name client_name,
     board.status AS board_status,COALESCE(board.version,0) AS board_version,
     (SELECT COUNT(*) FROM os5_milestones m WHERE m.project_id=p.id AND m.approved_at IS NOT NULL) AS completed_count
     FROM os5_projects p JOIN os5_clients c ON c.id=p.client_id LEFT JOIN os5_project_board board ON board.project_id=p.id
@@ -281,6 +371,96 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
         ...(body.location?[command('INSERT INTO os5_host_location VALUES (?,?)',key,options(body.location,['agency','client','external']))]:[]),commandAudit('project',id,'infrastructure-added',{id:key}));
       return json({id:key},201);
     }
+  }
+  if(section==='orders'&&id&&!sub){
+    staff();
+    const deal=await get('os5_deals',id);
+    if(method==='GET'&&!action)return json({
+      frameworks:await all('SELECT id,number,kind,signed_on FROM os5_frameworks WHERE client_id=? ORDER BY created DESC',deal.client_id),
+      order:await one('SELECT framework_id,number FROM os5_framework_orders WHERE deal_id=?',id),
+      invoice:await one('SELECT i.id,a.number act FROM os5_invoices i LEFT JOIN os5_order_acts a ON a.invoice_id=i.id WHERE i.deal_id=? AND i.issued_at IS NOT NULL AND i.revoked_at IS NULL',id)});
+    if(method==='GET'&&['contract','act'].includes(action)){
+      const file=await one(action==='contract'?
+        'SELECT f.pdf FROM os5_frameworks f JOIN os5_framework_orders o ON o.framework_id=f.id WHERE o.deal_id=?':
+        'SELECT a.pdf FROM os5_order_acts a JOIN os5_invoices i ON i.id=a.invoice_id WHERE i.deal_id=? AND i.revoked_at IS NULL',id);
+      if(!file)os5NotFound();
+      return new Response(Uint8Array.from(atob(file.pdf),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+action+'.pdf"','Cache-Control':'private, no-store'}});
+    }
+    if(method!=='POST'||deal.archived_at||body.reviewed!==true)fail('Проверьте документы и статус сделки',409);
+    const number=required(body.number,'Номер',80),stamp=os5Stamp();
+    const changes=[];
+    if(action==='link'){
+      const key=body.frameworkId||os5Id();
+      if(!body.frameworkId){
+        const pdf=await verifiedPdf(body.pdf);
+        changes.push(command('INSERT INTO os5_frameworks VALUES(?,?,?,?,?,?,?,?,?)',key,deal.client_id,required(body.contractNumber,'Номер договора',80),
+          options(body.kind,['B2B','B2C']),date(body.date),pdf.value,pdf.digest,user.id,stamp));
+      }
+      changes.push(command('INSERT INTO os5_framework_orders VALUES(?,?,?,?,?)',id,key,number,user.id,stamp));
+    }else if(action==='act'){
+      const invoice=await one('SELECT id FROM os5_invoices WHERE deal_id=? AND id=? AND issued_at IS NOT NULL AND revoked_at IS NULL',id,body.invoiceId);
+      if(!invoice)fail('Проверьте счёт',409);
+      const pdf=await verifiedPdf(body.pdf);
+      changes.push(command('INSERT INTO os5_order_acts VALUES(?,?,?,?,?,?)',invoice.id,number,pdf.value,pdf.digest,user.id,stamp));
+    }else os5NotFound();
+    await mutate(...changes,commandAudit('deal',id,'order-'+action,{number}));
+    return json({ok:true});
+  }
+  if(section==='renewals'&&!sub){
+    if(method==='GET'&&!id)return json({items:await all(`SELECT r.id,r.item_id,r.amount,r.end_on,r.verified_at FROM os5_renewal_bills r
+      JOIN os5_infrastructure i ON i.id=r.item_id WHERE ?=1 OR EXISTS(SELECT 1 FROM os5_memberships m WHERE m.project_id=i.project_id AND m.user_id=?)
+      ORDER BY r.created DESC`,Number(owner),user.id)});
+    if(method==='GET'&&id&&action==='pdf'){
+      const r=await one(`SELECT r.pdf FROM os5_renewal_bills r JOIN os5_infrastructure i ON i.id=r.item_id
+        WHERE r.id=? AND (?=1 OR EXISTS(SELECT 1 FROM os5_memberships m WHERE m.project_id=i.project_id AND m.user_id=?))`,id,Number(owner),user.id);
+      if(!r)os5NotFound();
+      return new Response(Uint8Array.from(atob(r.pdf),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="renewal.pdf"','Cache-Control':'private, no-store'}});
+    }
+    staff();
+    if(method==='POST'&&!id){
+      const item=await get('os5_infrastructure',body.itemId),end=date(body.end),start=date(body.start);
+      const cost=amount(body.amount),pdf=await verifiedPdf(body.pdf);
+      if(end<=start)fail('Новая дата должна быть позже оплаченного срока');
+      await mutate(command(`INSERT OR IGNORE INTO os5_renewal_bills(id,item_id,start_on,end_on,amount,pdf,digest,author,created)
+        SELECT ?,id,?,?,?,?,?,?,? FROM os5_infrastructure WHERE id=? AND renewed_until=?`,os5Id(),start,end,cost,pdf.value,pdf.digest,user.id,os5Stamp(),item.id,start));
+      const row=await one('SELECT id FROM os5_renewal_bills WHERE item_id=? AND start_on=? AND end_on=? AND amount=? AND digest=?',item.id,start,end,cost,pdf.digest);
+      if(!row)fail('Проверьте срок и ранее выставленные счета',409);
+      return json(row,201);
+    }
+    if(method==='POST'&&id&&action==='verify'&&body.received===true){
+      const row=await get('os5_renewal_bills',id);
+      if(row.amount!==body.amount)fail('Проверьте сумму поступления',409);
+      await mutate(command('UPDATE os5_renewal_bills SET verified_at=?,verified_by=? WHERE id=? AND verified_at IS NULL',os5Stamp(),user.id,id));
+      return json({ok:true});
+    }
+    os5NotFound();
+  }
+  if(section==='account-support'&&!sub){
+    if(!owner&&user.role!=='client')fail('Нет доступа',403);
+    if(!id&&method==='GET')return json({items:await all(`SELECT s.*,u.name AS author FROM os5_account_support s
+      JOIN users u ON u.id=s.author_id WHERE ?=1 OR s.author_id=? ORDER BY s.created DESC`,Number(owner),user.id)});
+    if(!id&&method==='POST'&&!owner){
+      const key=os5Id();
+      await mutate(command('INSERT INTO os5_account_support(id,author_id,kind,subject,body,created) VALUES(?,?,?,?,?,?)',
+        key,user.id,options(body.kind,['question','defect','change']),required(body.subject,'Тема'),required(body.body,'Описание',6000),os5Stamp()),
+        commandAudit(section,key,'created'));
+      return json({id:key},201);
+    }
+    if(!id||!await one('SELECT 1 FROM os5_account_support WHERE id=? AND (?=1 OR author_id=?)',id,Number(owner),user.id))os5NotFound();
+    if(action==='messages'&&method==='GET')return json({messages:await all(`SELECT m.id,u.name AS author,m.body,m.created
+      FROM os5_account_messages m JOIN users u ON u.id=m.sender_id WHERE ticket_id=? ORDER BY m.created,m.id`,id)});
+    if(action==='messages'&&method==='POST'){
+      const key=os5Id();
+      await mutate(command('INSERT INTO os5_account_messages VALUES(?,?,?,?,?)',key,id,user.id,required(body.body,'Ответ',6000),os5Stamp()),
+        command('UPDATE os5_account_support SET resolved_at=NULL WHERE id=?',id),commandAudit(section,id,'message-added'));
+      return json({id:key},201);
+    }
+    if(action==='resolve'&&method==='POST'&&owner&&typeof body.resolved==='boolean'){
+      await mutate(command('UPDATE os5_account_support SET resolved_at=? WHERE id=?',body.resolved?os5Stamp():null,id),
+        commandAudit(section,id,body.resolved?'resolved':'reopened'));
+      return json({ok:true});
+    }
+    fail('Нет доступа',403);
   }
   if (section==='support' && id && action==='messages') {
     const ticket=await get('os5_support',id);
@@ -450,7 +630,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
   if (!(manager && method==='POST' && section==='deals' && id && action==='assign')) staff();
   if (method==='GET' && !id) {
     const lists={
-      clients:'SELECT * FROM os5_clients WHERE archived_at IS NULL ORDER BY created DESC',
+      clients:'SELECT c.*,n.seq AS display_number FROM os5_clients c LEFT JOIN os5_client_numbers n ON n.record_id=c.id WHERE c.archived_at IS NULL ORDER BY c.created DESC',
       deals:`SELECT d.*,c.name AS client_name,p.id AS project_id FROM os5_deals d JOIN os5_clients c ON c.id=d.client_id
         LEFT JOIN os5_projects p ON p.deal_id=d.id WHERE d.archived_at IS NULL ORDER BY d.created DESC`,
       stages:'SELECT * FROM os5_stages ORDER BY position,id',
@@ -462,10 +642,10 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
           ELSE (SELECT COUNT(*) FROM os5_document_signatures s WHERE s.document_id=f.document_id AND s.version=f.version) END AS reviewed,
         COALESCE((SELECT SUM(p.amount) FROM os5_payments p WHERE p.invoice_id=i.id AND p.verified_at IS NOT NULL),0) paid
         FROM os5_invoices i JOIN os5_deals d ON d.id=i.deal_id LEFT JOIN os5_document_finance f ON f.invoice_id=i.id ORDER BY i.created DESC`,
-      partners:'SELECT p.*, (SELECT COUNT(*) FROM os5_referrals r WHERE r.partner_id=p.id) AS referrals,(SELECT COUNT(*) FROM os5_deals d JOIN os5_referrals rr ON rr.request_id=d.request_id WHERE rr.partner_id=p.id AND (SELECT SUM(m.amount) FROM os5_payments m JOIN os5_invoices i ON i.id=m.invoice_id WHERE i.deal_id=d.id AND m.verified_at IS NOT NULL)>0) AS orders FROM os5_partners p ORDER BY p.created DESC',
+      partners:'SELECT p.*,(SELECT json_extract(data,\'$.until\') FROM content WHERE id=\'partner-rules:\'||p.id) AS rule_until,(SELECT json_extract(data,\'$.service\') FROM content WHERE id=\'partner-rules:\'||p.id) AS rule_service,(SELECT json_extract(data,\'$.benefit\') FROM content WHERE id=\'partner-rules:\'||p.id) AS rule_benefit, (SELECT seq FROM os5_partner_numbers WHERE record_id=p.id) AS display_number,(SELECT COUNT(*) FROM os5_referrals r WHERE r.partner_id=p.id) AS referrals,(SELECT COUNT(*) FROM os5_deals d JOIN os5_referrals rr ON rr.request_id=d.request_id WHERE rr.partner_id=p.id AND (SELECT SUM(m.amount) FROM os5_payments m JOIN os5_invoices i ON i.id=m.invoice_id WHERE i.deal_id=d.id AND m.verified_at IS NOT NULL)>0) AS orders FROM os5_partners p ORDER BY p.created DESC',
       mail:'SELECT * FROM os5_mail_drafts ORDER BY updated_at DESC',
       payments:'SELECT p.*,i.number FROM os5_payments p JOIN os5_invoices i ON i.id=p.invoice_id ORDER BY p.created DESC',
-      tasks:'SELECT * FROM os5_tasks ORDER BY done_at ASC,due_on ASC,created DESC',
+      tasks:"SELECT t.*,a.priority,a.assignee,u.name AS employee FROM os5_tasks t LEFT JOIN os5_task_details a ON t.id=a.task_id LEFT JOIN users u ON u.id=a.assignee ORDER BY t.done_at IS NOT NULL,CASE a.priority WHEN 'high' THEN 0 WHEN 'low' THEN 2 ELSE 1 END,t.due_on IS NULL,t.due_on,t.created DESC",
       support:'SELECT * FROM os5_support ORDER BY created DESC',
       infrastructure:'SELECT *,(SELECT location FROM os5_host_location WHERE item_id=os5_infrastructure.id) location FROM os5_infrastructure ORDER BY renewed_until',
       users:'SELECT id,name,email,role,created,(SELECT seq+9999 FROM os5_account_numbers WHERE user_id=users.id) AS accountNumber,(SELECT COUNT(*) FROM leads WHERE user_id=users.id) AS inquiries,(SELECT COUNT(*) FROM os5_memberships WHERE user_id=users.id) AS memberships FROM users ORDER BY created DESC',
@@ -487,7 +667,15 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
         ON v.document_id=d.id AND v.version=d.published_version WHERE d.kind IN ('invoice_b2b','invoice_b2c') AND d.retired_at IS NULL)) AS billed,
       (SELECT COALESCE(SUM(amount),0) FROM os5_payments WHERE verified_at IS NOT NULL) AS received`);
       if(section==='overview') return json({counts,attribution:'unconfigured'});
-      const [days,leadStages,dealStages,projectStages,services,partners,origins]=await Promise.all([
+      const [conversion,days,leadStages,dealStages,projectStages,services,partners,origins]=await Promise.all([
+        all(`SELECT CASE WHEN date(l.created,'+3 hours') >= date('now','+3 hours','-6 days') THEN 7
+            WHEN date(l.created,'+3 hours') >= date('now','+3 hours','-29 days') THEN 30
+            WHEN date(l.created,'+3 hours') >= date('now','+3 hours','-89 days') THEN 90 ELSE 999 END AS span,
+            COALESCE(w.responsible_id,'') AS staff, u.name AS label, COUNT(DISTINCT l.id) AS leads,
+            COUNT(DISTINCT CASE WHEN d.id IS NOT NULL THEN l.id END) AS converted,
+            COUNT(DISTINCT CASE WHEN p.id IS NOT NULL THEN l.id END) AS launched
+            FROM leads l LEFT JOIN os5_lead_workflow w ON w.lead_id=l.id LEFT JOIN users u ON u.id=w.responsible_id
+            LEFT JOIN os5_deals d ON d.request_id=l.id LEFT JOIN os5_projects p ON p.deal_id=d.id GROUP BY 1,2,3`),
         all(`WITH RECURSIVE dates(day) AS (
           SELECT date('now','+3 hours','-29 days') UNION ALL SELECT date(day,'+1 day') FROM dates WHERE day<date('now','+3 hours')
         ), activity(day,leads,deals,projects,received,registrations,sales,refunds) AS (
@@ -511,7 +699,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
         all(`SELECT CASE WHEN r.request_id IS NOT NULL THEN 'partner' WHEN ${siteLead('l')} THEN 'site' ELSE 'staff' END AS id,
           COUNT(*) AS value FROM leads l LEFT JOIN os5_referrals r ON r.request_id=l.id GROUP BY 1`),
       ]);
-      return json({counts,days,leadStages,dealStages,projectStages,services,partners,origins,attribution:'unconfigured'});
+      return json({counts,conversion,days,leadStages,dealStages,projectStages,services,partners,origins,attribution:'unconfigured'});
     }
     if (section==="notifications") return json({items:await all(lists.notifications,user.id)});
     if (Object.hasOwn(lists,section)) return json({items:await all(lists[section])});
@@ -528,11 +716,19 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     await mutate(command('INSERT INTO os5_request_reads VALUES(?,?,?) ON CONFLICT(user_id,request_id) DO NOTHING',user.id,id,os5Stamp()));
     return json({ok:true});
   }
-  if (method==='POST' && section==='partners' && !id) {
+  if(section==='partners' && ((!id&&method==='POST')||(id&&!action&&method==='PUT'))){
+    if(user.role!=='admin')fail('Нет доступа',403);
+    const rules={until:body.until?date(body.until):'',service:body.service?required(body.service,'Услуга',100):'',benefit:body.benefit?required(body.benefit,'Выгода',200):''};
+    const saveRules=k=>command("INSERT INTO content(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",'partner-rules:'+k,JSON.stringify(rules));
+    if(id){
+      await get('os5_partners',id);
+      await mutate(saveRules(id),commandAudit('partner',id,'rules'));
+      return json({ok:true});
+    }
     const key=os5Id(), name=required(body.name,'Имя партнёра');
     const code=required(body.code,'Код',40).toLowerCase();
     if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(code)) fail('Для кода используйте 3–40 латинских букв, цифр или дефисов');
-    await mutate(command('INSERT INTO os5_partners(id,name,code,created) VALUES(?,?,?,?)',key,name,code,os5Stamp()),commandAudit('partner',key,'created'));
+    await mutate(command('INSERT INTO os5_partners(id,name,code,created) VALUES(?,?,?,?)',key,name,code,os5Stamp()),saveRules(key),commandAudit('partner',key,'created'));
     return json({id:key},201);
   }
   if (method==='POST' && section==='partners' && id && action==='toggle') {
@@ -604,7 +800,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     if (role==='client' && (await one('SELECT 1 FROM os5_lead_workflow WHERE responsible_id=?',id) ||
       await one('SELECT 1 FROM os5_deals WHERE owner_id=? AND archived_at IS NULL',id) ||
       await one('SELECT 1 FROM os5_projects WHERE owner_id=?',id))) fail('Сначала переназначьте записи менеджера',409);
-    const basis=required(body.basis,'Основание изменения роли',1200);
+    const basis=text(body.basis,1200)||'Роль изменена владельцем через кабинет';
     await mutate(command("UPDATE users SET role=? WHERE id=? AND role<>'admin'",role,id),command('DELETE FROM sessions WHERE user_id=?',id),
       commandAudit('user',id,'role-changed',{role,basis}));
     return json({ok:true});
@@ -745,9 +941,13 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
     if (!Array.isArray(body.lines) || !body.lines.length || body.lines.length>30) fail('Добавьте позиции из прайса');
     const lines=body.lines.map(line=>{
       const price=typeof line?.code==='string' && Object.hasOwn(prices,line.code)?prices[line.code]:null;
-      if (!price || price.period!=='once') fail('Выберите разовую позицию из утверждённого прайса');
+      if (!price || price.active===false || price.period!=='once') fail('Выберите разовую позицию из утверждённого прайса');
       const quantity=amount(line.quantity,1000);
-      return {code:price.code,name:price.name,scope:price.scope,quantity,unitAmount:price.minor};
+      const bps=line.discountBps??0;
+      if(!Number.isInteger(bps)||bps<0||bps>=10000)fail('Скидка должна быть от 0 до 99,99%');
+      const unitAmount=Math.floor((price.minor*(10000-bps)+5000)/10000);
+      if(unitAmount<1)fail('После скидки стоимость должна быть положительной');
+      return {code:price.code,name:price.name,scope:price.scope,quantity,unitAmount,...(bps?{discountBps:bps,listMinor:price.minor}:{})};
     });
     if (new Set(lines.map(line=>line.code)).size!==lines.length) fail('Объедините повторяющиеся позиции в одной строке');
     const total=amount(lines.reduce((sum,line)=>sum+line.quantity*line.unitAmount,0)),key=os5Id();
@@ -887,7 +1087,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
   if (method==='POST' && section==='tasks' && !id) {
     const deal=await get('os5_deals',required(body.dealId,'Сделка'));
     const key=os5Id(),title=required(body.title,'Задача');
-    await mutate(command('INSERT INTO os5_tasks(id,deal_id,title,due_on,created) VALUES (?,?,?,?,?)',key,deal.id,title,body.dueOn?date(body.dueOn):null,os5Stamp()),commandAudit('deal',deal.id,'task-created',{taskId:key}));
+    await mutate(command('INSERT INTO os5_tasks(id,deal_id,title,due_on,created) VALUES (?,?,?,?,?)',key,deal.id,title,body.dueOn?date(body.dueOn):null,os5Stamp()),...await taskDetails(key),commandAudit('deal',deal.id,'task-created',{taskId:key}));
     return json({id:key},201);
   }
   if (method==='POST' && section==='tasks' && id && action==='done') {
@@ -899,13 +1099,23 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
   if (method==='PUT' && section==='tasks' && id && !action) {
     await get('os5_tasks',id);
     const title=required(body.title,'Задача');
-    await mutate(command('UPDATE os5_tasks SET title=?,due_on=? WHERE id=?',title,body.dueOn?date(body.dueOn):null,id),commandAudit('task',id,'updated'));
+    await mutate(command('UPDATE os5_tasks SET title=?,due_on=? WHERE id=?',title,body.dueOn?date(body.dueOn):null,id),...await taskDetails(id),commandAudit('task',id,'updated'));
+    return json({ok:true});
+  }
+  if(method==='POST'&&['deals','clients'].includes(section)&&id&&action==='purge'){
+    staff();
+    if(body.confirm!=='УДАЛИТЬ'||typeof body.archivedAt!=='string')fail('Подтвердите удаление');
+    const remove=section==='clients'?'DELETE FROM os5_clients WHERE id=? AND archived_at=? AND NOT EXISTS(SELECT 1 FROM os5_frameworks WHERE client_id=os5_clients.id) AND NOT EXISTS(SELECT 1 FROM os5_deals WHERE client_id=os5_clients.id) AND NOT EXISTS(SELECT 1 FROM os5_projects WHERE client_id=os5_clients.id) AND NOT EXISTS(SELECT 1 FROM os5_documents WHERE client_id=os5_clients.id) AND NOT EXISTS(SELECT 1 FROM os5_mail_drafts WHERE client_id=os5_clients.id) AND NOT EXISTS(SELECT 1 FROM os5_lead_customer WHERE client_id=os5_clients.id)':'DELETE FROM os5_deals WHERE id=? AND archived_at=? AND request_id IS NULL AND NOT EXISTS(SELECT 1 FROM os5_framework_orders WHERE deal_id=os5_deals.id) AND NOT EXISTS(SELECT 1 FROM os5_projects WHERE deal_id=os5_deals.id) AND NOT EXISTS(SELECT 1 FROM os5_invoices WHERE deal_id=os5_deals.id) AND NOT EXISTS(SELECT 1 FROM os5_documents WHERE deal_id=os5_deals.id) AND NOT EXISTS(SELECT 1 FROM os5_briefs WHERE deal_id=os5_deals.id) AND NOT EXISTS(SELECT 1 FROM os5_quotes WHERE deal_id=os5_deals.id) AND NOT EXISTS(SELECT 1 FROM os5_tasks WHERE deal_id=os5_deals.id) AND NOT EXISTS(SELECT 1 FROM os5_deal_access WHERE deal_id=os5_deals.id)';
+    const [result]=await mutate(command(remove,id,body.archivedAt),
+      command("INSERT INTO os5_audit(actor_id,entity,entity_id,action,created) SELECT ?,?,?,'purged',? WHERE changes()=1",user.id,section,id,os5Stamp()));
+    if(!(result.meta?.changes??result.changes))fail('Карточка изменилась или есть связанные записи',409);
     return json({ok:true});
   }
   if (method==='POST' && ['deals','clients'].includes(section) && id && ['archive','restore'].includes(action)) {
     const table=section==='deals'?'os5_deals':'os5_clients';
     await get(table,id);
     if (action==='archive') {
+      if(section==='clients'&&await one('SELECT 1 FROM os5_projects WHERE client_id=?',id))fail('Клиент связан с проектом',409);
       const linked=section==='deals'?'SELECT 1 FROM os5_invoices WHERE deal_id=? AND revoked_at IS NULL':
         'SELECT 1 FROM os5_deals WHERE client_id=? AND archived_at IS NULL';
       if (await one(linked,id)) fail('В карточке есть действующие связи',409);
@@ -918,6 +1128,7 @@ export async function os5(request, path, user, body, db, prices, {fail,text,hex,
 
 export function os5Error(error,json) {
   const reason=String(error?.message||'');
+  if(/renewal_conflict|os5_act_receipt|os5_act_lock|os5_order_customer|os5_direct_project_gate/.test(reason))return json({error:'Проверьте привязку клиента, сроки и подтверждённую оплату'},409);
   if (reason.includes('os5_project_gate')) return json({error:'Условия конвертации изменились. Проверьте подписи, оплату и согласованный объём.'},409);
   if (reason.includes('os5_refund_limit')) return json({error:'Возврат превышает подтверждённый остаток платежа'},409);
   if (/constraint|os5_.*immutable/i.test(reason)) return json({error:'Запись конфликтует с уже сохранёнными данными. Обновите страницу.'},409);

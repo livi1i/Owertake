@@ -96,7 +96,9 @@ export async function api(req, env) {
         .all()
     ).results;
   try {
-    const requestLimit = req.method!=='POST'?20000:
+    const requestLimit = req.method==='PUT'&&path==='/api/os5/avatar'?231000:
+      req.method==='POST'&&/^\/api\/os5\/(?:renewals|orders\/[\w-]+\/(?:link|act))$/.test(path)?710000:
+      req.method!=='POST'?20000:
       /^\/api\/leads\/[\w-]+\/attachments$/.test(path)?2_810_000:
       path==='/api/document-share'||/^\/api\/os5\/document-flow\/[\w-]+\/signed$/.test(path)?1_410_000:
       os5Request.test(path)&&/\/(issue|signed|render)$/.test(path)?710000:20000;
@@ -141,9 +143,15 @@ export async function api(req, env) {
         const configured=overrides[item.code];
         const minor=typeof configured==='string'&&/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(configured)&&Number(configured)>0
           ? Math.round(Number(configured)*100) : item.minor;
-        return [item.code,{...item,minor}];
+        let meta={};
+        try{meta=JSON.parse(overrides['meta:'+item.code]||'{}')||{}}catch{meta={}}
+        const category=env.OS5_PRICES.find(row=>row.groupId===meta.groupId)||item;
+        return [item.code,{...item,minor,category:category.groupName,categoryId:category.groupId,
+          name:typeof meta.name==='string'?meta.name:item.name,scope:typeof meta.scope==='string'?meta.scope:item.scope,
+          period:['once','month','year','hour','km'].includes(meta.period)?meta.period:item.period,
+          active:meta.active!==false,revision:meta.revision||0}];
       }));
-      try {return await os5(req,path,user,body,db,prices,{fail,text,hex,json,mailRuntime:env.OS5_MAIL,documentRuntime:env.OS5_DOCFLOW});}
+      try {return await os5(req,path,user,body,db,prices,{fail,text,hex,json,priceSource:settings?.data,mailRuntime:env.OS5_MAIL,documentRuntime:env.OS5_DOCFLOW});}
       catch(error){ return os5Error(error,json); }
     }
     const requireUser = () => {
@@ -384,12 +392,18 @@ export async function api(req, env) {
       const created = new Date().toISOString();
       const sql="INSERT INTO leads(id,user_id,name,contact,service,description,created) VALUES (?,?,?,?,?,?,?)";
       const args=[id,user?.id||null,name,contact,service,description,created];
+      if(body.promo){
+        if(!env.OS5_PRICES||typeof body.promo!=='string'||!/^[a-z0-9][a-z0-9-]{2,39}$/.test(body.promo)||
+           !await one('SELECT id FROM os5_partners WHERE active=1 AND code=? AND COALESCE(NULLIF((SELECT json_extract(data,\'$.until\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),\'9999-12-31\')>=date(\'now\',\'+3 hours\') AND COALESCE(NULLIF((SELECT json_extract(data,\'$.service\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),?)=?',body.promo,service,service))
+          fail('Промокод не найден или отключён. Проверьте его или оставьте поле пустым.');
+        body.referral=body.promo;
+      }
       if (env.OS5_PRICES) {
         const consent={recordId:id,purpose:'inquiry',version:['2026-11-16.1','2026-12-04.1','2026-12-08.1'].includes(body.consentVersion)?body.consentVersion:'legacy-unspecified',accepted:true,created};
         const mutations=[db.prepare(sql).bind(...args),db.prepare('INSERT INTO content(id,data) VALUES (?,?)').bind('consent:'+id,JSON.stringify(consent))];
         if (typeof body.referral==='string' && /^[a-z0-9][a-z0-9-]{2,39}$/.test(body.referral)) {
-          mutations.push(db.prepare('INSERT INTO os5_referrals(request_id,partner_id,created) SELECT ?,id,? FROM os5_partners WHERE active=1 AND code=?')
-            .bind(id,created,body.referral));
+          mutations.push(db.prepare('INSERT INTO os5_referrals(request_id,partner_id,created) SELECT ?,id,? FROM os5_partners WHERE active=1 AND code=? AND COALESCE(NULLIF((SELECT json_extract(data,\'$.until\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),\'9999-12-31\')>=date(\'now\',\'+3 hours\') AND COALESCE(NULLIF((SELECT json_extract(data,\'$.service\') FROM content WHERE id=\'partner-rules:\'||os5_partners.id),\'\'),?)=?')
+            .bind(id,created,body.referral,service,service));
         }
         await db.batch(mutations);
       } else {

@@ -23,7 +23,7 @@ export const S = {
   organization:{}, notify:{}, clients:[], requests:[], deals:[], dealStages:[], projects:[], staff:[],
   projectStages, briefs:[], quotes:[], docs:[], payments:[], partners:[], accounts:[],
   sessions:[], loginHistory:[], notifications:[], tasks:[], services:[], mail:[], support:[],
-  infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,docflowRender:false,docflowPdf:false,
+  renewals:[],infrastructure:[], maintenance:[], archive:[], events:[], counts:{},docflowAvailable:false,docflowRender:false,docflowPdf:false,
   flowDocuments:[],archiveDocuments:[],portalHasProjects:false,notices:[],portalLeads:[],analytics:null,
 };
 export const ui = {page:'overview',tab:'',pop:'',modal:'',clientPortal:false,activeProject:'',leadFilter:'all'};
@@ -40,12 +40,25 @@ export const minor = value => {
   return Math.round(Number(value.replace(',','.'))*100);
 };
 
-export async function request(path,method='GET',body) {
+const pendingReads=new Map();
+export function request(path,method='GET',body){
+  if(method!=='GET'){
+    pendingReads.clear();
+    return sendRequest(path,method,body);
+  }
+  const key=(S.user?.id||'')+':'+path;
+  if(!pendingReads.has(key)){
+    const promise=sendRequest(path,method,body).finally(()=>{if(pendingReads.get(key)===promise)pendingReads.delete(key)});
+    pendingReads.set(key,promise);
+  }
+  return pendingReads.get(key);
+}
+async function sendRequest(path,method='GET',body) {
   const response = await fetch('/api/'+path, {
     method, credentials:'same-origin', cache:'no-store',
     ...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),
   });
-  const result=await response.json().catch(()=>({}));
+  const result=await response.json().catch(()=>{throw Object.assign(new Error('Сервер вернул неполный ответ. Обновите страницу.'),{status:response.status,path})});
   if (!response.ok) {
     const error=new Error(result.error||'Сервер не смог выполнить действие');
     throw Object.assign(error,{status:response.status, result, path});
@@ -57,23 +70,23 @@ export const get = (group,key) => S[group]?.find(record=>record.id===key);
 
 const portalCollection = {
   'client-portal':['projects'],'client-intake':['projects'],'client-maintenance':['maintenance','projects'],
-  'client-support':['projects'],'client-requests':['projects'],
-  'client-documents':['projects'],'client-infra':['projects'],'client-settings':['preferences','projects'],
+  'client-support':['projects','account-support'],'client-requests':['projects','account-support'],
+  'client-documents':['projects'],'client-infra':['projects','renewals'],'client-settings':['preferences','projects'],
 };
 const ownerCollection = {
   overview:['overview','requests','tasks','audit','stages','deals'],
-  tasks:['tasks','deals','projects'], notifications:['notifications','users','notices'],
+  tasks:['tasks','deals','projects','staff'], notifications:['notifications','users','notices'],
   requests:['users','requests','clients','deals','stages','staff'], deals:['deals','clients','stages','invoices','briefs','quotes','prices','staff'],
   clients:['clients','deals','stages','projects'], partners:['partners'],
-  projects:['projects','clients','users'], briefs:['briefs','deals','prices'],
-  support:['support','projects','clients'],'service-requests':['support','projects'],infrastructure:['infrastructure','projects','clients'],
+  projects:['projects','clients','users','staff'], briefs:['briefs','deals','prices'],
+  support:['support','projects','clients','account-support'],'service-requests':['support','projects','account-support'],infrastructure:['infrastructure','projects','clients','renewals'],
   'client-service':['maintenance','infrastructure','projects'],
   documents:['invoices','deals','quotes','clients','payments','requests','projects'],payments:['payments','invoices','clients','deals'],
-  mail:['mail','clients','audit'], analytics:['analytics'],services:['prices'],users:['users','projects','audit','requests'],
+  mail:['mail','clients','outgoing'], analytics:['analytics'],services:['prices'],users:['users','projects','audit','requests'],
   settings:['preferences','org'],archive:['archive'],
 };
 const managerCollection = {
-  overview:['requests','deals','projects','stages'],requests:['requests','staff','deals','stages'],
+  tasks:['tasks','deals','projects'],overview:['requests','deals','projects','stages'],requests:['requests','staff','deals','stages'],
   deals:['deals','stages','staff'],projects:['projects'],support:['support','projects'],'service-requests':['support','projects'],
   infrastructure:['infrastructure','projects'],'client-service':['maintenance','infrastructure','projects'],settings:['preferences'],
 };
@@ -129,7 +142,7 @@ export function applyData(result) {
     S.organization={...org,inn:org.taxId,ogrnip:org.registration,corr:org.correspondent};
   }
   if (data('clients')) S.clients=data('clients').map(row=>({
-    ...jsonObject(row.details),id:id(row.id),kind:row.kind==='person'?'individual':row.kind,
+    ...jsonObject(row.details),number:'EW-C-'+String(row.display_number).padStart(4,'0'),id:id(row.id),kind:row.kind==='person'?'individual':row.kind,
     name:row.name,person:jsonObject(row.details).signatory||row.name,
     email:row.email,phone:row.phone,inn:row.tax_id,date:iso(row.created),
   }));
@@ -167,13 +180,13 @@ export function applyData(result) {
     verified:Boolean(row.verified_at),date:iso(row.occurred_on),reference:row.bank_ref,proof:row.proof,
   }));
   if (data('tasks')) S.tasks=data('tasks').map(row=>({
-    id:id(row.id),dealId:id(row.deal_id),projectId:id(row.project_id),title:row.title,due:iso(row.due_on),done:Boolean(row.done_at),priority:'—',
+    id:id(row.id),dealId:id(row.deal_id),projectId:id(row.project_id),title:row.title,due:iso(row.due_on),done:Boolean(row.done_at),priority:row.priority||'normal',assignee:row.assignee||'',employee:row.employee||'',
   }));
   if (data('notifications')) S.notifications=data('notifications').map(row=>({
     id:id(row.id),title:'Новая заявка',text:row.name,date:iso(row.created),read:Boolean(row.read_at),
   }));
   if (data('partners')) S.partners=data('partners').map(row=>({
-    id:id(row.id),name:row.name,code:row.code,active:Boolean(row.active),requests:Number(row.referrals),orders:Number(row.orders||0),
+    id:id(row.id),name:row.name,number:'EW-P-'+String(row.display_number).padStart(4,'0'),code:row.code,until:row.rule_until||'',benefit:row.rule_benefit||'',service:row.rule_service||'',expired:!!row.rule_until&&row.rule_until<new Date(Date.now()+10800000).toISOString().slice(0,10),active:Boolean(row.active),requests:Number(row.referrals),orders:Number(row.orders||0),
   }));
   if(data('notices'))S.notices=data('notices');
   if (data('users')) S.accounts=data('users').map(row=>({
@@ -184,13 +197,15 @@ export function applyData(result) {
     id:id(row.id),to:row.recipient,body:row.body,subject:row.subject,date:iso(row.updated_at),folder:'Черновики',
   }));
   if (data('prices')) S.services=data('prices').map(row=>({
-    id:id(row.code),name:row.name,category:row.category||row.period,scope:row.scope,period:row.period,price:rubles(row.minor),
+    id:id(row.code),name:row.name,active:row.active!==false,revision:row.revision||0,groupId:row.groupId,groupName:row.groupName,categoryId:row.categoryId||row.groupId,category:row.category||row.period,scope:row.scope,period:row.period,price:rubles(row.minor),
   }));
   if (data('archive')) S.archive=data('archive').map(row=>({
-    id:id(row.id),collection:row.kind==='client'?'clients':'deals',label:row.title,deletedAt:iso(row.archived_at),object:{id:id(row.id)},
+    id:id(row.id),collection:row.kind==='client'?'clients':'deals',label:row.title,archivedAt:row.archived_at,deletedAt:iso(row.archived_at),object:{id:id(row.id)},
   }));
   if (data('audit')) S.events=data('audit').map(row=>({text:row.entity+' · '+row.action,date:iso(row.created)})).reverse();
   if (data('support')) S.support=data('support').map(supportRow);
+  S.renewals=data('renewals')||[];
+  if(data('outgoing'))S.outgoing=data('outgoing');
   if (data('maintenance')) S.maintenance=data('maintenance');
   if (data('infrastructure')) S.infrastructure=data('infrastructure').map(infraRow);
   if (result.projects) S.projects=result.projects.projects.map(row=>{
@@ -214,5 +229,6 @@ export function applyData(result) {
       id:id(row.id),number:row.number,amount:rubles(row.total),signedVerified:Boolean(row.signed_verified),
     })));
   }
+  if(data('account-support')) S.support=[...data('account-support').map(row=>({...supportRow(row),account:true,author:row.author})),...S.support];
   if (result.overview||result.analytics) S.counts=(result.overview||result.analytics).counts;
 }

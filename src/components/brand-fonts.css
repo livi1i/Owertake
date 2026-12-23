@@ -54,3 +54,4 @@ html[data-theme] body :is(p,li,h1,h2,h3,h4,label,button,a,select,option,input,te
 .mail-copy input {display:block;box-sizing:border-box;width:100%;color:white;background:none;text-align:center;font-size:36px;font-weight:700;letter-spacing:.25em;border:0}
 .mail-copy button {border:0;border-radius:99px;padding:15px 24px;background:#a4ffe1;color:#08293b;font-weight:700;margin:22px 0;cursor:pointer}
 .mail-copy p {color:#ddf4ff;line-height:1.5}
+.mail-copy form input{font:inherit;letter-spacing:normal;border:1px solid #90ddee;border-radius:14px;padding:12px;margin:6px 0 18px;text-align:left;color:inherit}.mail-copy form label{display:block;text-align:left}.mail-copy section{overflow-wrap:anywhere}

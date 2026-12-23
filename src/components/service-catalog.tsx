@@ -133,7 +133,7 @@ function Catalog({path,prices,contacts,effectsPaused}:{path:string;prices:PriceO
   const pageService=items.find(item=>item.slug===path.split('/')[2] && item.status!=='Скрыта');
   const servicePage=pageService && serviceSearchContent[pageService.slug];
   const comparisonLinks=items.filter(item=>item.status!=='Скрыта' && item.slug!==pageService?.slug && serviceSearchContent[item.slug]?.offers);
-  const serviceOffers=servicePage?.offers?.map(o=>priceOverride(o,prices)) ?? (pageService ? offersFor(pageService.slug,prices).slice(0,3) : []);
+  const serviceOffers=servicePage?.offers?.map(o=>priceOverride(o,prices)).filter(o=>o.active!==false) ?? (pageService ? offersFor(pageService.slug,prices).slice(0,3) : []);
   const summary=servicePage && withOfferPrices(servicePage.description,prices);
   return <main id="main" className={'interior-page products-showcase' + (path==='/service'||path==='/service/'?' products-index':'')}>
     <header className="interior-hero products-showcase-hero site-hero-with-discuss">
