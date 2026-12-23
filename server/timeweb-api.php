@@ -199,7 +199,7 @@ try{
  if($publicOnly)$db->exec("PRAGMA query_only=ON");
  if(!$publicOnly&&!one("SELECT name FROM sqlite_master WHERE name='users'")){$lock=fopen($private.'/schema.lock','c');flock($lock,LOCK_EX);if(!one("SELECT name FROM sqlite_master WHERE name='users'")){$db->beginTransaction();$db->exec(file_get_contents($private.'/schema.sql'));$db->commit();chmod($private.'/data.sqlite',0600);}flock($lock,LOCK_UN);fclose($lock);}
  $method=$_SERVER['REQUEST_METHOD'];$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$body=[];
- if(!$publicOnly&&defined('OS5_OFFICE_SQL')&&($path==='/api/register/confirm'||str_starts_with($path,'/api/os5/'))&&os5_enabled()&&!one("SELECT 1 FROM sqlite_master WHERE name IN ('os5_partner_numbers_insert','os5_account_messages','os5_renewal_bills','os5_maintenance_terms','os5_framework_orders','os5_outgoing','os5_ticket_response') GROUP BY 1 HAVING count(*)=7")){
+ if(!$publicOnly&&defined('OS5_OFFICE_SQL')&&($path==='/api/register/confirm'||str_starts_with($path,'/api/os5/'))&&os5_enabled()&&!one("SELECT 1 FROM sqlite_master WHERE name IN ('os5_partner_numbers_insert','os5_account_messages','os5_renewal_bills','os5_maintenance_terms','os5_framework_orders','os5_outgoing','os5_ticket_response','os5_document_finance','os5_document_archive','os5_project_board','os5_deal_access','os5_lead_links') GROUP BY 1 HAVING count(*)=12")){
   os5_atomic(function()use($db){$db->exec(OS5_OFFICE_SQL);});
  }
  if(!$publicOnly&&defined('OS5_DIRECT_SQL')&&str_starts_with($path,'/api/os5/')&&os5_enabled()&&!one("SELECT 1 FROM sqlite_master WHERE name='os5_project_direct_gate'")){

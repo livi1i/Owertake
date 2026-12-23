@@ -100,7 +100,7 @@ export async function pageData(page) {
   if(role==='client'&&(page==='client-intake'||page==='client-portal'&&!results.projects.projects.length))results.portalLeads=(await request('leads')).leads;
   if (S.docflowAvailable&&(['documents','client-documents'].includes(page)||
     role==='client'&&page==='client-portal'&&!results.projects.projects.length)) results.documentFlow=await os('document-flow');
-  if(page==='archive'&&role==='admin') results.archiveDocuments=await os('document-flow?archive=1').catch(error=>{
+  if(S.docflowAvailable&&page==='archive'&&role==='admin') results.archiveDocuments=await os('document-flow?archive=1').catch(error=>{
     if(error.status===404||error.status===500) return {items:[]};
     throw error;
   });

@@ -20,6 +20,8 @@ parser.add_argument("manifest", type=Path)
 parser.add_argument("--root", type=Path, default=Path.cwd())
 parser.add_argument("--framework", type=Path)
 parser.add_argument("--php", default="php")
+parser.add_argument("--browser-check",type=Path)
+parser.add_argument("--legacy-schema",action="store_true")
 args = parser.parse_args()
 files = json.loads(args.manifest.read_text(encoding="utf-8"))
 assert "api.php" in files
@@ -71,6 +73,10 @@ with tempfile.TemporaryDirectory(prefix="overtake-os5-qa-") as temporary, ExitSt
         digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 100000).hex()
         for key, email in role_email.items():
             db.execute("INSERT INTO users VALUES(?,?,?,?,?,?,?)",(key, key, email, digest, salt, "admin" if key=="admin" else "client", "2026-11-25"))
+        if args.legacy_schema:
+            db.executescript((args.root/"drizzle/0001_os5.sql").read_text(encoding="utf8"))
+            assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='os5_document_finance'").fetchone()
+            migration = ''
         db.executescript("BEGIN IMMEDIATE;\n" + migration + "\nCOMMIT;")
         db.executescript("BEGIN IMMEDIATE;\n" + migration + "\nCOMMIT;")
         assert db.execute("PRAGMA quick_check").fetchone() == ("ok",)
@@ -433,5 +439,7 @@ with tempfile.TemporaryDirectory(prefix="overtake-os5-qa-") as temporary, ExitSt
         stats=os5("analytics")["conversion"]
         assert sum(r["launched"] for r in stats)>=1 and all(r["launched"]<=r["converted"]<=r["leads"] for r in stats)
         os5("analytics",cookie=client,status=403)
+        if args.browser_check:
+            subprocess.run(["node",str(args.browser_check)],input=json.dumps(dict(origin=origin,roles=dict(owner=owner,manager=manager,client=client,unrelated=unrelated))),text=True,check=True,timeout=140)
         stop()
         print("PASS: isolated PHP migration, lead stages and handover, role checks, billing gates, milestone, service resolution and PDF isolation")

@@ -130,6 +130,8 @@ function os5_dispatch(string $path,string $method,array $body): never {
     [,,, $section,$id,$action,$sub]=array_pad(explode('/',$path),7,null);
     $owner=$user['role']==='admin';
     $manager=$user['role']==='manager';
+    if($path==='/api/os5/document-flow/status'&&$method==='GET')
+        reply(['enabled'=>false,'render'=>false,'pdf'=>false,'framework'=>$owner&&os5_framework_template('B2B')&&os5_framework_template('B2C')]);
     if($section==='framework'){
         admin();
         if($method==='GET'&&!$id)reply(['enabled'=>os5_framework_template('B2B')&&os5_framework_template('B2C')]);
